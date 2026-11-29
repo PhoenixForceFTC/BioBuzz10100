@@ -59,7 +59,7 @@ Only after sections 1-3 are filled in and every row passes.
 1. In `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PedroConfiguration.java`, change `TUNING_VERIFIED = false` to `true`. Make this its own commit, in a PR that includes this filled-in checklist.
 2. Run `npm run zenith:validate`, `npm run zenith:deploy`, `npm run zenith:check`, then `./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug`. No test pins the flag, so nothing should change.
 3. Install the build. INIT must now show "tuning VERIFIED". Run **Test: Pedro Drive** once more from this build.
-4. Run one low-speed Zenith routine in a cleared area (for example `test-line` from `doc/ZenithTestRoutines.md`, added by PR #3), with someone holding STOP.
+4. Run one low-speed Zenith routine in a cleared area (the `test-line` routine from `doc/archive/ZenithTestRoutines.md` was deleted on 2026-11-23; recover it from commit `9394a02` or author a new one), with someone holding STOP.
 5. Rollback: set the flag back to `false` and redeploy. Do this immediately if any later run drives back, overshoots or loses localization.
 
 | Sign-off | |

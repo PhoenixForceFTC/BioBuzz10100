@@ -1,5 +1,7 @@
 # Red Far Cycle and autonomous tag relocalization (2026-11-18)
 
+> **Removed 2026-11-23:** the autonomous routines and OpModes this document describes were deleted from the codebase; only **00 Raw Forward 13 in (no Pedro)** (`RawForwardAutonomous`) and **Test: Pollen Navigation (Pedro + Ivy)** (`PollenAuto`) remain. This document is kept as history; they can be recovered from git history (last present in commit `9394a02`).
+
 This work is kept separate from the team's own autos: `FallbackAutonomous`, the Red/Blue fallback wrappers, `integration-example` and `pollen-navigation-test` are untouched. It adds the [`red-far-cycle`](../autos/red-far-cycle.auto.json) route, tag relocalization in autonomous (Java), three blue mirror wrappers and this document. The earlier drafts `red-audience` and `red-far` ([MatchAutonomousPlan.md](MatchAutonomousPlan.md)) still exist. Their redundant `turretHome` step was removed, because the turret now homes during INIT. Item 1 of that plan's implementation work ("tag-localized aiming") is now [implemented below](#autonomous-tag-relocalization).
 
 ## All autonomous plans

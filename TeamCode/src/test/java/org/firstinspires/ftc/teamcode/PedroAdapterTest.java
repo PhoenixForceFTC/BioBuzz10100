@@ -18,14 +18,27 @@ public class PedroAdapterTest {
         double[] motionValues = {PedroConfiguration.MAX_FORWARD_VELOCITY_IN_PER_SEC,
                 PedroConfiguration.MAX_STRAFE_VELOCITY_IN_PER_SEC,PedroConfiguration.FORWARD_DECELERATION_IN_PER_SEC_SQUARED,
                 PedroConfiguration.STRAFE_DECELERATION_IN_PER_SEC_SQUARED,PedroConfiguration.DEFAULT_PATH_SPEED_FRACTION};
+        // Every Foresight value Zenith's follower model stores. Zenith models one translational gain per axis: the
+        // near-path (secondary) gain, which is what the robot uses inside TRANSLATIONAL_GAIN_SWITCH_IN.
         String[] followerKeys = {"brakeLinearForwardS","brakeLinearStrafeS","brakeQuadraticForwardS2PerIn",
-                "brakeQuadraticStrafeS2PerIn","endHeadingToleranceRad","endTranslationalToleranceIn","endVelocityToleranceInPerS"};
+                "brakeQuadraticStrafeS2PerIn","endHeadingToleranceRad","endTranslationalToleranceIn","endVelocityToleranceInPerS",
+                "forwardTranslationalPowerPerIn","strafeTranslationalPowerPerIn","headingPowerPerRad",
+                "coastFeedforwardPowerPerInPerS","brakeFeedforwardPowerPerInPerS","headingBrakeLinearS","headingBrakeQuadraticS2PerRad"};
         double[] followerValues = {PedroConfiguration.FORWARD_LINEAR_BRAKE_SECONDS,PedroConfiguration.STRAFE_LINEAR_BRAKE_SECONDS,
                 PedroConfiguration.FORWARD_QUADRATIC_BRAKE_SEC_SQUARED_PER_IN,PedroConfiguration.STRAFE_QUADRATIC_BRAKE_SEC_SQUARED_PER_IN,
                 PedroConfiguration.END_HEADING_TOLERANCE_RAD,PedroConfiguration.END_TRANSLATIONAL_TOLERANCE_IN,
-                PedroConfiguration.END_VELOCITY_TOLERANCE_IN_PER_SEC};
+                PedroConfiguration.END_VELOCITY_TOLERANCE_IN_PER_SEC,
+                PedroConfiguration.FORWARD_TRANSLATIONAL_SECONDARY_POWER_PER_IN,PedroConfiguration.STRAFE_TRANSLATIONAL_SECONDARY_POWER_PER_IN,
+                PedroConfiguration.HEADING_POWER_PER_RAD,PedroConfiguration.COAST_FEEDFORWARD_POWER_PER_IN_PER_SEC,
+                PedroConfiguration.BRAKE_FEEDFORWARD_POWER_PER_IN_PER_SEC,PedroConfiguration.HEADING_LINEAR_BRAKE_SECONDS,
+                PedroConfiguration.HEADING_QUADRATIC_BRAKE_SEC_SQUARED_PER_RAD};
         for (int i=0;i<motionKeys.length;i++) assertEquals(motionKeys[i],motionValues[i],k.getJSONObject(motionKeys[i]).getDouble("value"),1e-12);
         for (int i=0;i<followerKeys.length;i++) assertEquals(followerKeys[i],followerValues[i],f.getJSONObject(followerKeys[i]).getDouble("value"),1e-12);
+        assertEquals("coast is feedforward-only on this robot",0,f.getJSONObject("coastPowerPerInPerS").getDouble("value"),0);
+        // The APK's copy (a byte-for-byte deployment output) must carry the same tuning and catalog as the source.
+        assertArrayEquals("autos/robot.json and its deployed asset differ: run npm run zenith:deploy",
+                java.nio.file.Files.readAllBytes(new java.io.File("../autos/robot.json").toPath()),
+                java.nio.file.Files.readAllBytes(new java.io.File("src/main/assets/autos/robot.json").toPath()));
     }
     @Test public void pinpointConversionPreservesFieldAxesAndConvertsOnlyLinearUnits() {
         MotionSample sample=ControllerFixtures.pose(1,.0254,-.0508,Math.PI/2,.254,-.508,.3);

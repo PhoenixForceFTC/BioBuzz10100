@@ -68,11 +68,14 @@ public class AutoVolleyRangeTest {
                     if (command.equals("aim") || command.equals("selectTarget")) latched[0] = side(side);
                     else if (command.equals("volley") || command.equals("shoot")) {
                         if (command.equals("volley") && side != null) latched[0] = side(side);
-                        double range = rangeInches(pose, alliance, latched[0]);
+                        // NEAREST (null): TeleOp's rule, the own cell on the robot's half where it shoots.
+                        TurretSubsystem.HiveSide cell = latched[0] != null ? latched[0]
+                                : pose.y > 0 ? TurretSubsystem.HiveSide.FAR : TurretSubsystem.HiveSide.AUDIENCE;
+                        double range = rangeInches(pose, alliance, cell);
                         if (range < MIN_IN || range > MAX_IN)
                             found.add(String.format(java.util.Locale.US,
                                     "%s [%s] %s at the %s cell: %.1f in, outside the measured %.0f-%.0f in",
-                                    name, step.optString("id", "?"), command, latched[0], range, MIN_IN, MAX_IN));
+                                    name, step.optString("id", "?"), command, cell, range, MIN_IN, MAX_IN));
                     }
                     break;
                 }
@@ -105,7 +108,9 @@ public class AutoVolleyRangeTest {
         return pose;
     }
 
+    /** Latched cell; null = NEAREST, resolved from the robot's half at each shot. */
     private static TurretSubsystem.HiveSide side(String s) {
+        if ("NEAREST".equals(s)) return null;
         return "FAR".equals(s) ? TurretSubsystem.HiveSide.FAR : TurretSubsystem.HiveSide.AUDIENCE;
     }
 

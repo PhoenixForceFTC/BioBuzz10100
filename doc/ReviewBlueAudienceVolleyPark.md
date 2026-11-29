@@ -1,5 +1,7 @@
 # Review: Blue Audience Delay + Volley + Park
 
+> **Removed 2026-11-23:** the autonomous routines and OpModes this document describes were deleted from the codebase; only **00 Raw Forward 13 in (no Pedro)** (`RawForwardAutonomous`) and **Test: Pollen Navigation (Pedro + Ivy)** (`PollenAuto`) remain. This document is kept as history; they can be recovered from git history (last present in commit `9394a02`).
+
 Written 2026-11-21 for a teammate to review.
 
 **Status:** draft, never run on the robot. It is already in `V1.0.1`: the first commit went in through PR #7, and a follow-up commit (`c3c8374`) went in directly without a PR, so that second change has not had a review yet.

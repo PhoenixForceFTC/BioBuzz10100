@@ -161,3 +161,69 @@ test('catalog/Java resource mismatch and runtime/CLI pin changes are refused',t=
   root=fixture(t); robot=read(root,'autos/robot.json'); robot.kinematics.follower.version='other'; write(root,'autos/robot.json',robot);
   assert.throws(()=>validateTeam(root),/Pinned/);
 });
+// ---- Planner piece model (doc/ZenithParityAudit.md, 2026-11-23): the editor's ledger must model every Java command
+// that feeds the shooter, must not turn an intake step's collect count into a launch, and must read queue conditions.
+const {ledgerReport}=require('./zenith-ledger.cjs');
+function editRobot(root,edit) { const robot=read(root,'autos/robot.json'); edit(robot); write(root,'autos/robot.json',robot); }
+const commandIn=(robot,name)=>robot.commands.find(c=>c.name === name);
+test('a command that feeds the shooter with no launch model is refused',t=>{
+  for (const name of ['volley','shoot','feedManual','shootPreset','gateOpen']) {
+    const root=fixture(t); editRobot(root,robot=>{ delete commandIn(robot,name).ledger; });
+    assert.throws(()=>validateTeam(root),new RegExp(name+' feeds the shooter in Java'));
+  }
+  let root=fixture(t); editRobot(root,robot=>{ commandIn(robot,'volley').ledger={launches:5}; });
+  assert.throws(()=>validateTeam(root),/volley feeds the shooter/); // above capacity.max
+  root=fixture(t); editRobot(root,robot=>{ commandIn(robot,'feedManual').ledger={launches:0}; });
+  assert.throws(()=>validateTeam(root),/feedManual runs the transfer into the flywheel, but robot.json says it launches nothing/);
+  root=fixture(t); editRobot(root,robot=>{ commandIn(robot,'volley').ledger={launches:4,launch:4}; });
+  assert.throws(()=>validateTeam(root),/volley: ledger.launch is not read/);
+  root=fixture(t); editRobot(root,robot=>{ delete robot.capacity; });
+  assert.throws(()=>validateTeam(root),/no capacity.max/);
+});
+test('an intake command with a launch hint and a queue condition without a reading are refused',t=>{
+  let root=fixture(t); editRobot(root,robot=>{ commandIn(robot,'loadUntilFull').ledger={launches:0}; });
+  assert.throws(()=>validateTeam(root),/loadUntilFull runs the intake: it must have no ledger.launches/);
+  root=fixture(t); editRobot(root,robot=>{ delete robot.conditions.find(c=>c.name === 'queueFull').ledger; });
+  assert.throws(()=>validateTeam(root),/condition queueFull reads the queue sensor/);
+});
+test('a measured shot preset makes shootPreset launch',t=>{
+  const root=fixture(t), file='TeamCode/src/main/java/org/firstinspires/ftc/teamcode/AutonomousShotPresets.java';
+  const source=fs.readFileSync(inside(root,file),'utf8');
+  const measured=source.replace(/(new Preset\("diagnostic-example",[^,]+,[^,]+,[^,]+,\s*)false/,'$1true');
+  assert.notEqual(measured,source); write(root,file,measured);
+  assert.throws(()=>validateTeam(root),/shootPreset: AutonomousShotPresets now has a measured preset/);
+});
+test('headless ledger: a volley launches the preload and tips the hive; team warnings explain the rest',async t=>{
+  const root=fixture(t);
+  write(root,'autos/ledger-check.auto.json',{formatVersion:4,name:'ledger-check',title:'Ledger check',alliance:'RED',
+    start:{pose:{xIn:-12,yIn:-64.2,headingRad:1.5708},holds:{pollen:3}},steps:[
+      {id:'out',kind:'path',segments:[{kind:'line',from:'current',to:{xIn:-12,yIn:-40.2,provenance:'TEST'}}],
+        heading:{mode:'constant',headingRad:1.5708}},
+      {id:'shot',kind:'command',name:'volley'},
+      {id:'check',kind:'branch',condition:'commandFailed',then:[{id:'late',kind:'command',name:'stopAll'}],else:[]},
+      {id:'sideOn',kind:'path',segments:[{kind:'line',from:'current',to:{xIn:-30,yIn:-40.2,provenance:'TEST'}}],
+        heading:{mode:'constant',headingRad:0}},
+      {id:'collect',kind:'command',name:'intakeOn'},
+      {id:'counted',kind:'command',name:'volley',expect:{launchesInto:'hiveRedUpCell',count:0}}]});
+  const [report]=await ledgerReport(root,['autos/ledger-check.auto.json']);
+  const shot=report.rows.find(r=>r.step === 'shot');
+  assert.equal(shot.heldBefore,3); assert.equal(shot.launched,4); assert.equal(shot.heldAfter,0);
+  assert.match(shot.detail,/hiveRed tipped/);
+  assert.ok(shot.notes.some(n=>/ASSUMED/.test(n)) && shot.notes.some(n=>/"count": 3/.test(n)));
+  assert.equal(report.rows.find(r=>r.step === 'counted').launched,0); // expect.count overrides the hint
+  const codes=report.warnings.map(w=>w.step+' '+w.code);
+  assert.ok(codes.includes('check BRANCH_ASSUMED')); assert.ok(codes.includes('collect COLLECT_UNDECLARED'));
+  // The only launch ('shot') has the up cell about 1 deg off the nose, far from the 85..95 deg dead zone.
+  assert.ok(!codes.some(c=>c.endsWith('TURRET_DEAD_ZONE')));
+});
+test('headless ledger: a shot with the hive at the robot\'s left is a turret dead-zone warning',async t=>{
+  const root=fixture(t);
+  // Heading 0 (nose +X) directly below the red up cell's middle (-12.75, -9.29): the cell is straight left (+90 deg).
+  write(root,'autos/dead-zone.auto.json',{formatVersion:4,name:'dead-zone',title:'Dead zone',alliance:'RED',
+    start:{pose:{xIn:-14.75,yIn:-64.2,headingRad:0},holds:{pollen:4}},steps:[
+      {id:'out',kind:'path',segments:[{kind:'line',from:'current',to:{xIn:-14.75,yIn:-40.2,provenance:'TEST'}}],
+        heading:{mode:'constant',headingRad:0}},
+      {id:'shot',kind:'command',name:'volley'}]});
+  const [report]=await ledgerReport(root,['autos/dead-zone.auto.json']);
+  assert.ok(report.warnings.some(w=>w.step === 'shot' && w.code === 'TURRET_DEAD_ZONE'),JSON.stringify(report.warnings));
+});

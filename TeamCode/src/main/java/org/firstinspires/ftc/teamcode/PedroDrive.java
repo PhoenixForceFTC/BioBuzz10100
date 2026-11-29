@@ -87,6 +87,8 @@ public final class PedroDrive {
     /** Age of the Pinpoint sample when Pedro last used it (s): the drive's sensor-to-command latency. */
     public double updatePoseAgeSeconds() { return updatePoseAgeSeconds; }
     public MotionSample sample() { return odometry.getSample(); }
+    /** Pinpoint device fault from the last read (TeleOp's fault-light input). */
+    public boolean hasDeviceFault() { return odometry.hasDeviceFault(); }
     public Follower follower() { return follower; }
     public Path atSpeed(Path path, double fraction) { return path.with(config.setPathSpeed(fraction)); }
     /** Foresight settings, for per-path modifiers such as {@code config().maxAccelerationConstraint.at(a)}. */

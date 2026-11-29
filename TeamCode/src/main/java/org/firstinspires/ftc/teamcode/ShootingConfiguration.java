@@ -47,7 +47,7 @@ public final class ShootingConfiguration {
     public static final double[][] MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG = {
             {12, 2860, 12},
             {24, 2920, 8},
-            {36, 3050, 5.5},
+            {36, 3010, 5},
             {48, 3220, 5},
             {60, 3220, 0},
     };

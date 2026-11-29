@@ -133,8 +133,7 @@ public final class PlannerRobot {
         gate = new GateSubsystem(hw, clock, CompetitionFeedController.GATE_TO_FEED_DELAY_SECONDS);
         // Starts non-blocking turret homing and puts the hood at home.
         turret = new TurretSubsystem(hw, tagRelocalization, clock);
-        turret.setShooterController(CompetitionShotPipeline.FLYWHEEL_CONTROLLER);   // TeleOp's flywheel control
-        turret.setEncoderCorrectionEnabled(true);
+        CompetitionShotPipeline.configureTurret(turret);   // TeleOp's flywheel control and encoder correction
         this.tagRelocalization = tagRelocalization && turret.hasLimelight();
         if (tagRelocalization && !this.tagRelocalization) missing.add("limelight (tag relocalization off)");
         // TeleOp's firing (continuous competition feed) with a fixed route target; camera corrections when relocalizing.

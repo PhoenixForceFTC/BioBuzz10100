@@ -32,6 +32,71 @@ function contracts(root) {
   unique(entries.map(m=>m[1]),'Java commands'); unique(conditions,'Java conditions');
   return { commands: new Map(entries.map(m=>[m[1],{requires:m[2].split(','),params:m[3] ? m[3].split(',') : []}])), conditions };
 }
+/** The source text of each registration, from its `command(` / `condition(` call to the next one. */
+function registrations(source, pattern, stop) {
+  const starts=[...source.matchAll(pattern)];
+  const end=source.indexOf(stop, starts.length ? starts[starts.length-1].index : 0);
+  return new Map(starts.map((m,i)=>[m[1],source.slice(m.index,i+1<starts.length ? starts[i+1].index : end < 0 ? undefined : end)]));
+}
+/**
+ * What each command does with game pieces, read from its Java factory (doc/ZenithParityAudit.md): `feeds` (opens the
+ * gate or runs a feed toward the flywheel), `intake` ('collect' or 'reverse'), and whether it feeds through a shot
+ * preset. Conditions that read the transfer's queue sensor are `queueConditions`.
+ */
+function pieceEffects(root) {
+  const source=read(root,JAVA+'AutonomousCommands.java').toString();
+  const registerStart=source.indexOf('public void register()');
+  const factories=registrations(source.slice(registerStart),/command\("([^"]+)",/g,'conditions();');
+  const commands=new Map();
+  for (const [name,body] of factories) {
+    const feeds=/\b(?:feed|volley)\(|requestManualFeed|requestAutomaticFeed|out\.gateOnly\(|out::gateOnly/.test(body);
+    const transfers=/\b(?:feed|volley)\(|requestManualFeed|requestAutomaticFeed/.test(body);
+    const powers=[...body.matchAll(/out\.intake\(([^)]*)\)/g)].map(m=>m[1].trim()).filter(p=>p !== '0');
+    const runs=powers.length > 0 || /out(?:\.|::)intakeForce|\bcollect\(/.test(body);
+    const intake=!runs ? null : powers.length && powers.every(p=>/^-\s*[0-9.]+$/.test(p)) ? 'reverse' : 'collect';
+    commands.set(name,{feeds,transfers,intake,preset:/\bpreset\(a\)/.test(body)});
+  }
+  const conditionSource=source.slice(source.indexOf('private void conditions()'));
+  const queueConditions=[...registrations(conditionSource,/condition\("([^"]+)",/g,'\n    }')]
+    .filter(([,body])=>/transfer(?:::|\.)is(?:Full|SensorHigh)\b/.test(body)).map(([name])=>name);
+  const presets=read(root,JAVA+'AutonomousShotPresets.java').toString();
+  const measuredPreset=[...presets.matchAll(/new Preset\("[^"]*",[^,]+,[^,]+,[^,]+,\s*(true|false)\s*,/g)].some(m=>m[1] === 'true');
+  return {commands,queueConditions,measuredPreset};
+}
+/**
+ * The planner model the Zenith editor's ledger uses must exist wherever the Java moves pieces (2026-11-23 parity audit:
+ * `volley` had none, so the editor showed 0 launched). Every message names the file and the fix.
+ */
+function checkPieceModel(root, robot) {
+  const effects=pieceEffects(root);
+  const capacity=robot.capacity;
+  const problems=[];
+  if (!capacity || !Number.isInteger(capacity.max) || capacity.max < 1)
+    problems.push('robot.json has no capacity.max; the ledger cannot read "full" conditions or check CAPACITY');
+  for (const command of robot.commands) {
+    const effect=effects.commands.get(command.name), ledger=command.ledger;
+    for (const key of Object.keys(ledger || {})) if (!['launches','tip'].includes(key))
+      problems.push(command.name+': ledger.'+key+' is not read by Zenith v0.1.2 (only launches and tip)');
+    const launches=ledger?.launches;
+    if (effect?.feeds) {
+      const param=typeof launches === 'string' && Object.hasOwn(command.params || {},launches);
+      if (!param && !(Number.isInteger(launches) && launches >= 0 && launches <= (capacity?.max ?? 0)))
+        problems.push(command.name+' feeds the shooter in Java, but robot.json gives it no ledger.launches (0..capacity.max, or one of its parameters), so the editor shows nothing launched');
+      else if (launches === 0 && effect.preset && effects.measuredPreset)
+        problems.push(command.name+': AutonomousShotPresets now has a measured preset that can feed; give it ledger.launches');
+      else if (launches === 0 && effect.transfers && !effect.preset)
+        problems.push(command.name+' runs the transfer into the flywheel, but robot.json says it launches nothing');
+    }
+    if (effect?.intake && launches !== undefined)
+      problems.push(command.name+' runs the intake: it must have no ledger.launches, or Zenith turns a step\'s expect.count (collect count included) into a launch');
+  }
+  for (const name of effects.queueConditions) {
+    const condition=robot.conditions.find(c=>c.name === name);
+    if (condition && condition.ledger === undefined)
+      problems.push('condition '+name+' reads the queue sensor in Java but has no ledger reading, so a branch on it always takes its then side in the preview');
+  }
+  if (problems.length) throw Error('Planner piece model incomplete (autos/robot.json; see doc/ZenithParityAudit.md):\n  '+problems.join('\n  '));
+}
 function walk(value, visit, location='steps') {
   if (!value || typeof value !== 'object') return;
   visit(value,location);
@@ -47,7 +112,7 @@ function validateTeam(root) {
     throw Error('Team deployment layout/base differs from supported zenith.json contract');
   if (routines.formatVersion !== 1 || routines.defaultProfile !== 'FULL_ROBOT') throw Error('Unsupported routine metadata');
   const profiles = {
-    FULL_ROBOT: ['drive','intake','transfer','gate','depollinator','turretYaw','hood','flywheel','pollenCamera','limelight'],
+    FULL_ROBOT: ['drive','intake','transfer','gate','depollinator','turretYaw','hood','flywheel','pollenCamera','limelight','slide','lights'],
     POLLEN_TEST: ['drive','intake','transfer','gate','pollenCamera']
   };
   const profileSource=read(root,JAVA+'AutonomousProfile.java').toString();
@@ -70,6 +135,7 @@ function validateTeam(root) {
         || JSON.stringify(actual.params.sort()) !== JSON.stringify(Object.keys(command.params || {}).sort()))
       throw Error('Java/robot.json arguments or requirements disagree: '+command.name);
   }
+  checkPieceModel(root,robot);
   const pkg=json(root,'package.json');
   const gradle=read(root,'TeamCode/build.gradle').toString();
   const lock=json(root,'package-lock.json');
@@ -131,9 +197,6 @@ function validateTeam(root) {
       || !names.includes('pollen-navigation-test')) throw Error('Reserved pollen test wrapper/profile must be retained');
   const wrapper=read(root,JAVA+'PollenAuto.java').toString();
   if (!wrapper.includes('BioBuzzRobot.pollenTest()') || !wrapper.includes('group = "Test"')) throw Error('Pollen wrapper hardware/group changed');
-  // Legacy placeholders are retained for code compatibility, but must never duplicate generated match entries.
-  for (const side of ['Red','Blue']) if (!read(root,JAVA+side+'CompetitionAutonomous.java').toString().includes('@Disabled'))
-    throw Error('Legacy '+side+' placeholder must be disabled');
   // A handwritten wrapper may run a routine only on the OTHER alliance (Ivy mirrors it once), at most once per
   // routine; same-alliance wrappers would duplicate the generated Driver Station entry.
   const mirrors=new Map();
@@ -222,4 +285,4 @@ function applyTeamDeploy(plan) {
   }
   for (const file of plan.removals) fs.unlinkSync(inside(plan.root,file));
 }
-module.exports={inside,validateTeam,planTeamDeploy,applyTeamDeploy,MANIFEST};
+module.exports={inside,validateTeam,planTeamDeploy,applyTeamDeploy,pieceEffects,MANIFEST};

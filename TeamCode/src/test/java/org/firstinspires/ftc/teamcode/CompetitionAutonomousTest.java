@@ -44,8 +44,7 @@ public class CompetitionAutonomousTest {
         assertFalse("Routine must finish on the simulated robot clock", Scheduler.isScheduled(command));
     }
     @Test public void everyAutonomousUsesTheIvyRuntimeAndPollenIsATest() {
-        for (Class<?> type : new Class<?>[]{RedCompetitionAutonomous.class, BlueCompetitionAutonomous.class, PollenAuto.class})
-            assertTrue(AutoFromFile.class.isAssignableFrom(type));
+        assertTrue(AutoFromFile.class.isAssignableFrom(PollenAuto.class));
         assertEquals("Test", PollenAuto.class.getAnnotation(com.qualcomm.robotcore.eventloop.opmode.Autonomous.class).group());
     }
     @Test public void packagedPollenTestRunsThroughTheRealFileBuilder() throws Exception {

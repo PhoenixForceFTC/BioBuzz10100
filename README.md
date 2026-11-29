@@ -18,7 +18,7 @@ The October 23 hardware-review implementation and calibration boundaries are rec
 
 Robot controls and calibration dependencies are documented in [SoftwareConfiguration.md](doc/SoftwareConfiguration.md). All autonomous programs use **Pedro Pathing v3 + Ivy through Zenith**; see [autonomous setup and named commands](doc/Autonomous.md). The pollen navigator is a Test-group experiment. Match routes still need to be authored, and physical Pedro/shooting/camera calibration remains required. Build and test with `.\gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug`.
 
-Autonomous coders: start with the [Zenith authoring guide](doc/ZenithAuthoringGuide.md) for all **43 actions and 23 conditions**, units, ownership, examples and deployment. The [integration audit](doc/ZenithIntegrationAudit.md) compares the implementation with the plan and official runtime; the [verification record](doc/ZenithVerification.md) separates passing software checks from pending UI and physical acceptance. Edit canonical `autos/` files and run `npm run zenith:deploy` before packaging.
+Autonomous coders: start with the [Zenith guide](doc/ZenithGuide.md): the robot's features, all **52 actions and 28 conditions**, examples, testing and deployment. The [integration audit](doc/ZenithIntegrationAudit.md) compares the implementation with the plan and official runtime; the [verification record](doc/ZenithVerification.md) separates passing software checks from pending UI and physical acceptance. Edit canonical `autos/` files and run `npm run zenith:deploy` before packaging.
 
 
 This branch (`V1`) is a clean fork of the official **FTC Robot Controller SDK v12.0** (`20260907-090034`) with our team's drivetrain and odometry code in `TeamCode`.

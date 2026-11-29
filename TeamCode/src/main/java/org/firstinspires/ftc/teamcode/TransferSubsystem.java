@@ -29,6 +29,13 @@ public class TransferSubsystem {
     public static final double FULL_CONFIRM_TIME_SECONDS = 0.5;
     // After full confirmation stage 1 keeps running this long to seat the fourth ball.
     public static final double STAGE_1_FULL_RUN_ON_SECONDS = 0.5;
+    /**
+     * Balls the queue holds when the full sensor confirms full: the sensor is placed to read the fourth ball (design
+     * intent of this class and {@link IntakeQueueController}; not yet confirmed by a counted test on the robot).
+     * There is no ball counter: the robot only knows "full" or "not full". Zenith's planner model uses this as
+     * {@code capacity.max} in autos/robot.json (ZenithPlannerModelTest keeps them equal).
+     */
+    public static final int QUEUE_CAPACITY_BALLS = 4;
     // goBILDA 3124-0001-0001 digital mode: HIGH = object within the configured threshold.
     public static final boolean FULL_SENSOR_ACTIVE_STATE = true;
 

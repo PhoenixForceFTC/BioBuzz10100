@@ -2,7 +2,7 @@
 
 > **2026-11-18 transfer change:** `transfer_motor_2` is now mechanically linked to stage 1 (both motors FORWARD, one shared command; the back rollers it used to drive were removed), so there is no separate stage 2. Stage-2 descriptions below are historical; see [TransferAndShooting.md](TransferAndShooting.md) for current behavior.
 
-Date: 2026-10-28. Implementation/audit update: 2026-10-31. Software commands, coordinator, canonical project, team deployment, examples and automated checks are implemented; see [the phase-by-phase audit](ZenithIntegrationAudit.md), [coverage/evidence](ZenithFunctionCoverage.md), [authoring](ZenithAuthoringGuide.md) and [verification](ZenithVerification.md). The final tree passes 185 ordinary tests, 12 deployment tests and all 24 current simulations, with APK/lint verification. The [core local UI round trip](ZenithUiAcceptance.md) is verified, with its remaining checks explicitly listed. Robot commissioning remains pending. This document retains the original requirements and historical baseline below; checked software/UI items do not establish hardware acceptance.
+Date: 2026-10-28. Implementation/audit update: 2026-10-31. Software commands, coordinator, canonical project, team deployment, examples and automated checks are implemented; see [the phase-by-phase audit](ZenithIntegrationAudit.md), [coverage/evidence](ZenithFunctionCoverage.md), [authoring](ZenithGuide.md) and [verification](ZenithVerification.md). The final tree passes 185 ordinary tests, 12 deployment tests and all 24 current simulations, with APK/lint verification. The [core local UI round trip](ZenithUiAcceptance.md) is verified, with its remaining checks explicitly listed. Robot commissioning remains pending. This document retains the original requirements and historical baseline below; checked software/UI items do not establish hardware acceptance.
 
 ## Intended result
 
@@ -214,7 +214,7 @@ Acceptance: all relevant existing tests still execute, new behavior tests pass, 
 3. Edit a start/waypoint and curved path; add a marker, wait/condition, parallel action, branch and representative actions for every subsystem. Save, close/reopen, and verify values and semantics survive.
 4. Create a new routine, rename it and delete a temporary routine. Run the supported deployment workflow; verify the exact generated Driver Station entries and correct profiles. No hand-edited Java or silent substitution of unsupported features is accepted.
 5. Exercise a deliberately invalid argument/unregistered action/capability mismatch and confirm validation reports actionable file/step errors. Confirm the corrected routine deploys.
-6. Add `doc/ZenithAuthoringGuide.md` and runnable editor examples with source paths, units, persistent versus timed semantics, readiness/manual feeding distinctions, resource conflicts, outcomes, deployment, rollback through source control and calibration boundaries.
+6. Add `doc/ZenithAuthoringGuide.md` (since 2026-11-23 `doc/ZenithGuide.md`) and runnable editor examples with source paths, units, persistent versus timed semantics, readiness/manual feeding distinctions, resource conflicts, outcomes, deployment, rollback through source control and calibration boundaries.
 
 Acceptance: the UI evidence and source/deployed diff demonstrate that an autonomous programmer can complete the workflow independently. Do not mark this phase complete merely because CLI parsing or generated Java compilation passes.
 

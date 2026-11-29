@@ -4,7 +4,9 @@ package org.firstinspires.ftc.teamcode;
  * Competition TeleOp's shot, feed, transfer and intake arbitration as one shared coordinator. {@link MecanumTeleOp}
  * drives it from the gamepads (RT aim, RT + LT automatic fire, GP1 A / GP2 RT manual feed, GP2 LT inhibit, bumpers);
  * {@link PlannerRobot} drives it from path-planner steps (volley, aim, spin, shoot, intake, transfer, gate), so a
- * planner auto aims, spins up, waits for readiness and feeds with exactly the code TeleOp uses.
+ * planner auto aims, spins up, waits for readiness and feeds with exactly the code TeleOp uses. Zenith autos
+ * ({@link AutonomousOutputCoordinator}) use its {@link #feed} (gate, transfer and intake arbitration) and
+ * {@link #holdManualRpmWithoutSolution} with their own latched step requests.
  *
  * <p>Plain class: no hardware of its own, no loops, no sleep(). Per loop, in TeleOp's order:
  * <ol>
@@ -20,6 +22,15 @@ public final class CompetitionShotPipeline {
     /** Competition TeleOps and planner autos regulate the flywheel with bang-bang + feedforward fusion. */
     public static final TurretSubsystem.ShooterController FLYWHEEL_CONTROLLER =
             TurretSubsystem.ShooterController.BANG_BANG_FUSION;
+
+    /**
+     * Competition turret setup shared by both TeleOps, planner autos and Zenith autos: TeleOp's flywheel controller
+     * ({@link #FLYWHEEL_CONTROLLER}) and the through-bore encoder yaw correction. Call once in INIT after construction.
+     */
+    public static void configureTurret(TurretSubsystem turret) {
+        turret.setShooterController(FLYWHEEL_CONTROLLER);
+        turret.setEncoderCorrectionEnabled(true);
+    }
 
     /** One loop's shot requests. TeleOp fills it from the gamepads every loop; planner steps from their state. */
     public static final class Request {
@@ -69,8 +80,19 @@ public final class CompetitionShotPipeline {
         shots.setAutoAimAdjustments(now, trims);
         shots.update(now, sample, request.aim, request.automaticFeed, request.manualFeed, request.inhibit, false,
                 request.controlYaw, request.controlHood, request.controlRpm);
-        if (request.aim && request.controlRpm && !shots.solution().aimable) turret.setShooterRpm(request.manualRpm);
+        holdManualRpmWithoutSolution(turret, shots, request.aim, request.controlRpm, request.manualRpm);
         shotReady = shots.automaticTrackingReady();
+    }
+
+    /**
+     * TeleOp RT's RPM rule, shared with Zenith autos ({@link AutonomousOutputCoordinator}): while automatic aim owns
+     * the RPM but has no calibrated (aimable) solution, the flywheel holds the manual RPM instead of whatever it last
+     * had, so a readiness-bypassed feed (GP1 A, or a volley's FIRE fallback) never meets a stopped flywheel. Call
+     * right after {@link ShotCoordinator#update}.
+     */
+    public static void holdManualRpmWithoutSolution(TurretSubsystem turret, ShotCoordinator shots, boolean aim,
+                                                    boolean controlRpm, double manualRpm) {
+        if (aim && controlRpm && !shots.solution().aimable) turret.setShooterRpm(manualRpm);
     }
 
     /** No turret / shot coordinator: manual feed still works (TeleOp's fallback). */

@@ -29,6 +29,14 @@ public final class BioBuzzRobot implements ZenithRobot {
     GateSubsystem gate;
     DepollinatorSubsystem depollinator;
     TurretSubsystem turret;
+    /** Optional like TeleOp's (shot blocker fixed to it): null when not configured; slide commands then fail at INIT. */
+    LinearSlideSubsystem slide;
+    /** TeleOp's three status lights (FULL_ROBOT); missing lights are reported, never fatal. */
+    RobotStatusLights lights;
+    private RobotStatusLights.Color lightsColor = RobotStatusLights.Color.OFF;
+    private double lightsUntil = Double.NEGATIVE_INFINITY;
+    /** A {@code relocalize} step wrote a tag-refined pose into Pinpoint during the route. */
+    boolean routeRelocalized;
     ShotCoordinator shots;
     FiringCoordinator firing;
     PollenVision vision;
@@ -84,7 +92,12 @@ public final class BioBuzzRobot implements ZenithRobot {
             if (profile == AutonomousProfile.FULL_ROBOT) {
                 depollinator = new DepollinatorSubsystem(opMode.hardwareMap, this::now);
                 turret = new TurretSubsystem(opMode.hardwareMap, true, this::now);
+                CompetitionShotPipeline.configureTurret(turret); // TeleOp's flywheel controller and encoder correction
                 shots = createShotCoordinator(turret, alliance);
+                lights = new RobotStatusLights(opMode.hardwareMap);
+                // Optional like TeleOp: an unwired slide must not stop the auto unless a routine uses it.
+                try { slide = new LinearSlideSubsystem(opMode.hardwareMap, this::now); }
+                catch (RuntimeException e) { slide = null; opMode.telemetry.addData("Linear slide unavailable", e.getMessage()); }
             }
             firing = shots == null ? CompetitionFeedController.firing() : shots.firing();
             // Camera is optional for planned paths; camera-dependent factories fail during INIT.
@@ -160,7 +173,10 @@ public final class BioBuzzRobot implements ZenithRobot {
         readSensors();
         relocalizeStart();
         if (turret != null) turret.applyYawCommand(now()); // Same-loop write of the refinement's look yaw.
+        if (slide != null) slide.trackWithoutDriving(); // INIT = slide fully down (TeleOp rule); stays unpowered.
+        updateLights(now());
         opMode.telemetry.addLine("Keep robot stationary during Pinpoint calibration.");
+        if (profile == AutonomousProfile.FULL_ROBOT) opMode.telemetry.addLine("Slide must be fully down now (INIT = slide zero).");
         if (shots != null && TAG_RELOCALIZATION_ENABLED) {
             opMode.telemetry.addData("Start relocalization", relocalization.status());
             if (relocalization.checkPlacement()) opMode.telemetry.addData("CHECK PLACEMENT",
@@ -227,6 +243,9 @@ public final class BioBuzzRobot implements ZenithRobot {
         if (running && !Scheduler.isScheduled(opMode.routine())) finish(opMode);
         if (running) outputs.apply(now(), drive.ready(now()) ? drive.sample() : null, turret, shots, firing, gate, transfer, intake);
         else if (turret != null) turret.applyYawCommand(now());
+        // The slide controller runs every loop after START (TeleOp: slide.update()), so a move finishes and holds.
+        if (slide != null && hasStarted) slide.update();
+        updateLights(now());
         drive.addTelemetry(opMode.telemetry);
         opMode.telemetry.addData("Routine / profile", "%s | %s", opMode.spec().name, profile);
         opMode.telemetry.addData("Autonomous step / remaining (s)", "%s | %.2f", activeStep, remainingSeconds());
@@ -238,6 +257,9 @@ public final class BioBuzzRobot implements ZenithRobot {
         opMode.telemetry.addData("Pollen navigation test", collectionStatus);
         transfer.addTelemetry(opMode.telemetry, now()); gate.addTelemetry(opMode.telemetry);
         if (depollinator != null) depollinator.addTelemetry(opMode.telemetry);
+        if (slide != null) slide.addDriverTelemetry(opMode.telemetry);
+        else if (profile == AutonomousProfile.FULL_ROBOT) opMode.telemetry.addData("Slide", "NOT CONFIGURED (slide steps rejected at INIT)");
+        if (lights != null) lights.addWarningTelemetry(opMode.telemetry);
         if (shots != null) shots.addTelemetry(opMode.telemetry, now());
         if (vision != null) vision.addTelemetry(opMode.telemetry);
         loop.addTelemetry(opMode.telemetry); opMode.telemetry.update();
@@ -246,9 +268,13 @@ public final class BioBuzzRobot implements ZenithRobot {
         running = false;
         RobotShutdown.stopAll(() -> Scheduler.cancel(opMode.routine()), this::stopOutputs, opMode::requestOpModeStop);
     }
-    /** In-routine stop retains references and positional posture; it is resumable. */
+    /**
+     * In-routine stop retains references and positional posture; it is resumable. The slide keeps its commanded
+     * end (posture, like the depollinator); a {@code lightsShow} color is cleared back to TeleOp's colors.
+     */
     void stopOutputs() {
         outputs.stopAll();
+        lightsUntil = Double.NEGATIVE_INFINITY;
         RobotShutdown.stopAll(firing == null ? null : () -> firing.stop(now()),
                 drive == null ? null : drive::stop, intake == null ? null : intake::stop,
                 transfer == null ? null : transfer::pause, gate == null ? null : gate::close,
@@ -256,7 +282,45 @@ public final class BioBuzzRobot implements ZenithRobot {
     }
     private void terminalStop() {
         running = false;
-        RobotShutdown.stopAll(this::stopOutputs, turret == null ? null : turret::stop, vision == null ? null : vision::close);
+        RobotShutdown.stopAll(this::stopOutputs, turret == null ? null : turret::stop,
+                slide == null ? null : slide::stop, lights == null ? null : lights::stop,
+                vision == null ? null : vision::close);
+    }
+
+    // ---- linear slide (TeleOp GP2 stick clicks): the shot blocker is fixed to it ----
+    /** At its commanded end (UP / DOWN) or faulted; false when not configured. */
+    boolean slideSettled() {
+        if (slide == null) return false;
+        LinearSlideController.State s = slide.getState();
+        return s == LinearSlideController.State.FAULT
+                || s == (slide.isUpCommanded() ? LinearSlideController.State.UP : LinearSlideController.State.DOWN);
+    }
+    boolean slideFault() { return slide != null && slide.getState() == LinearSlideController.State.FAULT; }
+
+    // ---- status lights: TeleOp's colors every loop, or one lightsShow color on all three for a while ----
+    void showLights(RobotStatusLights.Color color, double seconds) {
+        lightsColor = color; lightsUntil = now() + Math.max(0, seconds);
+    }
+    /** TeleOp's light rules: a new fault blinks all three red first, then intake / shooter / reference colors. */
+    void updateLights(double now) {
+        if (lights == null) return;
+        lights.showFaultAlert(now, turret != null && turret.hasHomingFault(), slideFault(),
+                drive != null && drive.hasDeviceFault(),
+                hasStarted && firing != null && firing.state() == FiringCoordinator.State.FAULT);
+        if (now < lightsUntil) {
+            if (!lights.isFaultAlerting()) for (int i = 0; i < 3; i++) lights.set(i, lightsColor);
+            return;
+        }
+        if (hasStarted) {
+            lights.showIntake(transfer.isFull(), outputs.intakeForced(), outputs.requestedIntakePower() < 0,
+                    intake.getCommandedPower());
+            lights.showShooter(now, firing.state(), outputs.manualFeed(),
+                    shots != null && outputs.aiming() && shots.automaticTrackingReady(),
+                    turret != null && turret.getTargetShooterRpm() > 0);
+        }
+        MotionSample pose = shots != null && shots.pose() != null ? shots.pose() : drive.ready(now) ? drive.sample() : null;
+        lights.showReference(turret != null && !turret.hasHomingFault(), turret != null && turret.isHomed(),
+                pose != null && pose.fieldReferenced && pose.fresh(now, ShotPlanner.MAX_SAMPLE_AGE_SECONDS));
     }
     @Override public void onStop(AutoFromFile opMode) {
         running = false;

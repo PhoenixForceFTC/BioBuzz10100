@@ -21,8 +21,8 @@ telemetry distinguishes motor ticks/s from wheel RPM.
 
 November 5 drive correction: shared motor directions are now left FORWARD and
 right REVERSE, swapping forward/back, both strafes and both turns in both wrappers.
-GP1 left stick remains translation; right stick X remains rotation. While GP1 RT auto-aims,
-rotation is capped so the turret can keep up (see below).
+GP1 left stick remains translation; right stick X remains rotation, at full stick speed
+whether or not RT auto-aims (the turn cap was removed; see "No turn cap" below; corrected 2026-11-23).
 
 November 2 field rehome: press **GP2 D-pad Left** with the robot stationary in the
 alliance corner opposite its pollen depot, rear and side against the walls and

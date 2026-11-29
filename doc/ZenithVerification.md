@@ -23,7 +23,7 @@ Five audit regressions add parallel reseed/feed conflict rejection, native condi
 
 The pinned scanner emits 43 duplicate direct-map argument advisories and related repeated helper-discovery information. The validation wrapper condenses identical messages without discarding errors. Exact team contract checks and runtime-factory tests independently cover this limitation. Both cleared-area routine files intentionally use a field without a scoring season plugin, so the CLI also prints that notice. The example's literal poses are unmeasured editor examples. These are not competition route coordinates.
 
-No measured/verified flag was enabled, no dependency pin was upgraded by this Zenith audit, no APK was installed on a Control Hub, and no match strategy was fabricated. The final package was rebuilt after temporary routine cleanup and all eight assets match the manifest. Follow the [remaining acceptance boundaries](ZenithUiAcceptance.md) and [robot commissioning procedure](ZenithAuthoringGuide.md) before claiming the plan's full definition of done. [The audit](ZenithIntegrationAudit.md) records the phase comparison, current hardware configuration, fixes and upstream references.
+No measured/verified flag was enabled, no dependency pin was upgraded by this Zenith audit, no APK was installed on a Control Hub, and no match strategy was fabricated. The final package was rebuilt after temporary routine cleanup and all eight assets match the manifest. Follow the [remaining acceptance boundaries](ZenithUiAcceptance.md) and [robot commissioning procedure](ZenithGuide.md) before claiming the plan's full definition of done. [The audit](ZenithIntegrationAudit.md) records the phase comparison, current hardware configuration, fixes and upstream references.
 
 ## Update 2026-11-21: volley command and final-TeleOp feed alignment
 
@@ -43,3 +43,41 @@ No measured/verified flag was enabled, no dependency pin was upgraded by this Ze
 | `./gradlew :TeamCode:assembleDebug` | Passed; the APK's `assets/autos/robot.json` contains `volley` and its trims. |
 | Simulation decision | Ran `:TeamCode:simTeleOpTest`: 46 of 49 pass, 3 fail (`bothAlliancesRegulateTheFlywheelWithBangBangFusion`, `benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`, `benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode`). The same 3 fail on the untouched commit (checked by stashing this work), so they predate it; they concern flywheel regulation (1281 vs 1400 RPM expected) and the bench transfer cycle, not autonomous. SimLoop has no autonomous scenario, so the new feed policy and `volley` are covered by the unit tests above only. |
 | Not run | Lint, `verify-teleop.ps1` (Windows PowerShell), `check-zenith-apk.ps1`, any robot run, and the Zenith editor round trip with the new command. |
+
+## Update 2026-11-23: every TeleOp function in Zenith, Pedro tuning parity
+
+**Pedro tuning.** `autos/robot.json` already carried the V1 Foresight tuning (second tuner run, 2026-11-19) and matched `PedroConfiguration` exactly; no value changed. The parity test now checks all 19 stored values (it checked 12): the near-path translational gains, heading gain, coast/brake feedforward and heading brake coefficients were added, plus a byte-for-byte check that the APK asset copy equals the source. `accelInPerS2` (40) and `maxAngularVelRadPerS` (3) remain UNMEASURED examples; they only affect editor time estimates.
+
+**Changes (catalog now 52 commands, 27 conditions).**
+- Runtime alignment with TeleOp: Zenith autos now use TeleOp's bang-bang + feedforward fusion flywheel controller and turret encoder correction (shared `CompetitionShotPipeline.configureTurret`, also used by both TeleOps and `PlannerRobot`; before, `BioBuzzRobot` left the subsystem default PIDF). They drive the three status lights with TeleOp's rules (fault blink, intake, shooter, reference) and run the linear slide controller (zeroed in INIT like TeleOp, updated every loop after START, unpowered at STOP). **This changes on-robot autonomous flywheel behavior** and is not yet run on the robot.
+- New actions: `intakeForce` (RB), `slideRaise` / `slideLower` / `waitSlideSettled` (GP2 stick clicks), `flywheelIdle`, `aimTrim` (GP2 trims), `relocalize` (GP2 D-pad Left's Limelight refinement, mid-route), `lightsShow`. New `side` value `NEAREST` for `aim` / `selectTarget` / `volley` (TeleOp RT's cell rule). New conditions `slideUp`, `slideDown`, `slideFault`, `relocalized`. New FULL_ROBOT channels `slide`, `lights`.
+
+| Check | Result |
+| --- | --- |
+| `npm run zenith:validate` | 0 errors; team contract (names, arguments, resources, profiles) agrees for 52 commands. The new fixture `teleop-functions-check` validated directly with the CLI: 0 errors. |
+| `npm run zenith:test` | 13 passed. |
+| `npm run zenith:deploy`, `zenith:check` | Deployed (robot.json + manifest); check reports 0 writes, 0 removals. |
+| `.\gradlew.bat :TeamCode:testDebugUnitTest` | 356 passed, 0 failed, 0 skipped. 10 new tests: production INIT wiring, slide raise/lower/wait SUCCESS, stalled slide FAULT and retry, missing slide rejected at INIT, forced intake past full (and inhibit/next-step behavior), NEAREST cell switching, idle RPM and trims, lights override then TeleOp colors, `relocalize` rejected without a Limelight, and a native-builder run of `teleop-functions-check`. |
+| `.\gradlew.bat :TeamCode:assembleDebug`, `.\scripts\check-zenith-apk.ps1` | Passed; 7 packaged Zenith assets match the manifest. |
+| Simulation decision | Ran `simTeleOpTest` `SimRuntimeTest` + `CompetitionSimTest` (the TeleOp edit is a refactor to the shared helper): 16 of 17 pass. `bothAlliancesRegulateTheFlywheelWithBangBangFusion` fails with 1281 vs 1400 expected, identically with the original TeleOp lines restored (checked), and is one of the three failures recorded on 2026-11-21. SimLoop has no autonomous scenario, so the new actions are covered by the unit tests only. |
+| Not covered | `relocalize` success path (needs a Limelight fixture), lint, any robot run, and the Zenith editor round trip with the new commands. |
+
+## Update 2026-11-23: Zenith parity audit
+
+Full record: [ZenithParityAudit.md](ZenithParityAudit.md). The editor's ledger showed `volley` launching nothing; the audit checked every TeleOp function, all 52 commands and every condition against the Java and the planner engine.
+
+**Changes.**
+- Planner model (`autos/robot.json`): `capacity` 4 (FROM JAVA, new `TransferSubsystem.QUEUE_CAPACITY_BALLS`); `ledger.launches` 4 on `volley`, `shoot`, `feedManual` (SET BY HAND: a timed feed empties the queue; ball timing UNMEASURED) and 0 on `shootPreset`, `gateOpen`; `ledger: "full"` on `queueFull`, `queueSensorHigh`; `shooter.settleS` 0.15 s and team field `shooter.turretDeadZone` (FROM JAVA); `stationary` on the drive-stopping commands; corrected summaries. New condition `commandSucceeded` (catalog now 52 commands, 28 conditions).
+- Robot behavior (**changes autonomous behavior, not run on the robot**): the auto's gate/transfer/intake requests now go through TeleOp's `CompetitionShotPipeline.feed` instead of a drifted copy (automatic collection pauses while shooting or inhibited, reverse intake pauses loading, loading never runs while inhibited); automatic aim without a calibrated solution holds the manual RPM (shared `holdManualRpmWithoutSolution`; before, the flywheel stayed at 0 from START); `turretHome` clears the auto-aim trims like GP2 X. TeleOp behavior is unchanged (the RPM rule was extracted, not altered).
+- Guard and tools: `validateTeam` fails a shooter-feeding command with no launch model, an intake command with one, or a queue condition without a reading; `npm run zenith:ledger` prints the planner ledger headlessly; `npm run zenith:validate` prints its team warnings.
+
+| Check | Result |
+| --- | --- |
+| `npm run zenith:validate` | 0 Zenith errors; team contracts (including the new piece model) agree. |
+| `npm run zenith:test` | 18 passed (5 new). |
+| `npm run zenith:deploy`, `zenith:check` | Deployed; check reports 0 writes, 0 removals. `new-auto` is now packaged too (it was in `autos/` but had never been deployed). |
+| `.\gradlew.bat :TeamCode:testDebugUnitTest` | 369 passed, 0 failed, 0 skipped (13 new). |
+| `.\gradlew.bat :TeamCode:assembleDebug`, `.\scripts\check-zenith-apk.ps1` | Passed; 8 packaged Zenith assets match the manifest. |
+| `.\tools\verify-teleop.ps1 -Sim -Scenario Competition,Mechanisms` | Gradle stage passed (tests, `assembleDebug`, `lintDebug` 0 errors / 19 existing warnings). The first run failed its inventory step on three baseline names renamed before this audit; they now name their successors (audit, gap 22). Rerun: the inventory step passes ("testDebugUnitTest verified: 369 tests, zero failures/errors/skips"); the script then runs the simulations and exits 1 on the same 3 recorded flywheel-model failures (25 of 28 pass). |
+| Simulation decision | TeleOp-shared code changed, so the simulation stage ran directly: `SimRuntimeTest` + `CompetitionSimTest` + `MechanismsSimTest`, 25 of 28 pass. The 3 failures are the already-recorded flywheel-model ones (1281 vs 1400 RPM; bench transfer cycle never reaches readiness). SimLoop has no autonomous scenario: the autonomous changes are covered by unit tests only. |
+| Not run | Any robot run; the Zenith desktop editor (not reloaded or driven); `-FullSim`. |

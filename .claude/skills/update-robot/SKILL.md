@@ -61,7 +61,7 @@ If validation fails, read the error. Common ones: a condition wait needs `timeou
 
 ## Step 3: Check the gate
 
-Read `PedroConfiguration.TUNING_VERIFIED` (it has been `true` since 2026-11-21, set on the team's instruction without the checklist results being recorded; say so if asked). If it is `false`, tell the user every Zenith auto and the Pollen test will refuse to START (*"Measure and verify PedroConfiguration before running autonomous"*). Only the fallback autos (`Auto: Red/Blue Fallback`) and the ungated `BioBuzzAuto` can run. Installing is still fine; do not change the flag.
+Read `PedroConfiguration.TUNING_VERIFIED` (it has been `true` since 2026-11-21, set on the team's instruction without the checklist results being recorded; say so if asked). If it is `false`, tell the user every Zenith auto and the Pollen test will refuse to START (*"Measure and verify PedroConfiguration before running autonomous"*). Only `00 Raw Forward 13 in (no Pedro)` (`RawForwardAutonomous`, no Pedro) can run; it and the Pollen test are the only autos in the codebase since 2026-11-23. Installing is still fine; do not change the flag.
 
 ## Step 4: Install (after the user confirms the robot is ready)
 
@@ -112,4 +112,4 @@ Ask the user to check, and report only what they tell you:
 
 ## Report format
 
-Finish with a short summary: what changed and the verdict from Step 1; each preflight command and its result; the `TUNING_VERIFIED` value; what was installed and how (or that it was not, and why); what the user still has to verify on the robot; anything untested. Cross-reference `doc/AutosAndCompetitionDay.md` and `doc/TuningVerificationChecklist.md` where they exist on the branch.
+Finish with a short summary: what changed and the verdict from Step 1; each preflight command and its result; the `TUNING_VERIFIED` value; what was installed and how (or that it was not, and why); what the user still has to verify on the robot; anything untested. Cross-reference `doc/ZenithGuide.md` and `doc/TuningVerificationChecklist.md` where they exist on the branch.

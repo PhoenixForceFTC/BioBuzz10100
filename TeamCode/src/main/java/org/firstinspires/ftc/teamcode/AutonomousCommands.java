@@ -17,12 +17,16 @@ import java.util.function.Consumer;
 /** Validated INIT factories. Units, resources, defaults and bounds also appear in autos/robot.json. */
 public final class AutonomousCommands {
     public enum TargetFrame { FIELD, AUTHORED }
+    /** Hive cell to aim at: a fixed side, or NEAREST = TeleOp RT's rule (own cell on the robot's half, re-selected). */
+    public enum TargetSide { AUDIENCE, FAR, NEAREST }
     /** What a finished volley leaves running: aim + spin, TeleOp's idle RPM, or everything stopped. */
     public enum VolleyAfter { KEEP, IDLE, OFF }
     /** Same defaults as the path planner's volley (T.FEED_SECONDS, T.READY_TIMEOUT_S). */
     static final double VOLLEY_FEED_SECONDS = FallbackAutoController.FEED_SECONDS;
     static final double VOLLEY_READY_TIMEOUT_SECONDS = FallbackAutoController.SPIN_UP_TIMEOUT_SECONDS;
-    private TurretSubsystem.HiveSide selectedSide; // last side latched by select(); null until the first selection
+    /** Default bounded wait for the slide and the mid-route tag relocalization (s). */
+    static final double SLIDE_TIMEOUT_SECONDS = 5, RELOCALIZE_TIMEOUT_SECONDS = 3;
+    private TargetSide selectedSide; // last target latched by select(); null until the first selection
     private final BioBuzzRobot robot;
     private final AutonomousOutputCoordinator out;
     public AutonomousCommands(BioBuzzRobot robot) {
@@ -41,6 +45,8 @@ public final class AutonomousCommands {
             return timed(seconds(a), () -> out.intake(power), () -> false, null,
                     lease -> { if (out.owns(lease,"intake")) { out.intake(0); robot.intake.stop(); } }, false, "intake");
         });
+        // TeleOp GP1/GP2 RB: intake AND stage-1 loading forward past a confirmed full queue, until the next intake step.
+        command("intakeForce", "intake,transfer", "", (a,c) -> instant(out::intakeForce, "intake","transfer"));
         command("loadOn", "transfer", "", (a,c) -> instant(() -> out.loading(true), "transfer"));
         command("loadOff", "transfer", "", (a,c) -> instant(() -> out.loading(false), "transfer"));
         command("transferStop", "transfer,gate", "", (a,c) -> instant(this::stopFeed, "transfer","gate"));
@@ -60,9 +66,18 @@ public final class AutonomousCommands {
         command("feedResume", "gate,transfer", "", (a,c) -> instant(() -> out.inhibit(false), "gate","transfer"));
         command("depollinatorDeploy", "depollinator", "", (a,c) -> instant(robot.depollinator::deploy, "depollinator"));
         command("depollinatorHome", "depollinator", "", (a,c) -> instant(robot.depollinator::home, "depollinator"));
+        // TeleOp GP2 right / left stick click: linear slide (fixed shot blocker) fully up / fully down.
+        command("slideRaise", "slide", "", (a,c) -> instant(() -> robot.slide.raise(), "slide"));
+        command("slideLower", "slide", "", (a,c) -> instant(() -> robot.slide.lower(), "slide"));
+        command("waitSlideSettled", "slide", "timeoutSeconds", (a,c) -> {
+            double timeout = number(a,"timeoutSeconds",SLIDE_TIMEOUT_SECONDS,.001,28);
+            return timed(timeout, () -> {}, () -> robot.slideSettled() && !robot.slideFault(), robot::slideFault,
+                    lease -> {}, true, "slide");
+        });
 
+        // TeleOp GP2 X: a new yaw reference also clears the auto-aim trims (MecanumTeleOp: aimAdjustments.reset()).
         command("turretHome", "turretYaw,gate,transfer", "timeoutSeconds", (a,c) -> timed(timeout(a),
-                () -> { out.manualYaw(); stopFeed(); robot.turret.homeTurretAndZeroEncoder(robot.now()); },
+                () -> { out.manualYaw(); out.trims(0,0,0); stopFeed(); robot.turret.homeTurretAndZeroEncoder(robot.now()); },
                 robot.turret::isHomed, robot.turret::hasHomingFault,
                 lease -> { if (out.owns(lease,"turretYaw") && !robot.turret.isHomed()) robot.turret.holdYaw(); },
                 true, "turretYaw","gate","transfer"));
@@ -106,18 +121,27 @@ public final class AutonomousCommands {
         });
         command("flywheelStop", "flywheel,gate,transfer", "", (a,c) -> instant(() -> {
             out.rpm(0); stopFeed(); robot.turret.stopShooter(); }, "flywheel","gate","transfer"));
+        // TeleOp's idle flywheel speed from START (CompetitionShotPipeline.FLYWHEEL_IDLE_RPM).
+        command("flywheelIdle", "flywheel", "", (a,c) -> instant(() -> {
+            out.rpm(CompetitionShotPipeline.FLYWHEEL_IDLE_RPM);
+            robot.turret.setShooterRpm(CompetitionShotPipeline.FLYWHEEL_IDLE_RPM); }, "flywheel"));
         command("selectTarget", "turretYaw,hood,flywheel,gate,transfer", "side,frame", (a,c) -> {
-            TurretSubsystem.HiveSide side = side(a,c);
+            TargetSide side = side(a,c);
             return instant(() -> select(side), "turretYaw","hood","flywheel","gate","transfer");
         });
         command("aim", "turretYaw,hood,flywheel,gate,transfer", "side,frame,spin", (a,c) -> {
-            TurretSubsystem.HiveSide side = side(a,c);
+            TargetSide side = side(a,c);
             boolean spin = bool(a,"spin",true);
             return instant(() -> { select(side); out.aim(spin); }, "turretYaw","hood","flywheel","gate","transfer");
         });
         command("aimOff", "turretYaw,hood,flywheel,gate,transfer", "", (a,c) -> instant(() -> {
             out.aimOff(); robot.turret.holdYaw(); robot.turret.stopShooter(); stopFeed();
         }, "turretYaw","hood","flywheel","gate","transfer"));
+        // TeleOp GP2 auto-aim trims (RS-X yaw, D-pad hood, Y/A RPM; D-pad Right = all zero) for aim/shoot/volley.
+        command("aimTrim", "turretYaw,hood,flywheel", "yawTrimDeg,hoodTrimDeg,rpmTrim", (a,c) -> {
+            double[] trims = trims(a);
+            return instant(() -> out.trims(trims[0],trims[1],trims[2]), "turretYaw","hood","flywheel");
+        });
         command("shoot", "turretYaw,hood,flywheel,gate,transfer", "seconds", (a,c) -> feed(seconds(a), true, null));
         command("prepareShotPreset", "turretYaw,hood,flywheel,gate,transfer", "preset", (a,c) -> {
             AutonomousShotPresets.Preset preset = preset(a);
@@ -126,15 +150,13 @@ public final class AutonomousCommands {
         command("shootPreset", "turretYaw,hood,flywheel,gate,transfer", "preset,seconds", (a,c) ->
                 feed(seconds(a), true, preset(a)));
         command("volley", "turretYaw,hood,flywheel,gate,transfer", "side,frame,seconds,readyTimeoutSeconds,onTimeout,after,yawTrimDeg,hoodTrimDeg,rpmTrim,latestStartS", (a,c) -> {
-            TurretSubsystem.HiveSide side = side(a,c);
+            TargetSide side = side(a,c);
             double feedSeconds = number(a,"seconds",VOLLEY_FEED_SECONDS,.001,28);
             double readyTimeout = number(a,"readyTimeoutSeconds",VOLLEY_READY_TIMEOUT_SECONDS,0,28);
             PlannerVolley.TimeoutAction onTimeout = NamedCommands.argEnum(a,"volley","onTimeout",
                     PlannerVolley.TimeoutAction.class,PlannerVolley.TimeoutAction.FIRE);
             VolleyAfter after = NamedCommands.argEnum(a,"volley","after",VolleyAfter.class,VolleyAfter.KEEP);
-            double[] trims = {number(a,"yawTrimDeg",0.0,-AutoAimAdjustments.MAX_YAW_DEG,AutoAimAdjustments.MAX_YAW_DEG),
-                    number(a,"hoodTrimDeg",0.0,-AutoAimAdjustments.MAX_HOOD_DEG,AutoAimAdjustments.MAX_HOOD_DEG),
-                    number(a,"rpmTrim",0.0,-AutoAimAdjustments.MAX_RPM,AutoAimAdjustments.MAX_RPM)};
+            double[] trims = trims(a);
             // 0 = automatic: the global deadline minus the feed time, so a late volley is skipped, not cut off mid-feed.
             double latestStart = number(a,"latestStartS",0.0,0,PedroConfiguration.MAX_AUTONOMOUS_SECONDS);
             if (latestStart == 0) latestStart = Math.max(0, PedroConfiguration.MAX_AUTONOMOUS_SECONDS - feedSeconds);
@@ -153,6 +175,21 @@ public final class AutonomousCommands {
                 if (robot.shots != null) robot.shots.invalidateReference(robot.now());
                 robot.drive.setFieldPose(pose);
             }, "drive","gate","transfer");
+        });
+        // TeleOp GP2 D-pad Left's Limelight refinement, mid-route with the robot stopped (as in INIT: 5 consistent
+        // hive-tag frames, at most 0.15 m, translation only). Success writes the refined pose into Pinpoint once.
+        command("relocalize", "drive,turretYaw,limelight,gate,transfer", "timeoutSeconds", (a,c) -> {
+            double timeout = number(a,"timeoutSeconds",RELOCALIZE_TIMEOUT_SECONDS,.001,28);
+            if (!BioBuzzRobot.TAG_RELOCALIZATION_ENABLED)
+                throw new IllegalArgumentException("relocalize requires BioBuzzRobot.TAG_RELOCALIZATION_ENABLED");
+            return relocalize(timeout);
+        });
+        // Status lights (TeleOp's colors otherwise): one color on all three for `seconds`; a new fault still blinks red.
+        command("lightsShow", "lights", "color,seconds", (a,c) -> {
+            RobotStatusLights.Color color = NamedCommands.argEnum(a,"lightsShow","color",RobotStatusLights.Color.class,null);
+            if (color == null) throw new IllegalArgumentException("lightsShow: color is required");
+            double seconds = seconds(a);
+            return instant(() -> robot.showLights(color, seconds), "lights");
         });
         command("collectPollen", "drive,intake,transfer,gate,pollenCamera", "seconds", (a,c) ->
                 collect(number(a,"seconds",28.0,.001,28)));
@@ -185,13 +222,15 @@ public final class AutonomousCommands {
                 throw new IllegalArgumentException(name + " requires the C270 pollen camera initialized during INIT");
             if (!name.equals("stopAll") && Arrays.asList(required).contains("limelight") && (robot.turret == null || !robot.turret.hasLimelight()))
                 throw new IllegalArgumentException(name + " requires a configured Limelight");
+            if (!name.equals("stopAll") && Arrays.asList(required).contains("slide") && robot.slide == null)
+                throw new IllegalArgumentException(name + " requires the linear slide (slide_servo + slide_encoder) configured");
             return factory.apply(args,ctx);
         });
     }
     private static String[] split(String value) { return value.isEmpty() ? new String[0] : value.split(","); }
     private String[] supportedChannels() {
         return robot.profile == AutonomousProfile.FULL_ROBOT
-                ? split("drive,intake,transfer,gate,depollinator,turretYaw,hood,flywheel,pollenCamera,limelight")
+                ? split("drive,intake,transfer,gate,depollinator,turretYaw,hood,flywheel,pollenCamera,limelight,slide,lights")
                 : split("drive,intake,transfer,gate,pollenCamera");
     }
     private Object[] requirements(String... resources) {
@@ -247,10 +286,21 @@ public final class AutonomousCommands {
     }
     private void yaw(double value) { out.manualYaw(); robot.turret.setTargetYawDegrees(value); }
     private void hood(double value) { out.manualHood(); robot.turret.setPitchAngleDegrees(value); }
-    private void select(TurretSubsystem.HiveSide side) {
-        stopFeed(); robot.shots.select(TeleOpFieldReference.target(robot.alliance,side));
+    private void select(TargetSide side) {
+        stopFeed();
+        boolean nearest = side == TargetSide.NEAREST;
+        TurretSubsystem.HiveSide cell = nearest ? nearestSide() : TurretSubsystem.HiveSide.valueOf(side.name());
+        // NEAREST: ShotCoordinator re-selects the own cell on the robot's half every update, exactly like TeleOp RT.
+        robot.shots.setFollowNearestCell(nearest);
+        robot.shots.select(TeleOpFieldReference.target(robot.alliance,cell));
         robot.shots.invalidateReference(robot.now());
         selectedSide = side;
+    }
+    /** TeleOp's cell rule now: own cell on the robot's half of the field; AUDIENCE until the pose is known. */
+    private TurretSubsystem.HiveSide nearestSide() {
+        MotionSample pose = robot.drive != null && robot.drive.ready(robot.now()) ? robot.drive.sample() : null;
+        TurretSubsystem.HiveSide side = pose == null ? null : TeleOpFieldReference.nearestSide(pose.y, null);
+        return side == null ? TurretSubsystem.HiveSide.AUDIENCE : side;
     }
     /**
      * TeleOp's full auto-shoot (GP1 RT + LT), the same sequence as the path planner's volley: aim at the hive cell
@@ -262,7 +312,7 @@ public final class AutonomousCommands {
      * a path is not discarded and readiness is not requalified. The yaw/hood/RPM trims are TeleOp's GP2 auto-aim
      * trims; they apply from this volley until the next volley or {@code aimOff}.
      */
-    private Command volley(TurretSubsystem.HiveSide side, double feedSeconds, double readyTimeout,
+    private Command volley(TargetSide side, double feedSeconds, double readyTimeout,
                            PlannerVolley.TimeoutAction onTimeout, VolleyAfter after, double[] trims, double latestStart) {
         String[] resources = split("turretYaw,hood,flywheel,gate,transfer");
         PlannerVolley sequence = new PlannerVolley();
@@ -311,6 +361,62 @@ public final class AutonomousCommands {
                     else if (forced) robot.outcome("TIMEOUT", "Fed before READY (ready timeout); readiness bypassed");
                     else robot.outcome("SUCCESS", "Volley fed " + feedSeconds + " s");
                 });
+    }
+    /**
+     * Mid-route tag relocalization (TeleOp GP2 D-pad Left's refinement; the same state machine as the INIT start-pose
+     * refinement). The drive stops and feeding is cleared; the turret looks at the raised hive cell on the robot's half
+     * while {@link ShotCoordinator} collects frames. SUCCESS writes the refined pose into Pinpoint once; TIMEOUT keeps the
+     * current pose. Automatic aiming is released (yaw MANUAL) so the refinement owns the turret; the next aim/volley
+     * re-latches it.
+     */
+    private Command relocalize(double timeout) {
+        String[] resources = split("drive,turretYaw,limelight,gate,transfer");
+        AutoStartRelocalization[] state = new AutoStartRelocalization[1];
+        MotionSample[] seed = new MotionSample[1];
+        boolean[] applied = {false}, ended = {false};
+        long[] since = {0};
+        return new CommandBuilder().requiring(requirements(resources))
+                .setStart(() -> {
+                    ended[0] = false; applied[0] = false; seed[0] = null; since[0] = robot.nanoTime();
+                    out.claim(resources); stopFeed(); out.manualYaw(); robot.drive.stop();
+                    state[0] = new AutoStartRelocalization();
+                })
+                .setExecute(() -> {
+                    if (applied[0]) return;
+                    double t = robot.now();
+                    // Reads the refinement status from the previous loop's shot update (outputs.apply), like INIT.
+                    switch (state[0].update(robot.turret.isHomed(), robot.drive.ready(t),
+                            robot.shots.fieldRehomePending(), robot.shots.fieldRehomeStatus())) {
+                        case REQUEST_REFINEMENT:
+                            seed[0] = robot.drive.sample();
+                            robot.shots.requestFieldRehomeRefinement(t, AutoStartRelocalization.landmarkFor(seed[0].y));
+                            break;
+                        case APPLY_REFINED_POSE:
+                            MotionSample refined = robot.shots.pose();
+                            robot.drive.setFieldPose(BioBuzzRobot.pedroPose(refined));
+                            state[0].applied(Math.hypot(refined.x - seed[0].x, refined.y - seed[0].y)
+                                    * PedroConfiguration.INCHES_PER_METER);
+                            applied[0] = true; robot.routeRelocalized = true;
+                            break;
+                        default:
+                            break;
+                    }
+                })
+                .setDone(() -> applied[0] || (robot.nanoTime() - since[0]) * 1e-9 >= timeout)
+                .setEnd(reason -> {
+                    if (ended[0]) return;
+                    ended[0] = true;
+                    if (!applied[0]) robot.shots.cancelFieldRehomeRefinement(
+                            reason == EndCondition.NATURALLY ? "relocalize timed out" : "relocalize interrupted");
+                    if (reason != EndCondition.NATURALLY) robot.outcome("CANCELLED", "Interrupted relocalize");
+                    else if (applied[0]) robot.outcome("SUCCESS", "Relocalized: " + state[0].status());
+                    else robot.outcome("TIMEOUT", "Relocalize timed out, pose kept: " + state[0].status());
+                });
+    }
+    private static double[] trims(Map<String,Object> a) {
+        return new double[]{number(a,"yawTrimDeg",0.0,-AutoAimAdjustments.MAX_YAW_DEG,AutoAimAdjustments.MAX_YAW_DEG),
+                number(a,"hoodTrimDeg",0.0,-AutoAimAdjustments.MAX_HOOD_DEG,AutoAimAdjustments.MAX_HOOD_DEG),
+                number(a,"rpmTrim",0.0,-AutoAimAdjustments.MAX_RPM,AutoAimAdjustments.MAX_RPM)};
     }
     private void applyVolleyAfter(VolleyAfter after) {
         if (after == VolleyAfter.KEEP) return;
@@ -403,7 +509,15 @@ public final class AutonomousCommands {
         condition("depollinatorDeployedCommanded", () -> robot.depollinator != null && robot.depollinator.isDeployedCommanded());
         condition("depollinatorHomeCommanded", () -> robot.depollinator != null && !robot.depollinator.isDeployedCommanded());
         condition("depollinatorSettledEstimated", () -> robot.depollinator != null && robot.depollinator.isSettledEstimated());
+        condition("slideUp", () -> robot.slide != null && robot.slide.getState() == LinearSlideController.State.UP);
+        condition("slideDown", () -> robot.slide != null && robot.slide.getState() == LinearSlideController.State.DOWN);
+        condition("slideFault", robot::slideFault);
+        condition("relocalized", () -> robot.routeRelocalized
+                || robot.relocalization.state() == AutoStartRelocalization.State.REFINED);
         condition("commandFailed", robot::commandFailed);
+        // The success side of commandFailed (false before any bounded result): lets a branch put the expected path on
+        // its then side, which is the side the Zenith preview takes for a condition it cannot read.
+        condition("commandSucceeded", () -> robot.lastOutcome().equals("SUCCESS"));
         condition("matchTimeLow", () -> robot.running && robot.remainingSeconds() <= BioBuzzRobot.MATCH_TIME_LOW_SECONDS);
     }
     public static double range(String label, double value, double min, double max) {
@@ -431,10 +545,12 @@ public final class AutonomousCommands {
         return context.alliance(new Pose(number(args,"xIn",null,-72,72),number(args,"yIn",null,-72,72),
                 number(args,"headingRad",0.0,-2*Math.PI,2*Math.PI)));
     }
-    private static TurretSubsystem.HiveSide side(Map<String,Object> args, AutoContext context) {
-        TurretSubsystem.HiveSide side=NamedCommands.argEnum(args,"target","side",TurretSubsystem.HiveSide.class,TurretSubsystem.HiveSide.AUDIENCE);
+    private static TargetSide side(Map<String,Object> args, AutoContext context) {
+        TargetSide side=NamedCommands.argEnum(args,"target","side",TargetSide.class,TargetSide.AUDIENCE);
         TargetFrame frame=NamedCommands.argEnum(args,"target","frame",TargetFrame.class,TargetFrame.FIELD);
-        return transformSide(side,frame,context.alliance(Pose.zero()).heading());
+        if (side == TargetSide.NEAREST) return side; // Follows the robot's half at run time; no frame transform.
+        return TargetSide.valueOf(transformSide(TurretSubsystem.HiveSide.valueOf(side.name()),frame,
+                context.alliance(Pose.zero()).heading()).name());
     }
     static TurretSubsystem.HiveSide transformSide(TurretSubsystem.HiveSide side, TargetFrame frame, double transformedZeroHeading) {
         return frame == TargetFrame.AUTHORED && Math.abs(RobotMath.wrap(transformedZeroHeading)) > Math.PI/2

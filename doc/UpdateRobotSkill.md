@@ -86,4 +86,4 @@ It finishes with a summary: the verdict, each check's result, the `TUNING_VERIFI
 | `zenith:check` says "Zenith outputs are stale" | Run `npm run zenith:deploy`. |
 | START throws "Measure and verify PedroConfiguration" | `TUNING_VERIFIED` is `false`. It has been `true` since 2026-11-21, so this means the robot runs an older build, or the flag was set back. See the checklist above. |
 
-See also [AutosAndCompetitionDay.md](AutosAndCompetitionDay.md) for the list of autos, how to push them, and competition-day tuning notes.
+See also [ZenithGuide.md](ZenithGuide.md) for the list of autos, how to push them, and competition-day tuning notes.

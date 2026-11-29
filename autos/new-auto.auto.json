@@ -1,0 +1,48 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "new-auto",
+  "title": "new-auto",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -12,
+      "yIn": -64.2,
+      "headingRad": 1.5708,
+      "provenance": "NEEDS MEASUREMENT: a legal RED start Zenith found touching the wall at y = -72 in from the field's startRules and this robot's footprint; drag it to where the robot really sets up"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "path1",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -54,
+              "yIn": -28.5,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -61.5,
+            "yIn": 24.5,
+            "headingRad": 1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.5708,
+        "toRad": 1.5708
+      }
+    }
+  ]
+}

@@ -15,7 +15,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  * <p>Controls (Gamepad 1 — Driver + Turret Assist, or Gamepad 2 — Dedicated Turret Operator):
  * <ul>
  *     <li><b>Gamepad 1 Left Stick</b>: Forward / Backward & Strafe translation</li>
- *     <li><b>Gamepad 1 Right Stick X</b>: Chassis rotation; capped to a turret-trackable rate while RT auto-aims</li>
+ *     <li><b>Gamepad 1 Right Stick X</b>: Chassis rotation at full stick speed, also while RT auto-aims (no turn cap)</li>
  *     <li><b>Gamepad 1 Right / Left Stick Click</b>: Deploy depollinator 135 deg CW / return to 30 deg home</li>
  *     <li><b>Gamepad 1 Right Trigger (Hold)</b>: Prepare auto-aim, hood angle and flywheel RPM</li>
  *     <li><b>Gamepad 1 Right + Left Triggers (Hold)</b>: Start automatic shooting when ready</li>
@@ -120,8 +120,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
             String turretError = null;
             try {
                 turret = new TurretSubsystem(hardwareMap);
-                turret.setShooterController(FLYWHEEL_CONTROLLER);
-                turret.setEncoderCorrectionEnabled(true);
+                CompetitionShotPipeline.configureTurret(turret); // FLYWHEEL_CONTROLLER + encoder correction
                 turret.setTargetHiveCell(getAlliance(), TurretSubsystem.HiveSide.AUDIENCE);
             } catch (Exception e) {
                 turretError = e.getMessage();

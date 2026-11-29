@@ -27,6 +27,11 @@ public class AutonomousIntegrationTest {
     private final FakeHardwareMap map = new FakeHardwareMap();
     private final FakeDigitalChannel full = new FakeDigitalChannel();
     private final FakeExternalEncoder yawEncoder = new FakeExternalEncoder(6000, TurretSubsystem.TURRET_TICKS_PER_REV);
+    private final FakeCRServo slideServo = new FakeCRServo();
+    private final FakeAnalogInput slideEncoder = new FakeAnalogInput();
+    /** Independent slide model: upward shaft travel from fully down (deg); the analog angle falls going up. */
+    private double slideShaftDeg;
+    private static final double SLIDE_DOWN_RAW_DEG = 45.6;
     private BioBuzzRobot robot;
     private CompetitionAutonomousTest.World context;
     private FakeMotor motor(String name) {
@@ -45,6 +50,10 @@ public class AutonomousIntegrationTest {
         for (String name : new String[]{"turret_servo_1","turret_servo_2","turret_pitch","depollinator"})
             map.register(name,new FakeServo());
         motor("turret_motor"); map.register("turret_encoder",yawEncoder);
+        map.register(LinearSlideSubsystem.HW_SLIDE_SERVO,slideServo); map.register(LinearSlideSubsystem.HW_SLIDE_ENCODER,slideEncoder);
+        for (String name : new String[]{RobotStatusLights.HW_INTAKE,RobotStatusLights.HW_SHOOTER,RobotStatusLights.HW_STATUS})
+            map.register(name,new FakeServo());
+        slideTick(0);
         robot = new BioBuzzRobot(TurretSubsystem.Alliance.RED,AutonomousProfile.FULL_ROBOT,()->now);
         robot.alliance=TurretSubsystem.Alliance.RED;
         robot.drive=new PedroDrive(map);
@@ -52,6 +61,9 @@ public class AutonomousIntegrationTest {
         robot.gate=new GateSubsystem(map,()->now*1e-9);
         robot.depollinator=new DepollinatorSubsystem(map,()->now*1e-9);
         robot.turret=new TurretSubsystem(map,false,()->now*1e-9);
+        CompetitionShotPipeline.configureTurret(robot.turret); // Production wiring (BioBuzzRobot.init).
+        robot.slide=new LinearSlideSubsystem(map,()->now*1e-9); robot.slide.trackWithoutDriving(); // INIT = fully down.
+        robot.lights=new RobotStatusLights(map);
         // Production feed policy (BioBuzzRobot.createShotCoordinator): the final TeleOp's continuous feed. Aim mode stays
         // odometry-only here so the fixtures need no Limelight.
         robot.shots=new ShotCoordinator(robot.turret,TeleOpFieldReference.target(robot.alliance,TurretSubsystem.HiveSide.AUDIENCE),
@@ -77,6 +89,16 @@ public class AutonomousIntegrationTest {
         MotionSample pose=ControllerFixtures.pose(now*1e-9,1,-1,0,0,0,0).withReference(1);
         robot.outputs.apply(now*1e-9,pose,robot.turret,robot.shots,robot.firing,robot.gate,robot.transfer,robot.intake);
     }
+    /** Moves the slide model by the servo's physical power at the rated Axon speed, then writes the analog angle. */
+    private void slideTick(double seconds) {
+        slideShaftDeg += slideServo.getPhysicalPower() * AxonMaxPlus.DEGREES_PER_SECOND_AT_6V * seconds;
+        double raw = ((SLIDE_DOWN_RAW_DEG - slideShaftDeg) % 360 + 360) % 360;
+        slideEncoder.setVoltage(raw / 360 * slideEncoder.getMaxVoltage());
+    }
+    /** One loop of BioBuzzRobot.afterLoop's slide control after START, with the model advancing. */
+    private void slideLoop(double seconds) {
+        now+=Math.round(seconds*1e9); robot.slide.update(); slideTick(seconds);
+    }
     private void home() {
         robot.turret.homeTurretAndZeroEncoder(now*1e-9);
         for (int i=0;i<110;i++) tick(.02);
@@ -98,7 +120,8 @@ public class AutonomousIntegrationTest {
         for (int i=0;i<commands.length();i++) {
             JSONObject spec=commands.getJSONObject(i); String name=spec.getString("name"); names.add(name);
             Map<String,Object> a=validArgs(spec);
-            if (name.startsWith("pollenVision") || name.equals("collectPollen") || name.equals("limelightSetPipeline")) {
+            if (name.startsWith("pollenVision") || name.equals("collectPollen") || name.equals("limelightSetPipeline")
+                    || name.equals("relocalize")) { // No pollen camera / Limelight in this fixture: rejected at INIT.
                 assertThrows(name,IllegalArgumentException.class,()->NamedCommands.build(name,a,context));
                 continue;
             }
@@ -140,7 +163,8 @@ public class AutonomousIntegrationTest {
         JSONArray commands=catalog.getJSONArray("commands");
         for (int i=0;i<commands.length();i++) {
             JSONObject spec=commands.getJSONObject(i); String name=spec.getString("name");
-            if (name.equals("collectPollen") || name.equals("limelightSetPipeline")) continue; // missing hardware separately checked
+            if (name.equals("collectPollen") || name.equals("limelightSetPipeline") || name.equals("relocalize"))
+                continue; // missing hardware separately checked
             JSONObject params=spec.optJSONObject("params");
             if (params == null) continue;
             for (String key:keys(params)) {
@@ -185,6 +209,7 @@ public class AutonomousIntegrationTest {
             assertFalse(Scheduler.isScheduled(routine));
             assertEquals(ready ? "SUCCESS" : "TIMEOUT", robot.lastOutcome());
             assertEquals(!ready, NamedCommands.condition("commandFailed").getAsBoolean());
+            assertEquals(ready, NamedCommands.condition("commandSucceeded").getAsBoolean());
         }
     }
     @Test public void terminalFailureSurvivesInterruptedCommandCleanup() {
@@ -502,27 +527,6 @@ public class AutonomousIntegrationTest {
         NamedCommands.build("selectTarget",args("side","AUDIENCE","frame","FIELD"),mirrored).start();
         assertEquals(TurretSubsystem.HiveSide.AUDIENCE,robot.turret.getActiveHiveSide());
     }
-    @Test public void canonicalExampleExecutesRealFactoriesThroughNativeBuilder() throws Exception {
-        AutoFile file=AutoFile.load(AutoSource.directory(new File("../autos")),"integration-example");
-        AutoContext runtime=new AutoContext() {
-            @Override public com.pedropathing.follower.Follower follower() { return context.follower; }
-            @Override public Object drive() { return robot.drive; }
-            @Override public Pose alliance(Pose p) { return p; }
-            @Override public long nanoTime() { return now; }
-            @Override public Command step(String id,Command command) { return robot.step(id,command); }
-        };
-        Command routine=AutoBuilder.build(file,runtime); Scheduler.schedule(routine);
-        for (int i=0;i<1400 && Scheduler.isScheduled(routine);i++) {
-            now+=20_000_000; map.updateAll(.02); robot.turret.update(now*1e-9); robot.transfer.readSensors(now*1e-9);
-            context.now=now; context.advance(); Scheduler.execute();
-            robot.outputs.apply(now*1e-9,ControllerFixtures.pose(now*1e-9,1,-1,0,0,0,0).withReference(1),
-                    robot.turret,robot.shots,robot.firing,robot.gate,robot.transfer,robot.intake);
-        }
-        assertFalse(Scheduler.isScheduled(routine)); assertEquals(1,context.followed.size());
-        assertFalse(robot.gate.isOpenCommanded()); assertFalse(robot.transfer.isFeeding());
-        assertEquals(0,power("intake_motor"),0); assertEquals(0,robot.turret.getTargetShooterRpm(),0);
-        assertFalse(robot.depollinator.isDeployedCommanded());
-    }
     @Test public void cleanupFaultAttemptsRemainingOutputsAndRecordsFault() {
         FakeHardwareMap faultMap=new FakeHardwareMap(); boolean[] fail={false};
         FakeMotor first=new FakeMotor(2800,8,28) {
@@ -624,9 +628,166 @@ public class AutonomousIntegrationTest {
         assertFalse(robot.gate.isOpenCommanded()); assertFalse(robot.transfer.isFeeding());
         assertEquals(0,power("transfer_motor_1"),0); assertEquals(0,robot.turret.getTargetShooterRpm(),0);
     }
-    /** Runs a real autos/ file through the native builder with the fixture world; returns {paths followed, in-place holds}. */
-    private int[] runDeployedRoutine(String name) throws Exception {
-        AutoFile file=AutoFile.load(AutoSource.directory(new File("../autos")),name);
+    // ---- TeleOp functions added to Zenith 2026-11-23 ----
+    private boolean condition(String name) { return NamedCommands.condition(name).getAsBoolean(); }
+    private Command runUntilDone(Command command, int maxLoops) {
+        command.start();
+        for (int i=0;i<maxLoops && !command.done();i++) { slideLoop(.02); command.execute(); }
+        assertTrue("bounded step finished",command.done()); command.end(EndCondition.NATURALLY);
+        return command;
+    }
+    @Test public void productionInitUsesTeleOpsFlywheelControllerSlideAndLights() {
+        Harness op=new Harness(); op.hardwareMap=map; robot.init(op);
+        assertEquals("TeleOp's bang-bang + feedforward fusion",CompetitionShotPipeline.FLYWHEEL_CONTROLLER,
+                robot.turret.getShooterController());
+        assertNotNull(robot.slide); assertNotNull(robot.lights);
+        robot.onStop(op);
+        assertEquals(0,slideServo.getPower(),0);
+    }
+    @Test public void slideStepsRaiseAndLowerLikeTeleOpAndTheWaitReportsSuccess() {
+        set("slideRaise"); assertTrue(robot.slide.isUpCommanded());
+        runUntilDone(command("waitSlideSettled","timeoutSeconds",5),250);
+        assertEquals("SUCCESS",robot.lastOutcome());
+        assertTrue(condition("slideUp")); assertFalse(condition("slideDown")); assertFalse(condition("slideFault"));
+        assertEquals(LinearSlideController.MAX_TRAVEL_DEG,slideShaftDeg,LinearSlideController.TOLERANCE_DEG+5);
+        set("slideLower");
+        runUntilDone(command("waitSlideSettled"),250);
+        assertEquals("SUCCESS",robot.lastOutcome()); assertTrue(condition("slideDown"));
+        assertEquals(0,slideShaftDeg,LinearSlideController.TOLERANCE_DEG+5);
+        // stopAll is resumable and keeps the slide's commanded end (positional posture), like the depollinator.
+        set("slideRaise"); set("stopAll"); assertTrue(robot.slide.isUpCommanded());
+    }
+    @Test public void stalledSlideEndsTheWaitAsFaultAndANewStepRetries() {
+        set("slideRaise");
+        Command wait=command("waitSlideSettled","timeoutSeconds",5); wait.start();
+        for (int i=0;i<100 && !wait.done();i++) { now+=20_000_000; robot.slide.update(); wait.execute(); } // model never moves
+        assertTrue(wait.done()); wait.end(EndCondition.NATURALLY);
+        assertEquals("FAULT",robot.lastOutcome()); assertTrue(condition("slideFault")); assertTrue(robot.commandFailed());
+        set("slideLower"); assertFalse("a new slide step retries",condition("slideFault"));
+    }
+    @Test public void missingSlideRejectsSlideStepsDuringInitButNotStopAll() {
+        robot.slide=null;
+        for (String name:new String[]{"slideRaise","slideLower","waitSlideSettled"})
+            assertThrows(name,IllegalArgumentException.class,()->command(name));
+        assertFalse(condition("slideUp")); assertFalse(condition("slideFault"));
+        set("stopAll");
+    }
+    @Test public void intakeForceRunsIntakeAndStage1PastFullUntilTheNextIntakeStep() {
+        full.setSimulatedInputState(true); set("loadOn"); set("intakeOn");
+        tick(0); tick(.6); assertTrue(robot.transfer.isFull()); tick(.6);
+        assertEquals("confirmed full stops TeleOp's automatic intake",0,power("intake_motor"),0);
+        assertEquals(0,power("transfer_motor_1"),0);
+        set("intakeForce"); tick(.02); tick(1);
+        assertEquals("TeleOp RB: intake forward past full",1,power("intake_motor"),0); assertStage1Loading();
+        set("loadOff"); tick(.02); assertStage1Loading(); // the force, not automatic loading, runs stage 1
+        set("intakeForce"); set("feedInhibit"); tick(.02);
+        assertEquals("RB still runs the intake while inhibited",1,power("intake_motor"),0);
+        assertEquals("inhibit (GP2 LT) stops the transfer",0,power("transfer_motor_1"),0);
+        set("feedResume"); set("intakeOn"); tick(.02);
+        assertEquals("the next intake step ends the force",0,power("intake_motor"),0);
+        assertEquals(0,power("transfer_motor_1"),0);
+        set("intakeForce"); set("stopAll"); tick(.02); assertEquals(0,power("intake_motor"),0);
+    }
+    // ---- TeleOp parity (doc/ZenithParityAudit.md, 2026-11-23): the auto's gate/transfer/intake requests go through
+    // CompetitionShotPipeline.feed, the competition TeleOp's own arbitration, instead of a separate copy. ----
+    @Test public void intakeOnIsTeleOpsAutomaticCollectionThatPausesWhileShootingOrInhibited() {
+        set("loadOn"); set("intakeOn"); tick(.02);
+        assertEquals(1,power("intake_motor"),0);
+        Command feed=command("feedManual","seconds",1); feed.start(); tick(.02);
+        assertTrue(robot.transfer.isFeeding());
+        assertEquals("TeleOp pauses automatic collection while shooting",0,power("intake_motor"),0);
+        feed.end(EndCondition.NATURALLY); tick(.02);
+        assertEquals("collection resumes after the feed",1,power("intake_motor"),0);
+        set("intakeForce");
+        Command forcedFeed=command("feedManual","seconds",1); forcedFeed.start(); tick(.02);
+        assertEquals("RB (intakeForce) overrides the pause, as in TeleOp",1,power("intake_motor"),0);
+        forcedFeed.end(EndCondition.NATURALLY);
+        set("intakeOn"); set("feedInhibit"); tick(.02);
+        assertEquals("GP2 LT pauses automatic collection",0,power("intake_motor"),0);
+        set("feedResume"); tick(.02);
+        assertEquals(1,power("intake_motor"),0);
+    }
+    @Test public void reverseIntakePausesStage1LoadingLikeTeleOpLb() {
+        set("loadOn"); set("intakeOn"); tick(.02); assertStage1Loading();
+        set("intakeReverse"); tick(.02);
+        assertEquals(-1,power("intake_motor"),0);
+        assertEquals("LB reverses the intake only and pauses stage-1 loading",0,power("transfer_motor_1"),0);
+        set("intakeSet","power",-.5); tick(.02);
+        assertEquals(-.5,power("intake_motor"),1e-9); assertEquals(0,power("transfer_motor_1"),0);
+        set("intakeSet","power",.5); tick(.02);
+        assertEquals("a positive request is automatic collection at that power",.5,power("intake_motor"),1e-9);
+        assertStage1Loading();
+    }
+    @Test public void loadingNeverRunsWhileFeedIsInhibited() {
+        set("feedInhibit"); set("loadOn"); set("intakeOn"); tick(.02);
+        assertEquals("GP2 LT stops the transfer even with loading latched on",0,power("transfer_motor_1"),0);
+        assertEquals(0,power("intake_motor"),0);
+        set("feedResume"); tick(.02);
+        assertStage1Loading(); assertEquals(1,power("intake_motor"),0);
+    }
+    @Test public void automaticAimWithoutASolutionHoldsTeleOpsManualRpm() {
+        // Turret not homed: no aimable solution, like TeleOp RT before a solution exists.
+        set("aim"); tick(.02);
+        assertFalse(robot.shots.solution().aimable);
+        assertEquals("TeleOp's manual RPM from START, not a stopped flywheel",
+                CompetitionShotPipeline.FLYWHEEL_IDLE_RPM,robot.turret.getTargetShooterRpm(),0);
+        set("flywheelSetRpm","rpm",2500); set("aim"); tick(.02);
+        assertEquals("the routine's last manual RPM",2500,robot.turret.getTargetShooterRpm(),0);
+        set("aim","spin",false); tick(.02);
+        assertEquals("spin:false still stops the flywheel",0,robot.turret.getTargetShooterRpm(),0);
+        set("stopAll"); tick(.02); assertEquals(0,robot.turret.getTargetShooterRpm(),0);
+    }
+    @Test public void turretHomeClearsAutoAimTrimsLikeTeleOpGp2X() {
+        set("aimTrim","yawTrimDeg",2,"hoodTrimDeg",-1,"rpmTrim",50);
+        assertEquals(2,robot.outputs.currentTrims().yawDeg(),0);
+        Command home=command("turretHome","timeoutSeconds",.1); home.start(); home.end(EndCondition.INTERRUPTED);
+        assertEquals(0,robot.outputs.currentTrims().yawDeg(),0);
+        assertEquals(0,robot.outputs.currentTrims().hoodDeg(),0);
+        assertEquals(0,robot.outputs.currentTrims().rpm(),0);
+    }
+    /** One output loop 20 ms later with the robot at field Y (m); pose history ignores non-increasing timestamps. */
+    private void applyAtFieldY(double yMeters) {
+        now+=20_000_000;
+        robot.outputs.apply(now*1e-9,ControllerFixtures.pose(now*1e-9,1,yMeters,0,0,0,0).withReference(1),
+                robot.turret,robot.shots,robot.firing,robot.gate,robot.transfer,robot.intake);
+    }
+    @Test public void nearestTargetFollowsTheRobotsHalfLikeTeleOpAndAFixedSideDoesNot() {
+        set("aim","side","NEAREST"); assertTrue(robot.shots.followsNearestCell());
+        applyAtFieldY(.5);
+        assertEquals(TurretSubsystem.HiveSide.FAR,robot.shots.target().side);
+        applyAtFieldY(-.5);
+        assertEquals(TurretSubsystem.HiveSide.AUDIENCE,robot.shots.target().side);
+        assertEquals(TurretSubsystem.Alliance.RED,robot.shots.target().alliance);
+        set("aim","side","FAR"); assertFalse(robot.shots.followsNearestCell());
+        applyAtFieldY(-.5);
+        assertEquals(TurretSubsystem.HiveSide.FAR,robot.shots.target().side);
+        set("selectTarget","side","NEAREST","frame","AUTHORED"); assertTrue(robot.shots.followsNearestCell());
+    }
+    @Test public void flywheelIdleIsTeleOpsIdleRpm() {
+        set("flywheelIdle"); tick(.02);
+        assertEquals(CompetitionShotPipeline.FLYWHEEL_IDLE_RPM,robot.turret.getTargetShooterRpm(),0);
+        assertEquals(AutonomousOutputCoordinator.Mode.MANUAL,robot.outputs.flywheelMode());
+        set("aimTrim","yawTrimDeg",2,"hoodTrimDeg",-1,"rpmTrim",50); set("aimTrim");
+        assertThrows(IllegalArgumentException.class,()->command("aimTrim","rpmTrim",501));
+    }
+    @Test public void lightsShowOverridesThenTeleOpColorsReturn() {
+        robot.hasStarted=true;
+        set("lightsShow","color","GREEN","seconds",1); robot.updateLights(now*1e-9);
+        for (String name:new String[]{RobotStatusLights.HW_INTAKE,RobotStatusLights.HW_SHOOTER,RobotStatusLights.HW_STATUS})
+            assertEquals(name,RobotStatusLights.Color.GREEN.position,map.get(FakeServo.class,name).getPosition(),1e-9);
+        set("intakeReverse"); tick(1.1); robot.updateLights(now*1e-9);
+        assertEquals("TeleOp's reverse-intake color",RobotStatusLights.Color.ORANGE.position,
+                map.get(FakeServo.class,RobotStatusLights.HW_INTAKE).getPosition(),1e-9);
+        assertThrows(IllegalArgumentException.class,()->command("lightsShow","seconds",1));
+        assertThrows(IllegalArgumentException.class,()->command("lightsShow","color","PINK","seconds",1));
+    }
+    @Test public void relocalizeNeedsTheLimelightAndIsRejectedDuringInitWithoutIt() {
+        assertFalse(robot.turret.hasLimelight());
+        assertThrows(IllegalArgumentException.class,()->command("relocalize","timeoutSeconds",2));
+        assertFalse(condition("relocalized"));
+    }
+    @Test public void teleOpFunctionRoutineRunsThroughNativeBuilderAndStops() throws Exception {
+        AutoFile file=AutoFile.load(AutoSource.directory(new File("src/test/resources/zenith")),"teleop-functions-check");
         robot.observeSteps(file.steps);
         context.pose=file.startPose;
         AutoContext runtime=new AutoContext() {
@@ -638,103 +799,25 @@ public class AutonomousIntegrationTest {
             @Override public Command step(String id,Command body) { return robot.step(id,body); }
         };
         Command routine=AutoBuilder.build(file,runtime); Scheduler.schedule(routine);
-        for (int i=0;i<3000 && Scheduler.isScheduled(routine);i++) {
+        boolean slideWentUp=false, forced=false, idle=false;
+        full.setSimulatedInputState(true);
+        for (int i=0;i<600 && Scheduler.isScheduled(routine);i++) {
             now+=20_000_000; map.updateAll(.02); robot.turret.update(now*1e-9); robot.transfer.readSensors(now*1e-9);
             context.now=now; context.advance(); Scheduler.execute();
             robot.outputs.apply(now*1e-9,ControllerFixtures.pose(now*1e-9,1,-1,0,0,0,0).withReference(1),
                     robot.turret,robot.shots,robot.firing,robot.gate,robot.transfer,robot.intake);
+            robot.slide.update(); slideTick(.02);
+            slideWentUp |= robot.slide.getState() == LinearSlideController.State.UP;
+            forced |= robot.transfer.isFull() && power("intake_motor") == 1;
+            idle |= robot.turret.getTargetShooterRpm() == CompetitionShotPipeline.FLYWHEEL_IDLE_RPM;
         }
-        assertFalse(name+" did not finish",Scheduler.isScheduled(routine));
-        assertFalse(robot.gate.isOpenCommanded()); assertFalse(robot.transfer.isFeeding());
+        assertFalse(Scheduler.isScheduled(routine));
+        assertTrue(slideWentUp); assertTrue("intakeForce ran past a confirmed full queue",forced); assertTrue(idle);
+        assertTrue(robot.shots.followsNearestCell());
+        assertEquals("SUCCESS",robot.lastOutcome()); // The final slideDown condition wait, preserved by stopAll.
+        assertTrue(condition("slideDown"));
         assertEquals(0,power("intake_motor"),0); assertEquals(0,robot.turret.getTargetShooterRpm(),0);
-        return new int[]{context.followed.size(),context.holds};
     }
-    @Test public void deployedDrivetrainTestRoutinesRunToCompletionAndLeaveEverythingStopped() throws Exception {
-        // Followed paths: corners 4 legs; lap 2 x 4 legs; line 3 speeds x (out + back). Turns are in-place holds:
-        // 2 + 2 + 4 + 4 quarter turns, ending back on the start heading.
-        assertArrayEquals(new int[]{4,0},runDeployedRoutine("test-corners"));
-        setup2();
-        assertArrayEquals(new int[]{8,0},runDeployedRoutine("test-lap"));
-        setup2();
-        assertArrayEquals(new int[]{6,0},runDeployedRoutine("test-line"));
-        setup2();
-        assertArrayEquals(new int[]{0,12},runDeployedRoutine("test-turns"));
-        double finalHeading=context.pose.heading();
-        assertEquals("a full CW turn ends on the start heading",0,Math.atan2(Math.sin(finalHeading),Math.cos(finalHeading)),1e-6);
-    }
-    /** Runs a deployed routine and records every change of the last bounded action as {outcome, reason, feeding ticks so far}. */
-    private List<String[]> runDeployedWithEvents(String name) throws Exception {
-        AutoFile file=AutoFile.load(AutoSource.directory(new File("../autos")),name);
-        robot.observeSteps(file.steps);
-        context.pose=file.startPose;
-        AutoContext runtime=new AutoContext() {
-            @Override public com.pedropathing.follower.Follower follower() { return context.follower; }
-            @Override public com.pedropathing.paths.Path atSpeed(com.pedropathing.paths.Path path,double speed) { return context.atSpeed(path,speed); }
-            @Override public Object drive() { return robot.drive; }
-            @Override public Pose alliance(Pose p) { return p; }
-            @Override public long nanoTime() { return now; }
-            @Override public Command step(String id,Command body) { return robot.step(id,body); }
-        };
-        Command routine=AutoBuilder.build(file,runtime); Scheduler.schedule(routine);
-        List<String[]> events=new ArrayList<>(); String last=robot.lastOutcome()+"|"+robot.lastOutcomeReason(); int fedTicks=0;
-        for (int i=0;i<3000 && Scheduler.isScheduled(routine);i++) {
-            now+=20_000_000; map.updateAll(.02); robot.turret.update(now*1e-9); robot.transfer.readSensors(now*1e-9);
-            context.now=now; context.advance(); Scheduler.execute();
-            robot.outputs.apply(now*1e-9,ControllerFixtures.pose(now*1e-9,1,-1,0,0,0,0).withReference(1),
-                    robot.turret,robot.shots,robot.firing,robot.gate,robot.transfer,robot.intake);
-            if (robot.transfer.isFeeding()) fedTicks++;
-            String key=robot.lastOutcome()+"|"+robot.lastOutcomeReason();
-            if (!key.equals(last)) { events.add(new String[]{robot.lastOutcome(),robot.lastOutcomeReason(),String.valueOf(fedTicks)}); last=key; }
-        }
-        assertFalse(name+" did not finish",Scheduler.isScheduled(routine));
-        assertFalse(robot.gate.isOpenCommanded()); assertFalse(robot.transfer.isFeeding());
-        assertEquals(0,power("transfer_motor_1"),0); assertEquals(0,robot.turret.getTargetShooterRpm(),0);
-        return events;
-    }
-    @Test public void deployedVolleyTestRoutinesBehaveAsTheirNotesSay() throws Exception {
-        home();
-        // test-volley: SKIP, and the fixture robot never becomes READY, so nothing is ever fed.
-        List<String[]> single=runDeployedWithEvents("test-volley");
-        assertEquals(1,single.size());
-        assertEquals("TIMEOUT",single.get(0)[0]);
-        assertTrue(single.get(0)[1],single.get(0)[1].contains("SKIPPED"));
-        assertEquals("never fed","0",single.get(0)[2]);
-        setup2(); home();
-        // test-volley-checks: INHIBITED with no feeding, then the FIRE fallback feeds, then the normal SKIP.
-        List<String[]> checks=runDeployedWithEvents("test-volley-checks");
-        assertEquals(3,checks.size());
-        assertEquals("INHIBITED",checks.get(0)[0]);
-        assertEquals("inhibit blocks every feed","0",checks.get(0)[2]);
-        assertEquals("TIMEOUT",checks.get(1)[0]);
-        assertTrue(checks.get(1)[1],checks.get(1)[1].contains("Fed before READY"));
-        assertTrue("the fallback fed",Integer.parseInt(checks.get(1)[2])>0);
-        assertEquals("TIMEOUT",checks.get(2)[0]);
-        assertTrue(checks.get(2)[1],checks.get(2)[1].contains("SKIPPED"));
-        assertEquals("the normal SKIP volley fed nothing more",checks.get(1)[2],checks.get(2)[2]);
-    }
-    @Test public void deployedMatchAutosRunToCompletionAndBehaveAsTheirNotesSay() throws Exception {
-        // Safeties: one path, no shooting, no bounded-action outcome, nothing ever fed.
-        for (String name : new String[]{"red-far-safety-park","red-audience-safety-park"}) {
-            home();
-            List<String[]> safety=runDeployedWithEvents(name);
-            assertEquals(name,0,safety.size());
-            assertEquals(name+" is one continuous path",1,context.followed.size());
-            setup2();
-        }
-        // Volley autos: the fixture never becomes READY, so the FIRE fallback feeds after the ready timeout.
-        for (String name : new String[]{"red-far-volley-park","red-audience-volley-park"}) {
-            home();
-            List<String[]> volley=runDeployedWithEvents(name);
-            assertEquals(name,1,volley.size());
-            assertEquals("TIMEOUT",volley.get(0)[0]);
-            assertTrue(volley.get(0)[1],volley.get(0)[1].contains("Fed before READY"));
-            assertTrue(name+" fed",Integer.parseInt(volley.get(0)[2])>0);
-            assertEquals(name+" parks with one path",1,context.followed.size());
-            setup2();
-        }
-    }
-    /** Fresh fixture between routines (the scheduler and named-command registry are global). */
-    private void setup2() { reset(); setup(); }
     private static final class Harness extends BioBuzzAutoFromFile {
         Harness() {
             spec=AutoFile.parse(Json.parse("{\"formatVersion\":4,\"alliance\":\"RED\",\"start\":{\"pose\":{\"xIn\":0,\"yIn\":0}},\"steps\":[{\"kind\":\"wait\",\"seconds\":0.1}]}","fixture"),"fixture",Collections.emptyMap());

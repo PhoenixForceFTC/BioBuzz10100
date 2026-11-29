@@ -6,7 +6,7 @@ import java.util.Set;
 
 /** INIT hardware contract. Isolated diagnostics retain their existing standalone OpModes. */
 public enum AutonomousProfile {
-    FULL_ROBOT("drive", "intake", "transfer", "gate", "depollinator", "turretYaw", "hood", "flywheel", "pollenCamera", "limelight"),
+    FULL_ROBOT("drive", "intake", "transfer", "gate", "depollinator", "turretYaw", "hood", "flywheel", "pollenCamera", "limelight", "slide", "lights"),
     POLLEN_TEST("drive", "intake", "transfer", "gate", "pollenCamera");
 
     private final Set<String> capabilities;

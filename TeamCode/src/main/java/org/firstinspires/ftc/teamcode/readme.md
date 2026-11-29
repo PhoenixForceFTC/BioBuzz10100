@@ -253,7 +253,7 @@ Note: Some names start with "Team" and others start with "team".  This is intent
     
 6)  Open up Android Studios and clean out any old files by using the menu to "Build/Clean Project""
 
-Autonomous uses Zenith's Ivy runtime and Pedro v3. Author routines in canonical `autos/` through Zenith, then run the team `npm run zenith:deploy` workflow. Each normal source routine generates one full-robot OpMode in **Generated**; legacy red/blue Route Required wrappers are disabled. `PollenAuto` retains the sole Test-group collection entry and isolated hardware profile. See `doc/ZenithAuthoringGuide.md`, `doc/ZenithIntegrationAudit.md`, and `doc/Autonomous.md` at the repository root for command coverage, evidence and calibration requirements.
+Autonomous uses Zenith's Ivy runtime and Pedro v3. Author routines in canonical `autos/` through Zenith, then run the team `npm run zenith:deploy` workflow. Each normal source routine generates one full-robot OpMode in **Generated**; legacy red/blue Route Required wrappers are disabled. `PollenAuto` retains the sole Test-group collection entry and isolated hardware profile. See `doc/ZenithGuide.md`, `doc/ZenithIntegrationAudit.md`, and `doc/Autonomous.md` at the repository root for command coverage, evidence and calibration requirements.
 
 ## Desktop verification
 

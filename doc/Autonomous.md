@@ -2,7 +2,7 @@
 
 Every registered autonomous now extends Zenith's Ivy `AutoFromFile`. `BioBuzzRobot` connects the runtime to the existing hardware subsystems and `ShotCoordinator`. `WaypointFollower`, `CompetitionAutonomousController`, and `AutonomousStrategy` have been removed. The pollen navigator is an experiment in the **Test** group, separate from the real match routines.
 
-Use the [create and test guide](ZenithAutoGuide.md) to build and try a routine step by step, and the [Zenith authoring guide](ZenithAuthoringGuide.md) for the complete command catalog and supported deployment workflow. The [integration audit](ZenithIntegrationAudit.md) compares the code with the plan, official resources and current robot configuration. The [coverage ledger](ZenithFunctionCoverage.md) and [verification record](ZenithVerification.md) distinguish implemented software from pending editor and robot evidence. The original [implementation plan](ZenithAutonomousImplementationPlan.md) remains the acceptance specification.
+Use the [Zenith guide](ZenithGuide.md) to build, test and deploy a routine; it also has the complete action catalog. The [integration audit](ZenithIntegrationAudit.md) compares the code with the plan, official resources and current robot configuration. The [coverage ledger](ZenithFunctionCoverage.md) and [verification record](ZenithVerification.md) distinguish implemented software from pending editor and robot evidence. The original [implementation plan](ZenithAutonomousImplementationPlan.md) remains the acceptance specification.
 
 ## Installed versions
 
@@ -48,41 +48,22 @@ The pinned Pedro snapshot normalizes a zero displacement inside ForesightV3's ho
 
 Open the repository's zenith.json in Zenith. It selects Ivy and `org.firstinspires.ftc.teamcode.BioBuzzRobot`. The project includes Zenith's BIOBUZZ field model, attributed below. Verify field geometry and robot dimensions against the actual setup before planning paths.
 
-Draft match routes (`red-audience`, `red-far`, unmeasured, not deployed; blue runs them point-mirrored) and their plan are in [MatchAutonomousPlan.md](MatchAutonomousPlan.md). The legacy red/blue Route Required wrappers are disabled. New authored match files each generate their own full-robot entry; the integration example is clearly labeled and supplies no competition strategy.
+On 2026-11-23 every autonomous except **00 Raw Forward 13 in (no Pedro)** and **Test: Pollen Navigation (Pedro + Ivy)** was deleted, including the draft match routes, the blue wrappers, the integration example, the `TEST:` routines and the legacy Route Required wrappers; they can be recovered from git history (last present in commit `9394a02`). `autos/` now holds only `pollen-navigation-test`. New authored match files each generate their own full-robot entry.
 
 1. Create routes in Zenith under autos/. The file's name must match its stem, such as `red-match`. Use explicit, measured start poses and waypoints in inches, field center origin, +x audience right, +y away from the audience, CCW radians.
 2. Compose paths with the named commands below. Zenith's runtime preserves supported curves, heading modes, distance markers, sequences, parallel all/race/deadline groups, branches, waits, and current-pose starts. It validates names and file versions during INIT.
 3. Install CLI dependencies once with `npm ci --ignore-scripts` (Node 22+). Run `npm run zenith:validate` and `npm run zenith:deploy -- --dry-run`, then `npm run zenith:deploy`. Deploy writes local APK assets and generated Ivy OpMode stubs; it does not install anything on the Control Hub.
 4. Run `.\gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug` and `.\scripts\check-zenith-apk.ps1`. Install the resulting APK through the team's normal robot workflow.
 
-New routines get exactly one generated OpMode in the Generated group; authors need no Java edits. The generated robot uses the file's alliance. A hand-written wrapper may run a routine on the *other* alliance (Ivy mirrors it once), at most one per routine; team validation refuses same-alliance or second mirror wrappers. The blue DRAFT wrappers (`BlueFarAutonomous`, `BlueAudienceAutonomous`, `BlueAudienceCycleAutonomous`) do this. Team deployment retains pollen's sole hand-written Test entry. Use UI edit/save followed by `npm run zenith:deploy`, rather than treating the editor's native Deploy button as completing team deployment. `npm run zenith:check` rejects stale or duplicate outputs.
+New routines get exactly one generated OpMode in the Generated group; authors need no Java edits. The generated robot uses the file's alliance. A hand-written wrapper may run a routine on the *other* alliance (Ivy mirrors it once), at most one per routine; team validation refuses same-alliance or second mirror wrappers. Team deployment retains pollen's sole hand-written Test entry. Use UI edit/save followed by `npm run zenith:deploy`, rather than treating the editor's native Deploy button as completing team deployment. `npm run zenith:check` rejects stale or duplicate outputs.
 
 Each path's speed fraction is applied through `ForesightConfig.setPathSpeed`, in addition to the independent wheel-power cap. Estimates remain provisional until Java and robot.json contain measured, matching values. Put timeouts/end conditions on path and command steps. Parking and fallback decisions belong in the authored routine; the old controller's automatic park fallback was removed with it. The runtime does not provide live obstacle avoidance. A global 29-second deadline, localization loss, routine completion, Driver Station STOP, and exceptions stop outputs and close the gate. Explicitly canceling the Ivy routine ensures running commands receive their end hooks before scheduler reset. Camera shutdown follows motor shutdown.
 
-## Fallback autonomous (no Pedro)
+## Raw forward autonomous (no Pedro)
 
-**Auto: Red Fallback (Shoot + Leave)** and **Auto: Blue Fallback (Shoot + Leave)** (Competition group) score with none of the gates above: no Pedro tuning, no Zenith route, no field pose and no shot calibration. Use them until a tuned match route exists. Each one preselects the same-alliance competition TeleOp.
+**00 Raw Forward 13 in (no Pedro)** (`RawForwardAutonomous`, Test group) uses only `MecanumDrivetrain` and `PinpointOdometry`: it drives straight forward at `FORWARD_POWER` (0.10) until the pods report `DISTANCE_INCHES` (13) of travel, then stops, with a `TIMEOUT_SECONDS` (6 s) safety stop. It is open loop (no heading correction) and is not gated by Pedro tuning. It has no field pose, so it clears `AutoPoseHandoff`.
 
-Sequence (`FallbackAutoController`, hardware-free and unit-tested; `FallbackAutonomous` wires the hardware):
-
-1. **Start delay**: 0–15 s, chosen in INIT with GP1 D-pad Up/Down. If the preload shot is on, the flywheel spins up during the delay.
-2. **Preload shot** (optional; toggle it in INIT with GP1 X, and it defaults to off until `PRELOAD_SHOT_MEASURED`): the turret goes to a fixed heading, the hood and flywheel to fixed values, then the auto waits for READY. Feeding uses the same continuous gate + transfer path as TeleOp's manual feed and is held for `FEED_SECONDS`. After `SPIN_UP_TIMEOUT_SECONDS` it feeds anyway if the turret is homed, and skips the shot if it is not. An unavailable turret only disables the shot.
-3. **Leave**: drives to a point given relative to the start pose (forward/left inches) while holding the start heading, capped at 0.35 power. It is proportional on Pinpoint distance, with a 0.08 minimum power and 1 in / 3 deg tolerance.
-4. **Stop** when done. It also stops on a 4 s leave timeout, at 29 s, or on a fault: a Pinpoint pose that stays stale or not READY for 0.25 s, or the robot getting 6 in *farther* from the target, which means a drive or odometry sign is wrong.
-
-Values to measure at each alliance's real start spot (all are marked STARTING VALUES):
-
-| Constant | Where | Default |
-| --- | --- | --- |
-| `PRELOAD_TURRET_HEADING_DEG` | `Red/BlueFallbackAutonomous` | 90 (turret home). Read it from the Driver Hub "Turret \| HOMED \| heading" line: front=0, right=90, back=180, left=270 |
-| `LEAVE_FORWARD_INCHES`, `LEAVE_LEFT_INCHES` | `Red/BlueFallbackAutonomous` | 24 forward, 0 left |
-| `PRELOAD_HOOD_DEG`, `PRELOAD_FLYWHEEL_RPM` | `FallbackAutonomous` | TeleOp's starting manual hood (home) and 3500 RPM (TeleOp's former start; TeleOp now idles at 3000) |
-| `PRELOAD_SHOT_MEASURED` | `FallbackAutonomous` | false (the shot starts OFF in INIT) |
-| `FEED_SECONDS`, `SPIN_UP_TIMEOUT_SECONDS` | `FallbackAutoController` | 2.5 s, 3.0 s |
-
-Practice checklist: test leave-only first on blocks or with a hand ready on STOP, and confirm it drives forward and stops. Then aim the turret by hand in TeleOp at the start spot to read the heading, and find a hood/RPM that scores. Enter those values and try the full sequence with preloads.
-
-The fallback has no field pose, so it clears `AutoPoseHandoff` and saves nothing. TeleOp then localizes from the Limelight or the GP2 D-pad Left corner rehome as usual. SimLoop covers TeleOp only, and its OpMode inventory lists only `@TeleOp` classes, so this autonomous is covered by `FallbackAutoControllerTest` and needs on-robot checks.
+The former **Auto: Red/Blue Fallback (Shoot + Leave)** OpModes and their `FallbackAutonomous` base were deleted on 2026-11-23. `FallbackAutoController` and its unit tests remain, but no OpMode uses it now.
 
 ## Pose handoff to TeleOp
 
@@ -90,7 +71,7 @@ While a field-referenced routine runs, `BioBuzzRobot` saves the latest READY Pin
 
 ## Named command contract
 
-The [authoring guide](ZenithAuthoringGuide.md) documents all 43 supported actions and 23 cached conditions. `autos/robot.json` provides editor controls, units/defaults/bounds and resource keys. Old command names/defaults remain compatible. Independent yaw/hood/RPM modes cannot be overwritten by later background aim updates; requested forward intake reverses on confirmed HIGH and resumes forward on LOW; explicit reverse is allowed. Transfer pause/end cleanup preserves queue knowledge.
+The [Zenith guide](ZenithGuide.md#6-action-reference) documents all 52 supported actions and 28 cached conditions. `autos/robot.json` provides editor controls, units/defaults/bounds and resource keys. Old command names/defaults remain compatible. Independent yaw/hood/RPM modes cannot be overwritten by later background aim updates; requested forward intake reverses on confirmed HIGH and resumes forward on LOW; explicit reverse is allowed. Transfer pause/end cleanup preserves queue knowledge.
 
 Automatic shooting still requires verified calibration, homing, field pose, hood/yaw/RPM readiness (release timing no longer gates firing; current values are used); no visible tag or new motion-speed cutoff is added. Explicit `feedManual` is a separately named readiness bypass with the gate delay and inhibit priority. Preset measurements remain unverified and cannot automatically feed. `stopAll` is resumable and retains home/positional posture; terminal cleanup closes cameras and invalidates terminal turret state.
 

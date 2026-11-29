@@ -1,5 +1,7 @@
 # Match autonomous plan: Red/Blue Audience and Far (draft, 2026-11-18)
 
+> **Removed 2026-11-23:** the autonomous routines and OpModes this document describes were deleted from the codebase; only **00 Raw Forward 13 in (no Pedro)** (`RawForwardAutonomous`) and **Test: Pollen Navigation (Pedro + Ivy)** (`PollenAuto`) remain. This document is kept as history; they can be recovered from git history (last present in commit `9394a02`).
+
 Update 2026-11-18: tag relocalization, turret homing in INIT, and the Blue Far / Blue Audience wrappers are now implemented. The `turretHome` steps were removed from the routes, so the timings below are about 2 s high. See [MatchAutonomousPlanCycle.md](MatchAutonomousPlanCycle.md) for current status.
 
 Status: **plan plus Zenith drafts.** Every coordinate below is a placeholder to measure on the field. The routines cannot START yet: Pedro tuning (`PedroConfiguration.TUNING_VERIFIED`) and shot calibration gates are still closed, and tag-localized aiming in autonomous is not implemented (see [implementation work](#implementation-work)).

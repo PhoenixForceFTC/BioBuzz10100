@@ -1,5 +1,7 @@
 # Path planner audit and TeleOp robot functions (2026-11-19)
 
+> **Removed 2026-11-23:** the autonomous routines and OpModes this document describes were deleted from the codebase; only **00 Raw Forward 13 in (no Pedro)** (`RawForwardAutonomous`) and **Test: Pollen Navigation (Pedro + Ivy)** (`PollenAuto`) remain. This document is kept as history; they can be recovered from git history (last present in commit `9394a02`).
+
 Branch `V1`. The task named the working branch only as `<WORKING_BRANCH>`; this audit compares against `master`, the
 only branch with the old Foresight tuning (natural forward deceleration 44.3 in/s²) and a working Pedro 3 stack
 (`pedro/Constants.java`, `pedro/AutoDriver.java`). `master` has no committed planner export, so the comparison is
