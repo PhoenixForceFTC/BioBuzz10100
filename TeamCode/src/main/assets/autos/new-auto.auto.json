@@ -6,10 +6,10 @@
   "alliance": "RED",
   "start": {
     "pose": {
-      "xIn": -12,
+      "xIn": -9,
       "yIn": -64.71,
       "headingRad": 1.5708,
-      "provenance": "MEASURED 2026-11-29: facing +Y with the rear face on the audience wall (y = -72 in), the Pinpoint/chassis-square centre sits 185.175 mm (7.290 in) ahead of it, so y = -64.71. The x position is still a draft; the measured left/right extents are 160.35 / 224.85 mm."
+      "provenance": "MEASURED 2026-11-29: facing +Y with the rear face on the audience wall (y = -72 in), the Pinpoint/chassis-square centre sits 185.175 mm (7.290 in) ahead of it, so y = -64.71. x is still a draft; the left and right extents are 160.35 mm each (right set symmetric 2026-11-30)."
     },
     "holds": {
       "pollen": 4

@@ -109,16 +109,17 @@ public class ZenithPlannerModelTest {
         JSONObject start = footprint.getJSONObject("startIn");
         JSONObject expanded = footprint.getJSONObject("expandedIn");
         JSONObject rotation = footprint.getJSONObject("centreOfRotationIn");
-        // The measured extents are authoritative; Zenith gets one static centred box derived from them.
+        // Front/rear/left are measured; right is symmetric with left since 2026-11-30. Zenith gets one static box.
         double front = size.getDouble("frontIn"), rear = size.getDouble("rearIn");
         double left = size.getDouble("leftIn"), right = size.getDouble("rightIn");
         assertEquals(front + rear, size.getDouble("lengthIn"), 1e-9);
         assertEquals(left + right, size.getDouble("widthIn"), 1e-9);
+        assertEquals("right extent is symmetric with the left", left, right, 1e-9);
         assertEquals(size.getDouble("lengthIn"), start.getDouble("lengthIn"), 1e-9);
         assertEquals(size.getDouble("widthIn"), start.getDouble("widthIn"), 1e-9);
         assertEquals(start.getDouble("lengthIn"), expanded.getDouble("lengthIn"), 1e-9);
         assertEquals(start.getDouble("widthIn"), expanded.getDouble("widthIn"), 1e-9);
-        // centreOfRotationIn is the CoR inside the box: behind its centre (front longer than rear) and left of it.
+        // centreOfRotationIn is the CoR inside the box: behind its centre (front longer than rear) and laterally centred.
         assertEquals((rear - front) / 2, rotation.getDouble("xIn"), 1e-9);
         assertEquals((right - left) / 2, rotation.getDouble("yIn"), 1e-9);
         assertEquals(rotation.getDouble("xIn"), size.getJSONObject("centreOfRotationIn").getDouble("xIn"), 1e-9);

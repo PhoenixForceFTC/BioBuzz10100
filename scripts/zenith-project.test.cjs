@@ -245,10 +245,11 @@ test('path-planner geometry overlay matches autos/robot.json',t=>{
   same(planner.footprint.rearIn,cfg.footprintIn.rearIn,'rear extent');
   same(planner.footprint.leftIn,cfg.footprintIn.leftIn,'left extent');
   same(planner.footprint.rightIn,cfg.footprintIn.rightIn,'right extent');
+  same(planner.footprint.leftIn,planner.footprint.rightIn,'symmetric left/right extents');
   same(planner.footprint.deployedFrontIn,cfg.footprintIn.deployedFrontIn,'deployed front extent');
   same(planner.footprint.lengthIn,cfg.footprintIn.lengthIn,'chassis length');
   same(planner.footprint.widthIn,cfg.footprintIn.widthIn,'chassis width');
-  // The official Zenith box is one static centred rectangle; derive it from the measured extents.
+  // The official Zenith box is one static rectangle; derive it from the extents.
   same(cfg.footprintIn.frontIn+cfg.footprintIn.rearIn,robot.footprint.startIn.lengthIn,'official length');
   same(cfg.footprintIn.leftIn+cfg.footprintIn.rightIn,robot.footprint.startIn.widthIn,'official width');
   same(-(cfg.footprintIn.frontIn-cfg.footprintIn.rearIn)/2,robot.footprint.centreOfRotationIn.xIn,'official CoR X');

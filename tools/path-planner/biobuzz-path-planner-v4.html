@@ -447,7 +447,7 @@
       <li><b>Drag on the field</b> to draw an arrow &mdash; a straight drive (<code>Paths.line</code> in Pedro&nbsp;3) from the current end of the path. Every arrow starts where the last step ends (the pulsing ring).</li>
       <li><b>Curve</b> steps generate a Bezier (<code>Paths.curve</code>) pulled toward its control points (square handles &mdash; drag them). It does <i>not</i> pass through them.</li>
       <li><b>Through</b> steps pass through each waypoint (open circles); they are exported as a chain of cubic Beziers matching the preview.</li>
-      <li>Hold <kbd>Shift</kbd> to snap to a 1&Prime; grid. Wheel = zoom, middle-drag = pan, <b>Fit view</b> resets. Drag the green <b>robot box</b> (measured from the Pinpoint centre: front 9.910&Prime;, rear 7.290&Prime;, left 6.313&Prime;, right 8.852&Prime;; editable on the Code tab) to place the start; drag its round handle to rotate. It turns red with a <b>G304</b> warning when it touches a loading zone (the field file's "no start here" rule). The yellow cross is the tracked pose &mdash; the Pinpoint centre shifted by the <b>pod settings</b> (0 for V1) &mdash; and is the start pose every path uses. With the geometry overlay on, the small <b>X</b>/<b>Y</b> dots are the two Pinpoint pods, <b>T</b> is the turret pivot, and <b>LL</b> is the Limelight lens at turret home; the dashed amber front is the deployed depollinator envelope, which Zenith does <i>not</i> validate. Exact offsets are listed on the Code tab and in <code>autos/robot.json</code>.</li>
+      <li>Hold <kbd>Shift</kbd> to snap to a 1&Prime; grid. Wheel = zoom, middle-drag = pan, <b>Fit view</b> resets. Drag the green <b>robot box</b> (measured from the Pinpoint centre: front 9.910&Prime;, rear 7.290&Prime;, left 6.313&Prime;, right 6.313&Prime;; left/right symmetric since 2026-11-30; editable on the Code tab) to place the start; drag its round handle to rotate. It turns red with a <b>G304</b> warning when it touches a loading zone (the field file's "no start here" rule). The yellow cross is the tracked pose &mdash; the Pinpoint centre shifted by the <b>pod settings</b> (0 for V1) &mdash; and is the start pose every path uses. With the geometry overlay on, the small <b>X</b>/<b>Y</b> dots are the two Pinpoint pods, <b>T</b> is the turret pivot, and <b>LL</b> is the Limelight lens at turret home; the dashed amber front is the deployed depollinator envelope, which Zenith does <i>not</i> validate. Exact offsets are listed on the Code tab and in <code>autos/robot.json</code>.</li>
       <li>Toolbar buttons and keys (<kbd>M</kbd> <kbd>C</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>T</kbd> <kbd>S</kbd> <kbd>W</kbd>) insert the new step <b>right after the selected step</b> (at the end when nothing is selected) &mdash; e.g. select drive 6, press <kbd>S</kbd>, and the code step lands between drive 6 and drive 7. The &#9650;&#9660; buttons on each list row reorder steps.</li>
     </ul>
     <h4>2 · Routes — several segments, ONE continuous path</h4>
@@ -523,15 +523,15 @@ const C = { // palette
 // constants (PinpointOdometry, ShootingConfiguration, TurretSubsystem). Zenith v0.1.2 does not draw them, but the
 // planner overlays them on the start box and writes them into the generated auto's header comment.
 const ROBOT_GEOMETRY = Object.freeze({
-  // Measured 2026-11-29 from the Pinpoint/chassis-square centre. The box is asymmetric; the right side carries
-  // the fixed linear-slide blocker (150.35 + 74.50 mm) and is not mirrored on the left. The depollinator only
-  // changes the front extent: 251.702 mm up, 357.283 mm deployed.
+  // Measured front/rear/left 2026-11-29 from the Pinpoint/chassis-square centre; right set symmetric with the
+  // left (160.35 mm) on 2026-11-30, so the fixed linear-slide blocker's 74.50 mm extension is no longer
+  // modelled. The depollinator only changes the front extent: 251.702 mm up, 357.283 mm deployed.
   footprint: Object.freeze({
     frontIn: 251.702 / 25.4, rearIn: 185.175 / 25.4,
-    leftIn: 160.35 / 25.4, rightIn: (150.35 + 74.50) / 25.4,
+    leftIn: 160.35 / 25.4, rightIn: 160.35 / 25.4,
     deployedFrontIn: 357.283 / 25.4,
-    lengthIn: (251.702 + 185.175) / 25.4, widthIn: (160.35 + 150.35 + 74.50) / 25.4,
-    lengthMm: 436.877, widthMm: 385.2, heightIn: 18,
+    lengthIn: (251.702 + 185.175) / 25.4, widthIn: (160.35 + 160.35) / 25.4,
+    lengthMm: 436.877, widthMm: 320.7, heightIn: 18,
   }),
   trackedPoint: Object.freeze({ xIn: 0, yIn: 0 }),
   xPod: Object.freeze({ forwardIn: -72.20 / 25.4, leftIn: 32.00 / 25.4, encoderDirection: 'FORWARD' }),
