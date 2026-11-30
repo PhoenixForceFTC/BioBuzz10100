@@ -101,4 +101,71 @@ public class ZenithPlannerModelTest {
         assertEquals(ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / 25.4, deadZone.getDouble("pivotForwardIn"), 1e-9);
         assertEquals(ShootingConfiguration.TURRET_PIVOT_LEFT_MM / 25.4, deadZone.getDouble("pivotLeftIn"), 1e-9);
     }
+
+    @Test public void robotGeometryOverlayMatchesJavaConstants() throws Exception {
+        JSONObject geometry = robot.getJSONObject("shooter").getJSONObject("robotGeometry");
+        JSONObject footprint = robot.getJSONObject("footprint");
+        JSONObject size = geometry.getJSONObject("footprintIn");
+        JSONObject start = footprint.getJSONObject("startIn");
+        JSONObject expanded = footprint.getJSONObject("expandedIn");
+        JSONObject rotation = footprint.getJSONObject("centreOfRotationIn");
+        // The measured extents are authoritative; Zenith gets one static centred box derived from them.
+        double front = size.getDouble("frontIn"), rear = size.getDouble("rearIn");
+        double left = size.getDouble("leftIn"), right = size.getDouble("rightIn");
+        assertEquals(front + rear, size.getDouble("lengthIn"), 1e-9);
+        assertEquals(left + right, size.getDouble("widthIn"), 1e-9);
+        assertEquals(size.getDouble("lengthIn"), start.getDouble("lengthIn"), 1e-9);
+        assertEquals(size.getDouble("widthIn"), start.getDouble("widthIn"), 1e-9);
+        assertEquals(start.getDouble("lengthIn"), expanded.getDouble("lengthIn"), 1e-9);
+        assertEquals(start.getDouble("widthIn"), expanded.getDouble("widthIn"), 1e-9);
+        // centreOfRotationIn is the CoR inside the box: behind its centre (front longer than rear) and left of it.
+        assertEquals((rear - front) / 2, rotation.getDouble("xIn"), 1e-9);
+        assertEquals((right - left) / 2, rotation.getDouble("yIn"), 1e-9);
+        assertEquals(rotation.getDouble("xIn"), size.getJSONObject("centreOfRotationIn").getDouble("xIn"), 1e-9);
+        assertEquals(rotation.getDouble("yIn"), size.getJSONObject("centreOfRotationIn").getDouble("yIn"), 1e-9);
+        // The deployed depollinator extends only the front; it stays out of Zenith's static expanded box.
+        double deployedFront = size.getDouble("deployedFrontIn");
+        assertTrue(deployedFront > front);
+        assertEquals(deployedFront - front, 105.581 / 25.4, 1e-9);
+        assertEquals(size.getDouble("lengthIn"), expanded.getDouble("lengthIn"), 1e-9);
+
+        JSONObject odom = geometry.getJSONObject("odometry");
+        // Physical pod positions in the robot's forward/left frame: behind centre is negative forward, right is negative left.
+        assertEquals(-PinpointOdometry.FORWARD_POD_BACK_OF_CENTER_MM / 25.4,
+                odom.getJSONObject("xPod").getDouble("forwardIn"), 1e-12);
+        assertEquals(PinpointOdometry.FORWARD_POD_LEFT_OF_CENTER_MM / 25.4,
+                odom.getJSONObject("xPod").getDouble("leftIn"), 1e-12);
+        assertEquals(-PinpointOdometry.STRAFE_POD_BEHIND_CENTER_MM / 25.4,
+                odom.getJSONObject("yPod").getDouble("forwardIn"), 1e-12);
+        assertEquals(-PinpointOdometry.STRAFE_POD_RIGHT_OF_CENTER_MM / 25.4,
+                odom.getJSONObject("yPod").getDouble("leftIn"), 1e-12);
+        assertEquals("FORWARD", odom.getJSONObject("xPod").getString("encoderDirection"));
+        assertEquals("REVERSED", odom.getJSONObject("yPod").getString("encoderDirection"));
+        JSONObject offsets = odom.getJSONObject("pinpointSetOffsetsMm");
+        assertEquals(PinpointOdometry.PINPOINT_X_POD_OFFSET_MM, offsets.getDouble("xOffsetMm"), 1e-12);
+        assertEquals(PinpointOdometry.PINPOINT_Y_POD_OFFSET_MM, offsets.getDouble("yOffsetMm"), 1e-12);
+
+        JSONObject turret = geometry.getJSONObject("turret"), pivot = turret.getJSONObject("pivotIn");
+        assertEquals(ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / 25.4, pivot.getDouble("forwardIn"), 1e-12);
+        assertEquals(ShootingConfiguration.TURRET_PIVOT_LEFT_MM / 25.4, pivot.getDouble("leftIn"), 1e-12);
+        assertEquals(TurretSubsystem.ROTATION_HOME_ROBOT_HEADING_DEG, turret.getDouble("homeRobotHeadingDeg"), 1e-12);
+        assertEquals(TurretSubsystem.TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG, turret.getDouble("mountZeroYawDeg"), 1e-12);
+        assertEquals(Math.toRadians(TurretSubsystem.TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG),
+                ShootingConfiguration.MOUNT.zeroYaw, 1e-12);
+
+        JSONObject ll = geometry.getJSONObject("limelight"), fromPivot = ll.getJSONObject("fromPivotMm");
+        assertEquals(ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM, fromPivot.getDouble("forwardMm"), 1e-12);
+        assertEquals(ShootingConfiguration.CAMERA_LEFT_FROM_PIVOT_MM, fromPivot.getDouble("leftMm"), 1e-12);
+        assertEquals(ShootingConfiguration.CAMERA_HEIGHT_MM, ll.getDouble("heightMm"), 1e-12);
+        assertEquals(ShootingConfiguration.CAMERA_PITCH_UP_DEG, ll.getDouble("pitchUpDeg"), 1e-12);
+        assertEquals(ShootingConfiguration.CAMERA_YAW_FROM_MUZZLE_DEG, ll.getDouble("yawFromMuzzleDeg"), 1e-12);
+        // ShooterMount.cameraPosition at turret home: pivot + camera vector rotated by MOUNT.zeroYaw.
+        double yaw = ShootingConfiguration.MOUNT.zeroYaw, cameraForwardM = ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM / 1000.0;
+        JSONObject home = ll.getJSONObject("positionAtHomeIn");
+        assertEquals((ShootingConfiguration.MOUNT.pivot.x + cameraForwardM * Math.cos(yaw)) / .0254,
+                home.getDouble("forwardIn"), 1e-12);
+        assertEquals((ShootingConfiguration.MOUNT.pivot.y + cameraForwardM * Math.sin(yaw)) / .0254,
+                home.getDouble("leftIn"), 1e-12);
+        assertEquals(ShootingConfiguration.MOUNT.cameraHeight / .0254, home.getDouble("heightIn"), 1e-12);
+    }
 }

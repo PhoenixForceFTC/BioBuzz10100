@@ -6,10 +6,10 @@
   "alliance": "RED",
   "start": {
     "pose": {
-      "xIn": -12,
-      "yIn": -64.2,
+      "xIn": -28,
+      "yIn": -65.69,
       "headingRad": 3.1416,
-      "provenance": "NEEDS MEASUREMENT: a legal RED start Zenith found touching the wall at y = -72 in from the field's startRules and this robot's footprint; drag it to where the robot really sets up"
+      "provenance": "MEASURED 2026-11-29: facing -X with the left side on the audience wall (y = -72 in), the Pinpoint centre sits 160.35 mm (6.313 in) from it, so y = -65.69. x is still a draft."
     },
     "holds": {
       "pollen": 4
@@ -97,10 +97,10 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -63.5,
+            "xIn": -63.1,
             "yIn": -62,
             "headingRad": -1.5708,
-            "provenance": "SET FROM EDITOR"
+            "provenance": "GEOMETRY 2026-11-29: pulled east 0.4 in so the measured 8.852 in right extent clears the west wall."
           }
         }
       ],
@@ -215,9 +215,9 @@
           "from": "current",
           "to": {
             "xIn": -24,
-            "yIn": 58,
+            "yIn": 55.89,
             "headingRad": 1.5708,
-            "provenance": "SET FROM EDITOR"
+            "provenance": "GEOMETRY 2026-11-29: pulled back 2.114 in to keep the old front-face clearance with the measured 9.910 in front extent."
           }
         }
       ],
@@ -336,10 +336,10 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -58.5,
+            "xIn": -56.39,
             "yIn": -24,
             "headingRad": -3.1416,
-            "provenance": "SET FROM EDITOR"
+            "provenance": "GEOMETRY 2026-11-29: pulled back 2.114 in to keep the old front-face clearance with the measured 9.910 in front extent."
           }
         }
       ],
@@ -383,10 +383,10 @@
             }
           ],
           "to": {
-            "xIn": -61,
+            "xIn": -58.89,
             "yIn": 24,
             "headingRad": -3.1416,
-            "provenance": "SET FROM EDITOR"
+            "provenance": "GEOMETRY 2026-11-29: pulled back 2.114 in to keep the old front-face clearance with the measured 9.910 in front extent."
           }
         }
       ],

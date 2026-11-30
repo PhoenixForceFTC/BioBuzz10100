@@ -38,13 +38,15 @@ Written 2026-11-23. It replaces six earlier guides (beginner's guide, create-and
 | --- | --- | --- |
 | **Drivetrain** | Mecanum, goBILDA 5000 bare motors, 20:80 gears and 30:91 belts to 104 mm wheels (12.13 motor rev per wheel rev). BRAKE at zero power. | Measured top speed 75.2 in/s forward, 58.3 in/s strafe. |
 | **Odometry** | goBILDA Pinpoint with two pods and an IMU. Read once per loop. | Must be still during INIT while it calibrates. |
-| **Footprint** | 396 × 374 mm (15.59 × 14.72 in) chassis, measured 2026-11-21. | The depollinator-down length (537 mm) is measured but not yet in `robot.json`; leave extra clearance. |
+| **Footprint** | 436.877 × 385.200 mm overall (17.200 × 15.165 in), asymmetric about the Pinpoint centre: front 251.702 mm up / 357.283 mm deployed, rear 185.175 mm, left 160.35 mm, right 224.85 mm (150.35 + 74.50 slide blocker). Measured 2026-11-29. | The editor checks the depollinator-up envelope; the deployed front is 105.581 mm further out. |
 | **Intake + queue** | Intake roller, then a two-motor stage-1 transfer that loads a queue. A sensor confirms "full". | Holds **4** pieces. The robot cannot count; it only knows full / not full. |
 | **Gate + feed** | Gate opens and both transfer motors run together (continuous feed, no gate delay), like TeleOp. | A 2.5 s feed empties a full queue (assumed, unmeasured). |
 | **Turret** | Yaw turret with encoder, homed at INIT. Carries the Limelight. | −175° to +175°; a 10° dead zone at the robot's rear-left. |
 | **Hood** | Servo hood, no position sensor (tracking is estimated). | 0–30° of downward travel. |
 | **Flywheel** | goBILDA 6000 RPM motor, 1:1. Bang-bang + feedforward control with turret correction, same as TeleOp. | 0–6000 RPM; idle 3000 RPM. |
 | **Shot table** | Team-measured 2026-11-19: hood and RPM by range to the hive opening. | Valid from **12 to 60 in**. Outside it the values are extrapolated. |
+
+The exact top-down geometry is carried in `autos/robot.json` under the custom `shooter.robotGeometry` block: the four measured extents and deployed front, centre of rotation, both Pinpoint pod positions and `setOffsets`, the turret pivot and home yaw, and the Limelight's pivot-relative mount, height and pitch. `footprint.startIn` and `footprint.centreOfRotationIn` are the fields Zenith itself reads, so its one static box is now the real asymmetric envelope even though the editor draws a rectangle. Zenith v0.1.2 does not draw the custom block; the in-repo path planner overlays it on the start robot and prints it in generated auto headers. The planner's separate X/Y *pod settings* are a box-centre-to-tracked-point correction (normally **0**), not the sensor positions. `ZenithPlannerModelTest` and `scripts/zenith-project.test.cjs` keep the block, planner and Java constants in sync.
 | **Depollinator** | Servo arm for the flowers. | Home 30°, deployed 135° CW. ~1 s settle (estimate, no sensor). |
 | **Linear slide** | Fixed shot blocker, analog feedback. | Must be fully down at INIT. Needs `slide_servo` + `slide_encoder` configured. |
 | **Limelight** | Reads hive AprilTags to refine the field pose. Mounted upside down (handled in code). | Used at INIT and by `relocalize`. |
@@ -165,6 +167,7 @@ Runtime Zenith `v0.1.2`, CLI `0.1.2` (npm, locked), Ivy `1.1.1`, Pedro `3.0.0-20
 
 6. Join the robot's Wi-Fi (`10100-RC`) once by hand so Windows remembers it. The deploy script switches networks for you after that.
 7. In the editor, **Open folder** → the repo root (the folder with `zenith.json`). The catalog should list **52 commands and 28 conditions**. Fewer means an old catalog: reopen the project. Reopen it any time `autos/robot.json` changes.
+8. **The measured robot is already integrated (2026-11-29).** The editor reads one `footprint.startIn` and one `centreOfRotationIn` from `autos/robot.json`; together they encode the real asymmetric envelope, so every start and path check in the GUI is measured against the current robot even though the editor draws one rectangle. When you author a routine, place the **Pinpoint point**, not the middle of the box: against the audience wall facing +Y use y = −64.71 (rear 7.290 in), and against a side wall use the left 6.313 in or right 8.852 in extent. Reopen the project after a geometry change. The deployed depollinator's extra 4.157 in is planner-only; see section 6.
 
 ---
 
@@ -179,7 +182,7 @@ Runtime Zenith `v0.1.2`, CLI `0.1.2` (npm, locked), Ivy `1.1.1`, Pedro `3.0.0-20
 
 For shooting on both alliances from one file, use `frame: AUTHORED` on `aim`, `volley` and `selectTarget`: `AUDIENCE` and `FAR` then swap on Blue so the robot shoots at the cell you meant when you drew it. `side: NEAREST` (TeleOp RT's rule) ignores the frame.
 
-**Start poses must be legal:** the robot must touch a wall. A robot facing +Y with its back to the audience wall has its centre at y = −64.2. Measure start poses on a real field and write how in the pose's `provenance` note; unmeasured poses show "SET FROM EDITOR", which is fine for drafts.
+**Start poses must be legal:** the robot must touch a wall, and the editor checks that with the measured asymmetric box. A robot facing +Y with its back on the audience wall has its **Pinpoint centre at y = −64.71** (−72 + 7.290 in rear extent). Against a side wall, the centre is 6.313 in from it on the left or 8.852 in on the right; the old −64.2 came from the retired centred 15.591 in box. Measure start poses on a real field and write how in the pose's `provenance` note; unmeasured poses show "SET FROM EDITOR", which is fine for drafts.
 
 ---
 
@@ -404,7 +407,7 @@ Simpler alternative: `intakeOn` + `loadOn` before the path, optionally end the p
 
 **Manual shot (no auto-aim).** `turretHome` → branch on `commandFailed` (`stopAll` in `then`) → `turretSetYaw`, `hoodSet`, `flywheelSpinUp` → `feedManual`.
 
-**Depollinator.** `depollinatorDeploy`, then a `wait` until `depollinatorSettledEstimated` (with `timeoutS`), then `depollinatorHome` after. Leave room for the 537 mm deployed length; the editor does not check it yet.
+**Depollinator.** `depollinatorDeploy`, then a `wait` until `depollinatorSettledEstimated` (with `timeoutS`), then `depollinatorHome` after. The deployed arm reaches 357.283 mm ahead of the Pinpoint centre (542.458 mm / 21.357 in overall), 105.581 mm beyond the editor's depollinator-up box. Deploy only after leaving the wall, and keep that extra front clearance from walls and flower feet; the in-repo path planner draws it as a dashed overlay.
 
 **Safe failure path.** After a bounded action, branch: success → carry on scoring; failure → `stopAll` and park.
 

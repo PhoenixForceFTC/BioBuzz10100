@@ -227,3 +227,55 @@ test('headless ledger: a shot with the hive at the robot\'s left is a turret dea
   const [report]=await ledgerReport(root,['autos/dead-zone.auto.json']);
   assert.ok(report.warnings.some(w=>w.step === 'shot' && w.code === 'TURRET_DEAD_ZONE'),JSON.stringify(report.warnings));
 });
+// The path planner's robot overlay and the Zenith robot file must show the same dimensions, pod positions,
+// turret pivot and Limelight mount. The official Zenith editor does not display these custom fields; this keeps
+// the in-repo pather/auto creator and autos/robot.json from drifting apart.
+test('path-planner geometry overlay matches autos/robot.json',t=>{
+  const vm=require('node:vm');
+  const html=fs.readFileSync(inside(repo,'tools/path-planner/biobuzz-path-planner-v4.html'),'utf8');
+  const start=html.indexOf('const ROBOT_GEOMETRY = Object.freeze(');
+  assert.ok(start >= 0,'planner has no ROBOT_GEOMETRY block');
+  const end=html.indexOf('\n});',start);
+  assert.ok(end > start,'planner ROBOT_GEOMETRY block is not closed');
+  const sandbox=vm.createContext({Object});
+  vm.runInContext(html.slice(start,end+4)+'\nthis.geometry = ROBOT_GEOMETRY;',sandbox);
+  const planner=sandbox.geometry, robot=read(repo,'autos/robot.json'), cfg=robot.shooter.robotGeometry;
+  const same=(a,b,label)=>assert.ok(Math.abs(a-b) < 1e-9,label+': '+a+' != '+b);
+  same(planner.footprint.frontIn,cfg.footprintIn.frontIn,'front extent');
+  same(planner.footprint.rearIn,cfg.footprintIn.rearIn,'rear extent');
+  same(planner.footprint.leftIn,cfg.footprintIn.leftIn,'left extent');
+  same(planner.footprint.rightIn,cfg.footprintIn.rightIn,'right extent');
+  same(planner.footprint.deployedFrontIn,cfg.footprintIn.deployedFrontIn,'deployed front extent');
+  same(planner.footprint.lengthIn,cfg.footprintIn.lengthIn,'chassis length');
+  same(planner.footprint.widthIn,cfg.footprintIn.widthIn,'chassis width');
+  // The official Zenith box is one static centred rectangle; derive it from the measured extents.
+  same(cfg.footprintIn.frontIn+cfg.footprintIn.rearIn,robot.footprint.startIn.lengthIn,'official length');
+  same(cfg.footprintIn.leftIn+cfg.footprintIn.rightIn,robot.footprint.startIn.widthIn,'official width');
+  same(-(cfg.footprintIn.frontIn-cfg.footprintIn.rearIn)/2,robot.footprint.centreOfRotationIn.xIn,'official CoR X');
+  same((cfg.footprintIn.rightIn-cfg.footprintIn.leftIn)/2,robot.footprint.centreOfRotationIn.yIn,'official CoR Y');
+  same(robot.footprint.startIn.lengthIn,robot.footprint.expandedIn.lengthIn,'expanded length');
+  same(robot.footprint.startIn.widthIn,robot.footprint.expandedIn.widthIn,'expanded width');
+  assert.ok(cfg.footprintIn.deployedFrontIn > cfg.footprintIn.frontIn,'deployed front must exceed the up front');
+  same(planner.trackedPoint.xIn,cfg.odometry.trackedPointIn.xIn,'tracked point X');
+  same(planner.trackedPoint.yIn,cfg.odometry.trackedPointIn.yIn,'tracked point Y');
+  same(planner.xPod.forwardIn,cfg.odometry.xPod.forwardIn,'X pod forward');
+  same(planner.xPod.leftIn,cfg.odometry.xPod.leftIn,'X pod left');
+  same(planner.yPod.forwardIn,cfg.odometry.yPod.forwardIn,'Y pod forward');
+  same(planner.yPod.leftIn,cfg.odometry.yPod.leftIn,'Y pod left');
+  same(planner.pinpointOffsetsMm.x,cfg.odometry.pinpointSetOffsetsMm.xOffsetMm,'Pinpoint x offset');
+  same(planner.pinpointOffsetsMm.y,cfg.odometry.pinpointSetOffsetsMm.yOffsetMm,'Pinpoint y offset');
+  same(planner.turret.pivotForwardIn,cfg.turret.pivotIn.forwardIn,'turret pivot forward');
+  same(planner.turret.pivotLeftIn,cfg.turret.pivotIn.leftIn,'turret pivot left');
+  same(planner.limelight.fromPivotForwardMm,cfg.limelight.fromPivotMm.forwardMm,'camera from pivot forward');
+  same(planner.limelight.fromPivotLeftMm,cfg.limelight.fromPivotMm.leftMm,'camera from pivot left');
+  same(planner.limelight.heightMm,cfg.limelight.heightMm,'camera height');
+  same(planner.limelight.pitchUpDeg,cfg.limelight.pitchUpDeg,'camera pitch');
+  // The planner draws the lens at turret home; check the same rotation the config records.
+  const yaw=planner.turret.mountZeroYawDeg*Math.PI/180, px=planner.limelight.fromPivotForwardMm/25.4;
+  const home={forwardIn:planner.turret.pivotForwardIn+px*Math.cos(yaw),
+              leftIn:planner.turret.pivotLeftIn+px*Math.sin(yaw),
+              heightIn:planner.limelight.heightMm/25.4};
+  same(home.forwardIn,cfg.limelight.positionAtHomeIn.forwardIn,'camera home forward');
+  same(home.leftIn,cfg.limelight.positionAtHomeIn.leftIn,'camera home left');
+  same(home.heightIn,cfg.limelight.positionAtHomeIn.heightIn,'camera home height');
+});

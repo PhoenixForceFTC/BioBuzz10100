@@ -50,7 +50,8 @@ public class TeleOpLocalizationTest {
     @Test public void cornerRefinementFusesFiveMultiTagFramesWithPriorAndPreservesHeading() {
         for (TurretSubsystem.Alliance alliance : TurretSubsystem.Alliance.values()) {
             double sign = alliance == TurretSubsystem.Alliance.BLUE ? 1 : -1;
-            double x = sign*1.566319, y = -sign*1.67045, heading = sign > 0 ? Math.PI : 0;
+            double x = sign*TeleOpFieldReference.START_X_METERS, y = sign*TeleOpFieldReference.START_Y_METERS,
+                    heading = sign > 0 ? Math.PI : 0;
             GoalTarget target = TeleOpFieldReference.target(alliance, sign > 0
                     ? TurretSubsystem.HiveSide.AUDIENCE : TurretSubsystem.HiveSide.FAR);
             MotionSample actual = field(1,x-sign*.025,y+sign*.02,heading);
@@ -199,7 +200,8 @@ public class TeleOpLocalizationTest {
             history.acquireFieldReference3d(time,i,time,observation(target,38,actual,yaw),target,MOUNT);
         }
         assertEquals(.8,history.current(1.04).x,1e-8);
-        MotionSample rehome = field(1.06,-1.566319,1.67045,0).withReference(8);
+        MotionSample rehome = field(1.06,-TeleOpFieldReference.START_X_METERS,
+                -TeleOpFieldReference.START_Y_METERS,0).withReference(8);
         history.add(rehome,yaw);
         MotionSample result = history.current(1.06);
         assertTrue(result.fieldReferenced);

@@ -5,8 +5,11 @@ import static org.junit.Assert.*;
 
 public class TeleOpFieldReferenceTest {
     @Test public void cornerPoseAccountsForRearAndSideRatherThanPodLocations() {
-        assertEquals(1.566319, TeleOpFieldReference.START_X_METERS, 1e-9);
-        assertEquals(-1.67045, TeleOpFieldReference.START_Y_METERS, 1e-9);
+        // MEASURED 2026-11-29: rear 185.175 mm and left 160.35 mm put those faces on the walls at +/-72 in.
+        assertEquals(1.643625, TeleOpFieldReference.START_X_METERS, 1e-9);
+        assertEquals(-1.66845, TeleOpFieldReference.START_Y_METERS, 1e-9);
+        assertEquals(72 * FieldGeometry.METERS_PER_INCH - .185175, TeleOpFieldReference.START_X_METERS, 1e-12);
+        assertEquals(-72 * FieldGeometry.METERS_PER_INCH + .16035, TeleOpFieldReference.START_Y_METERS, 1e-12);
         assertEquals(180, TeleOpFieldReference.START_HEADING_DEG, 0);
         assertEquals(32, PinpointOdometry.PINPOINT_X_POD_OFFSET_MM, 0);
         assertEquals(-74, PinpointOdometry.PINPOINT_Y_POD_OFFSET_MM, 0);

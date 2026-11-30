@@ -6,10 +6,10 @@
   "alliance": "RED",
   "start": {
     "pose": {
-      "xIn": -12,
-      "yIn": -64.2,
+      "xIn": -9,
+      "yIn": -64.71,
       "headingRad": 1.5708,
-      "provenance": "NEEDS MEASUREMENT: a legal RED start Zenith found touching the wall at y = -72 in from the field's startRules and this robot's footprint; drag it to where the robot really sets up"
+      "provenance": "SET FROM EDITOR"
     },
     "holds": {
       "pollen": 4

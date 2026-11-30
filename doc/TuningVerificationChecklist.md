@@ -46,11 +46,17 @@ The repo does not define an acceptable miss, so the team sets the limits below b
 
 | Item | Value | Status |
 | --- | --- | --- |
-| Chassis, depollinator up | 396 mm long x 374 mm wide (15.591 x 14.724 in) | Measured 2026-11-21, applied in `autos/robot.json` |
-| Width with the depollinator down | 374 mm (14.724 in) | Measured, applied |
-| Length with the depollinator down | 537 mm (21.142 in) | Measured, **not applied**: see section 5. The validator's expanded length is currently the chassis length, 15.591 in (changed 2026-11-21 so the Blue Audience start can sit exactly on the centre line). |
+| Front, depollinator up | 251.702 mm (9.910 in) ahead of the Pinpoint centre | Measured 2026-11-29; drives `startIn`/`expandedIn` through the box length |
+| Front, depollinator deployed | 357.283 mm (14.066 in) ahead of the Pinpoint centre | Measured 2026-11-29; 105.581 mm more than the up front. Recorded in `shooter.robotGeometry.footprintIn.deployedFrontIn`; **not** in Zenith's static box (section 5) |
+| Rear | 185.175 mm (7.290 in) behind the Pinpoint centre | Measured 2026-11-29 |
+| Left | 160.35 mm (6.313 in) to the left | Measured 2026-11-29 |
+| Right | 150.35 + 74.50 = 224.85 mm (8.852 in) to the right | Measured 2026-11-29; includes the fixed linear-slide blocker and has no left-side mirror |
+| Overall length / width | 436.877 x 385.200 mm (17.200 x 15.165 in) | Sums of the extents; the old 396 x 374 mm box is superseded |
+| Box centre from the Pinpoint point | 33.2635 mm ahead, 32.25 mm right (so `centreOfRotationIn` = x -1.310 in, y +1.270 in) | Derived 2026-11-29; makes Zenith's centred box asymmetric about the tracked pose |
+| Deployed overall length | 542.458 mm (21.357 in) = rear + deployed front | Derived 2026-11-29 |
 | Robot height | Unknown; `robot.json` still has the 18 in placeholder | ☐ Measure |
-| Pinpoint tracking point is the chassis centre | Not confirmed (pod offsets +32 / -74 mm) | ☐ Confirm |
+| Pinpoint tracking point is the chassis-square centre | Confirmed 2026-11-29: every extent above was measured from it | ✓ |
+| Corner placement (`TeleOpFieldReference`) | rear 185.175 mm, left 160.35 mm | Updated 2026-11-29; both competition TeleOps' rehome poses move with it |
 
 ## 4. Flipping the flag
 
@@ -67,16 +73,10 @@ Only after sections 1-3 are filled in and every row passes.
 | Verified by / date | Declared verified on the team's instruction, 2026-11-21. **No test measurements are recorded in this file;** the tables above were not filled in. |
 | Reviewed by / date | |
 
-## 5. Applying the depollinator-down length later
+## 5. The depollinator-deployed envelope
 
-The validator checks the whole route against the expanded box. Zenith models only a box centred on the chassis, but the depollinator extends from **one end only** (which end is not recorded). Applying 21.142 in as a centred box overstates the clear end by about 2.8 in. That makes the far-wall draft starts infeasible by 0.17 in: the box does not fit between the centre line and the flower foot.
+The deployed depollinator extends the **front only**: 357.283 mm ahead of the Pinpoint centre, 542.458 mm (21.357 in) overall, which is 105.581 mm (4.157 in) more than the measured up envelope. The old 537 mm figure and the open "which end" question are superseded by the 2026-11-29 measurement.
 
-Open question: which end does the depollinator extend from? Once it is known, decide how to model it (an offset box is not supported today), then apply the measured length and make these small nudges to the draft coordinates (placeholder coordinates, each 0.5-0.6 in):
+Zenith v0.1.2 has one static box and reads `footprint.startIn` plus `centreOfRotationIn`. `expandedIn` therefore stays the depollinator-up envelope: putting 21.357 in into it would over-check every wall start by 4.157 in. The deployed front is carried in `shooter.robotGeometry.footprintIn.deployedFrontIn`; the in-repo planner draws it as a dashed overlay on the start robot and prints it in generated auto headers.
 
-| Draft | Change |
-| --- | --- |
-| `red-audience` | `gardenPath` end x -62 -> -61.4; `flowerPath` end y 57 -> 56.5 |
-| `red-far` | start x -10 -> -10.6; `flowerPath` first control x -10 -> -10.6; `flowerPath` end y 57 -> 56.5 |
-| `red-far-cycle` | start x -10 -> -10.6; `farFlowerPath` first control x -10 -> -10.6 and end y 57 -> 56.5; `audienceFlowerPath` end x -57 -> -56.5; `gardenPath` end x -62 -> -61.4 |
-
-Even with these, the two far-wall starts stay 0.17 in short with a centred 21.142 in box, so the end direction (or a start pose that is not squeezed by the flower foot) has to be settled first.
+Process for a routine that deploys the depollinator: start and drive away from the wall with the arm up (the editor then validates the real up envelope), deploy only after the box has cleared the wall, and reserve the extra 105.581 mm ahead of the front whenever the route turns near a wall or a flower foot. If a route cannot give that clearance, shorten the path rather than editing the measured values.

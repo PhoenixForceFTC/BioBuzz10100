@@ -1,6 +1,8 @@
 # Review: Blue Audience Delay + Volley + Park
 
 > **Removed 2026-11-23:** the autonomous routines and OpModes this document describes were deleted from the codebase; only **00 Raw Forward 13 in (no Pedro)** (`RawForwardAutonomous`) and **Test: Pollen Navigation (Pedro + Ivy)** (`PollenAuto`) remain. This document is kept as history; they can be recovered from git history (last present in commit `9394a02`).
+>
+> **Superseded geometry (2026-11-29):** this review used the retired centred 396 x 374 mm box and its 15.591 in length. The robot is now measured at 436.877 x 385.200 mm overall, asymmetric about the Pinpoint point (front 251.702 mm, rear 185.175 mm, left 160.35 mm, right 224.85 mm); see [the tuning checklist](TuningVerificationChecklist.md#3-footprint-and-height). The start and park numbers here are history, not current geometry.
 
 Written 2026-11-21 for a teammate to review.
 

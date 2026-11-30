@@ -10,19 +10,19 @@
   },
   "footprint": {
     "startIn": {
-      "lengthIn": 15.591,
-      "widthIn": 14.724,
-      "provenance": "MEASURED (team, 2026-11-21): 396 mm long x 374 mm wide with the depollinator up. Length is along the robot's forward axis."
+      "lengthIn": 17.199881889764,
+      "widthIn": 15.165354330709,
+      "provenance": "MEASURED (team, 2026-11-29) from the Pinpoint/chassis-square centre: rear 185.175 mm, front 251.702 mm with the depollinator up, left 160.35 mm, right 150.35 + 74.50 mm (the fixed linear-slide blocker; the left side has no mirror). Length 436.877 mm = 17.1999 in, width 385.200 mm = 15.1654 in. The box is NOT centred on the Pinpoint point: centreOfRotationIn records the Pinpoint point 33.2635 mm behind and 32.25 mm left of the box centre. Width does not change with the depollinator."
     },
     "expandedIn": {
-      "lengthIn": 15.591,
-      "widthIn": 14.724,
-      "provenance": "CHANGED 2026-11-21 on the team's instruction: the LENGTH is now the chassis length (396 mm = 15.591 in), not the old 18 in placeholder, so the Blue Audience start with the front exactly on the centre line validates (the validator checks every step against this one box and has no per-routine override). The depollinator is not deployed in that routine. EFFECT: routes that DO deploy the depollinator (red-audience, red-far, red-far-cycle) are now checked against a box 2.4 in shorter than before; the measured depollinator-down length is 537 mm (21.142 in) and is still NOT applied (the end it extends from is unrecorded, and Zenith only models a centred box). WIDTH MEASURED (374 mm, unchanged by the depollinator). See doc/TuningVerificationChecklist.md section 5."
+      "lengthIn": 17.199881889764,
+      "widthIn": 15.165354330709,
+      "provenance": "Same depollinator-up envelope as startIn. Zenith validates every step, including the start, against this one static box and has one shared centreOfRotationIn. The deployed depollinator reaches 357.283 mm ahead of the Pinpoint centre (542.458 mm total, 105.581 mm more than this box); it is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn and drawn by the in-repo planner, but it is deliberately NOT in expandedIn because that would over-check every start by 105.581 mm. Deploy only after leaving the wall and re-check the deployed envelope on the field; see doc/ZenithGuide.md."
     },
     "centreOfRotationIn": {
-      "xIn": 0,
-      "yIn": 0,
-      "provenance": "Existing Pinpoint robot-centre frame. Not yet confirmed that the Pinpoint tracking point is the chassis centre (pod offsets +32 / -74 mm); verify before trusting start poses."
+      "xIn": -1.309586614173,
+      "yIn": 1.26968503937,
+      "provenance": "MEASURED (team, 2026-11-29): the Pinpoint/chassis-square centre is 33.2635 mm behind the box centre and 32.25 mm left of it, so the centre of rotation sits at xIn = -33.2635/25.4, yIn = +32.25/25.4 inside the box. zenith-core computes the box centre as pose - this offset, which puts the measured front/rear/left/right extents on the field."
     }
   },
   "heightIn": {
@@ -141,6 +141,77 @@
       "pivotForwardIn": 1.9953483720472442,
       "pivotLeftIn": 0,
       "provenance": "FROM JAVA (TurretSubsystem.ROTATION_DEADZONE_HALF_DEG = 5 about internal yaw +-180 deg, TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG = -90; pivot ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / LEFT_MM): the turret cannot aim within 5 deg of the robot's left (+90 deg CCW from the nose), measured from the turret pivot. Team field, not read by Zenith v0.1.2: shooter.turretRangeRad takes one interval in (-pi, pi] and cannot hold a gap at +90 deg, so it is left out (any interval would warn falsely or not at all). npm run zenith:ledger reports TURRET_DEAD_ZONE from this. ZenithPlannerModelTest keeps it equal to the Java constants."
+    },
+    "robotGeometry": {
+      "provenance": "FROM JAVA + TEAM MEASUREMENTS: display metadata for the BioBuzz path planner's start-pose robot overlay and for the Zenith editor's robot file. Zenith v0.1.2 accepts extensions under shooter but does not read them; the official editor does not draw them. Tools/path-planner/biobuzz-path-planner-v4.html mirrors these numbers. ZenithPlannerModelTest checks parity with the Java constants; change the Java first, then this block and the planner.",
+      "frame": "Robot local: +x forward, +y left, CCW positive, inches unless a field name ends in Mm. Origin = footprint.centreOfRotationIn (the Pinpoint-reported robot centre).",
+      "footprintIn": {
+        "frontIn": 9.909527559055,
+        "rearIn": 7.290354330709,
+        "leftIn": 6.312992125984,
+        "rightIn": 8.852362204724,
+        "deployedFrontIn": 14.06625984252,
+        "lengthIn": 17.199881889764,
+        "widthIn": 15.165354330709,
+        "centreOfRotationIn": { "xIn": -1.309586614173, "yIn": 1.26968503937 },
+        "heightIn": 18,
+        "provenance": "MEASURED (team, 2026-11-29) from the Pinpoint/chassis-square centre. Front/rear/left/right are the actual asymmetric extents; lengthIn/widthIn are their sums and match footprint.startIn. deployedFrontIn is the depollinator-deployed front extent; the deployed box shares the rear, left and right extents, so its overall length is rearIn + deployedFrontIn (21.3566 in). Zenith's official box stays at the up envelope; the planner draws the deployed front as a dashed overlay. heightIn is still the UNMEASURED placeholder in heightIn above."
+      },
+      "odometry": {
+        "kind": "GoBilda Pinpoint + two 4-bar pods",
+        "trackedPointIn": {
+          "xIn": 0,
+          "yIn": 0,
+          "provenance": "Pinpoint is configured to report the Pinpoint/chassis-square centre after its internal pod offsets. The planner's X/Y pod settings are a different, normally zero, Pinpoint-centre-to-tracked-point correction (doc/FieldReference.md); do not enter these pod positions there."
+        },
+        "xPod": {
+          "forwardIn": -2.8425196850393704,
+          "leftIn": 1.2598425196850394,
+          "encoderDirection": "FORWARD",
+          "provenance": "FROM JAVA PinpointOdometry: 72.20 mm behind centre (forward -72.20 mm) and 32.00 mm left of centre (24.80 + pod half width 7.20 mm). X encoder FORWARD, verified 2026-11-13."
+        },
+        "yPod": {
+          "forwardIn": -2.9133858267716537,
+          "leftIn": -1.3307086614173227,
+          "encoderDirection": "REVERSED",
+          "provenance": "FROM JAVA PinpointOdometry: 74.00 mm behind centre (81.20 - pod half width 7.20 mm) and 33.80 mm right of centre, so left is negative. Y encoder REVERSED, verified 2026-11-13."
+        },
+        "pinpointSetOffsetsMm": {
+          "xOffsetMm": 32.0,
+          "yOffsetMm": -74.0,
+          "provenance": "FROM JAVA PinpointOdometry.configure(): setOffsets(PINPOINT_X_POD_OFFSET_MM, PINPOINT_Y_POD_OFFSET_MM). The Pinpoint API's x is sideways (+left) and y is forward (+forward, -behind); these are not the planner's start-pose pod settings."
+        }
+      },
+      "turret": {
+        "pivotIn": {
+          "forwardIn": 1.9953483720472442,
+          "leftIn": 0
+        },
+        "homeRobotHeadingDeg": 90.0,
+        "mountZeroYawDeg": -90.0,
+        "provenance": "FROM JAVA ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / LEFT_MM and TurretSubsystem.ROTATION_HOME_ROBOT_HEADING_DEG / TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG. Turret pivot is robot-frame; the mount's zero yaw is the CCW rotation from the turret-local +X muzzle axis to the robot frame at home."
+      },
+      "limelight": {
+        "name": "limelight",
+        "mountedOnTurret": true,
+        "fromPivotMm": {
+          "forwardMm": -99.53073974,
+          "leftMm": 0
+        },
+        "fromPivotIn": {
+          "forwardIn": -3.9185330606299216,
+          "leftIn": 0
+        },
+        "heightMm": 337,
+        "positionAtHomeIn": {
+          "forwardIn": 1.9953483720472442,
+          "leftIn": 3.9185330606299216,
+          "heightIn": 13.267716535433072
+        },
+        "pitchUpDeg": 55.0,
+        "yawFromMuzzleDeg": 0.0,
+        "provenance": "FROM JAVA ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM / LEFT_MM (turret-local +X along the muzzle, +Y left), CAMERA_HEIGHT_MM 337 mm above the tiles and CAMERA_PITCH_UP_DEG 55 (team-measured 2026-11-05/06). positionAtHomeIn is pivot + the camera vector rotated by mountZeroYawDeg (-90 deg): the right-facing home puts the lens 3.919 in left of centre. The turret rotates the lens around the pivot; the inverted-camera frame conversion stays in LimelightObservation."
+      }
     }
   },
   "commands": [
@@ -367,7 +438,7 @@
     },
     {
       "name": "depollinatorDeploy",
-      "summary": "Latch 135-degree CW deployment from 30-degree home; settle is a 1-second UNMEASURED estimate. The editor does NOT check the deployed depollinator: footprint.expandedIn is the chassis (the 537 mm deployed length is not applied).",
+      "summary": "Latch 135-degree CW deployment from 30-degree home; settle is a 1-second UNMEASURED estimate. The editor checks the depollinator-up box only: footprint.expandedIn is the measured up envelope, and the deployed 357.283 mm front (542.458 mm total) is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn for the planner overlay. Deploy after leaving the wall.",
       "estimateS": "0",
       "requires": [
         "depollinator"

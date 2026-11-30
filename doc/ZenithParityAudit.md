@@ -71,7 +71,7 @@ Checked for every command: parameter names, types, `min`/`max`, defaults and enu
 | `feedManual` | seconds | transfer, gate | **L 4** | Said "after gate delay"; continuous feed has none: **D, fixed**. Launch model: **C, fixed** |
 | `gateOpen` | seconds | gate, transfer | **L 0** | Explicit "launches nothing" (transfer stopped) |
 | `feedInhibit` / `feedResume` | — | gate, transfer | — | Summaries rewritten (TeleOp GP2 LT; resume leaves loading off) |
-| `depollinatorDeploy` | — | depollinator | — | Said "Use expanded footprint", but `expandedIn` is the chassis: **D, fixed** |
+| `depollinatorDeploy` | — | depollinator | — | Said "Use expanded footprint". Since 2026-11-29 `expandedIn` is the measured depollinator-up envelope and the deployed 357.283 mm front is recorded in `shooter.robotGeometry`; Zenith still validates only the up box: **D, documented** |
 | `depollinatorHome` | — | depollinator | — | OK |
 | `slideRaise`, `slideLower`, `waitSlideSettled` | timeoutSeconds (5) | slide | — | OK |
 | `turretHome` | timeoutSeconds (5) | turretYaw, gate, transfer | — | Clears trims now (B, fixed) |
@@ -115,8 +115,10 @@ There is no "empty" condition: the robot has no sensor that knows the queue is e
 | `mouths` (intake geometry) | missing | missing | **UNMEASURED** (side, width, depth, offset). Also: even with mouths, Zenith's intake checks only see a command with a `state` parameter (`zenith-core/dist/checks/intake.js` `intakeCall`); ours have none. Team decision needed. |
 | `heightIn` | 18 in, UNMEASURED EXAMPLE | unchanged | **UNMEASURED**. It matters: the hive cells' envelope starts at z = 25.5 in, so with 18 in the planner lets the robot drive under the hive cells (only the frame bars and legs block). Measure with the slide raised. |
 | `kinematics.accelInPerS2`, `maxAngularVelRadPerS` | 40, 3, UNMEASURED | unchanged | No Java source (`PedroConfiguration.MAX_ACCELERATION_IN_PER_SEC_SQUARED` is `NONE`). Time estimates only. |
-| `footprint.expandedIn` (depollinator deployed) | chassis box | unchanged | Deployed length 537 mm measured, the end it sticks out from is not recorded, and Zenith models only a centred box. |
+| `footprint.expandedIn` (depollinator deployed) | chassis box | measured depollinator-up envelope, 2026-11-29 | `startIn`/`expandedIn` are 436.877 x 385.200 mm with `centreOfRotationIn` (-1.310, +1.270) in, so Zenith's centred box sits asymmetrically about the Pinpoint pose. The deployed front 357.283 mm (105.581 mm more, 542.458 mm overall) is in `shooter.robotGeometry.footprintIn.deployedFrontIn` and drawn by the in-repo planner; it is deliberately not in `expandedIn`, which would over-check every wall start. |
 | `stationary` on drive-stopping commands | false | true | FROM JAVA (they call `drive.stop()`) |
+
+**2026-11-29 measured footprint.** The team measured the envelope from the Pinpoint/chassis-square centre: front 251.702 mm with the depollinator up (357.283 mm deployed), rear 185.175 mm, left 160.35 mm, right 150.35 + 74.50 mm (the fixed linear-slide blocker, not mirrored). `footprint.startIn`/`expandedIn` are the 436.877 x 385.200 mm sums and `centreOfRotationIn` is the derived (-1.3096, +1.2697) in offset, so Zenith's single centred box is asymmetric about the tracked pose. The deployed front is recorded in `shooter.robotGeometry.footprintIn.deployedFrontIn` and drawn by `tools/path-planner/biobuzz-path-planner-v4.html`; only the up envelope is validated. This resolves the old "which end" question: the depollinator extends from the front.
 
 ## 5. Field and season model
 
@@ -214,7 +216,7 @@ Tests: 5 new cases in `scripts/zenith-project.test.cjs` (including two headless-
 | Unreadable conditions: branch takes `then`, wait never true | `ledger.js` `readBranch`, `sim/simulate.js` `conditionClass` |
 | Intake checks need a `state` parameter | `checks/intake.js` `intakeCall` |
 | Launches always target the raised cell | `zenith-season-biobuzz/dist/rules.js` `currentTarget`, `onLaunch` |
-| Footprint is one centred box | `footprint.js` |
+| Footprint is one centred box; an asymmetric robot needs `centreOfRotationIn`, and a front-only deployed extension cannot be expressed | `footprint.js` |
 
 ## 12. Still to measure or test on the robot, in order
 
@@ -225,7 +227,7 @@ Add these to the [full-robot guide §6](archive/ZenithFullRobotGuide.md#6-first-
 3. **Queue capacity**: load balls one at a time and record the count when `queueFull` turns true (expected 4).
 4. **Ball timing**: time from the volley's first feed to each ball leaving; check that the 2.5 s default empties 4 (and whether a 1 s feed does).
 5. **Gate-only**: with a ball at the gate and the flywheel spinning, run `gateOpen`: does it leave?
-6. **Robot height with the slide raised** (for `heightIn`), then intake mouth geometry (`mouths`), then which end the depollinator extends from.
+6. **Robot height with the slide raised** (for `heightIn`), then intake mouth geometry (`mouths`). The depollinator is already measured as a front-only extension (357.283 mm; 2026-11-29).
 7. **Turret dead zone**: aim at a target at the robot's left: the turret stops at ±175°.
 8. Then the existing §6 list (fusion flywheel, slide, `intakeForce`, NEAREST, `relocalize`, lights).
 

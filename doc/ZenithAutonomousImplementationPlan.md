@@ -76,7 +76,7 @@ The following are proposed public contracts, not already registered commands. Pr
 | Close gate and prevent unintended reopening | `gateClose`; `feedInhibit` / `feedResume` | Closing/inhibiting first removes feed requests. Inhibit is latched and dominates all feeding modes. Resume clears the inhibit but does not itself start feeding. |
 | Confirm full, observe sensor and feed state | Conditions/telemetry | Distinguish raw sensor HIGH, confirming full, confirmed/held full, loading, and feeding. The sensor cannot count pollen or certify that the queue is empty. |
 | Deploy/home depollinator | `depollinatorDeploy`; `depollinatorHome` | Initialize the existing subsystem; use its 30-degree home and 135-degree CW deploy travel. Requires `depollinator`. Add bounded settle estimates without claiming servo position feedback. |
-| Wait for depollinator posture | Estimated-settle conditions or bounded action option | Expose commanded posture separately from estimated completion. Use measured travel timing when available. Until posture-aware path clearance is verified, plan with the conservative expanded footprint. |
+| Wait for depollinator posture | Estimated-settle conditions or bounded action option | Expose commanded posture separately from estimated completion. Use measured travel timing when available. The measured deployed front (357.283 mm from the Pinpoint centre, 105.581 mm beyond the up box, 2026-11-29) is recorded, so plans can reserve that front-only extension explicitly until posture-aware path clearance is verified. |
 
 ### Turret, hood, flywheel and shooting
 
@@ -184,7 +184,7 @@ Acceptance: fixed yaw/hood/RPM survive subsequent loop updates; aim/pre-spin can
 1. Complete pollen/Limelight controls and cached conditions with INIT-only hardware construction. Preserve camera freshness and collection eligibility. Represent camera failure and collection timeout/fault as observable outcomes.
 2. Implement explicit known-pose seeding/drive hold/drive stop and test reference invalidation. Leave ordinary odometry calibration in INIT and preserve autonomous odometry-only aiming by default.
 3. Show current routine and step ID, requested/active output modes, parameters with units, command outcomes, readiness/inhibit reasons, remaining match time, robot profile, calibration status and relevant sample ages. Include these in optional trace output through Zenith's existing hooks.
-4. Fill editor estimates, footprint/mouth/shooter metadata and provenance with measurements when available. Use conservative expanded geometry for depollinator operation until dynamic footprint transitions are represented correctly. Do not treat planner-only transfer/ledger records as hardware commands.
+4. Fill editor estimates, footprint/mouth/shooter metadata and provenance with measurements when available. The footprint is measured (2026-11-29, asymmetric about the Pinpoint centre, with the deployed front recorded); keep the deployed front as an explicit front-only clearance until dynamic footprint transitions are represented correctly. Do not treat planner-only transfer/ledger records as hardware commands.
 
 Acceptance: branch/wait conditions are fresh and side-effect free; camera disable/loss cannot leave collection driving; reseeding cannot leave a stale follower/aim history; telemetry explains why a routine did or did not act. UI preview labels timing/physical-model limitations honestly.
 

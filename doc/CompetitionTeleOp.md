@@ -28,9 +28,9 @@ November 2 field rehome: press **GP2 D-pad Left** with the robot stationary in t
 alliance corner opposite its pollen depot, rear and side against the walls and
 front pointing inward parallel to the end wall. Blue uses the audience-right
 corner, facing -X (180 degrees); Red uses the far-left corner, facing +X (0 degrees).
-The nominal center poses are Blue `(1.566319, -1.670450 m, 180 deg)` and Red
-`(-1.566319, 1.670450 m, 0 deg)`, using the existing 262.481-mm rear and 158.35-mm
-side offsets. Each alliance wrapper defines its own `getFieldRehomePose()`.
+The nominal center poses are Blue `(1.643625, -1.668450 m, 180 deg)` and Red
+`(-1.643625, 1.668450 m, 0 deg)`, using the measured 2026-11-29 rear 185.175-mm and
+left 160.35-mm extents. Each alliance wrapper defines its own `getFieldRehomePose()`.
 This sets localization; it does not drive the robot to the corner. It works during
 INIT and ACTIVE, once per press (including a button held across START), without
 requiring a visible tag or turret hardware. Like the autonomous pose handoff, the corner pose is written

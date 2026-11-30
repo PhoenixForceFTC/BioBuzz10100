@@ -7,9 +7,9 @@
   "start": {
     "pose": {
       "xIn": -12,
-      "yIn": -64.2,
+      "yIn": -64.71,
       "headingRad": 1.5708,
-      "provenance": "NEEDS MEASUREMENT: a legal RED start Zenith found touching the wall at y = -72 in from the field's startRules and this robot's footprint; drag it to where the robot really sets up"
+      "provenance": "MEASURED 2026-11-29: facing +Y with the rear face on the audience wall (y = -72 in), the Pinpoint/chassis-square centre sits 185.175 mm (7.290 in) ahead of it, so y = -64.71. The x position is still a draft; the measured left/right extents are 160.35 / 224.85 mm."
     },
     "holds": {
       "pollen": 4
@@ -21,49 +21,18 @@
       "kind": "path",
       "segments": [
         {
-          "kind": "line",
+          "kind": "bezier",
           "from": "current",
+          "control": [
+            {
+              "xIn": -54,
+              "yIn": -28.5,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
           "to": {
-            "xIn": -12,
-            "yIn": -40.2,
-            "provenance": "PLACEHOLDER: 24 in straight out from the start"
-          }
-        }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": 1.5708,
-        "toRad": 1.5708
-      },
-      "notes": "Replace this path with the real opening move."
-    },
-    {
-      "id": "volley",
-      "kind": "command",
-      "name": "volley",
-      "args": {
-        "side": "AUDIENCE",
-        "frame": "FIELD",
-        "seconds": 2.5,
-        "readyTimeoutSeconds": 3,
-        "onTimeout": "FIRE",
-        "after": "KEEP",
-        "yawTrimDeg": 0,
-        "hoodTrimDeg": 0,
-        "rpmTrim": 0,
-        "latestStartS": 0
-      }
-    },
-    {
-      "id": "path2",
-      "kind": "path",
-      "segments": [
-        {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -55.5,
-            "yIn": -24.5,
+            "xIn": -61.5,
+            "yIn": 24.5,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
           }
@@ -72,7 +41,7 @@
       "heading": {
         "mode": "linear",
         "fromRad": 1.5708,
-        "toRad": 3.1416
+        "toRad": 1.5708
       }
     }
   ]

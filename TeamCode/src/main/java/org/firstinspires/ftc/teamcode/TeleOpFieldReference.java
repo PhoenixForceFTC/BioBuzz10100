@@ -4,8 +4,14 @@ package org.firstinspires.ftc.teamcode;
 public final class TeleOpFieldReference {
     private TeleOpFieldReference() { }
     public static final double FIELD_HALF_WIDTH_METERS = FieldGeometry.FIELD_HALF_WIDTH_METERS;
-    public static final double CENTER_FROM_REAR_METERS = .262481;
-    public static final double CENTER_FROM_SIDE_METERS = .15835;
+    // MEASURED (team, 2026-11-29) from the Pinpoint/chassis-square centre to the robot's rear and left faces.
+    // The corner placement seats those two faces against the walls, so the tracked centre is offset by exactly
+    // these extents from the two walls. The full envelope is asymmetric: front 251.702 mm up / 357.283 mm
+    // deployed, rear 185.175 mm, left 160.35 mm, right 150.35 + 74.50 mm (the fixed linear-slide blocker has no
+    // left-side mirror). autos/robot.json footprint + shooter.robotGeometry carries the whole model; do not
+    // mirror the right extent onto the left.
+    public static final double CENTER_FROM_REAR_METERS = .185175;
+    public static final double CENTER_FROM_SIDE_METERS = .16035;
     public static final double START_X_METERS = FIELD_HALF_WIDTH_METERS - CENTER_FROM_REAR_METERS;
     public static final double START_Y_METERS = -FIELD_HALF_WIDTH_METERS + CENTER_FROM_SIDE_METERS;
     public static final double START_HEADING_DEG = 180;

@@ -392,12 +392,22 @@
         <div class="hint">Default drive speed, turn speed (Pedro&nbsp;2 only), heading mode and completion rule for steps that do not override them. Speed is a fraction of the tuned top speed (<code>PedroConfiguration.MAX_FORWARD_VELOCITY_IN_PER_SEC</code>, about 70&nbsp;in/s on V1). The Pedro&nbsp;3 auto uses the Foresight tuning in <code>PedroConfiguration</code> (V1's second tuner run, 2026-11-19). The default speed is 1.0 and the wheel power cap (<code>T.MAX_WHEEL_POWER</code> = <code>PedroConfiguration.MAX_WHEEL_POWER</code>, Tuning tab) is 1.0, i.e. no cap: the tuner measured braking at full power and Foresight plans every stop from it. A cap below 1 also caps braking, so the robot overshoots path ends and drives back. A path never runs faster than the wheel cap allows: the generated code limits each path speed to <code>T.MAX_WHEEL_POWER</code>. <b>Alliance</b> is the side you draw; it is what the Pedro&nbsp;3 auto hands to TeleOp (<code>AutoPoseHandoff</code>). <b>Mirror</b> adds alliance select in init: <b>gamepad1 X</b> = planned alliance, <b>B</b> = the other one. BIOBUZZ is point-symmetric about the field center, like the Zenith field and <code>BioBuzzRobot.mirror()</code>: every point, heading and aim point becomes (&minus;x, &minus;y, heading + 180&deg;), so turn directions stay the same. <b>Max accel / decel</b> (in/s&sup2;, blank = no limit) cap how hard every path speeds up and brakes; a step can override them. They are generated for the <b>Pedro 3</b> code target only (Pedro&nbsp;2 has no per-path acceleration constraint).</div>
       </div>
       <div class="sect">
-        <h3>Robot box &amp; odometry pods</h3>
+        <h3>Robot geometry</h3>
         <div class="setGrid">
+          <div class="frow"><label>Front (in)</label><input type="number" id="setRobotFront" min="0.001" step="0.001"></div>
+          <div class="frow"><label>Rear (in)</label><input type="number" id="setRobotRear" min="0.001" step="0.001"></div>
+          <div class="frow"><label>Left (in)</label><input type="number" id="setRobotLeft" min="0.001" step="0.001"></div>
+          <div class="frow"><label>Right (in)</label><input type="number" id="setRobotRight" min="0.001" step="0.001"></div>
           <div class="frow"><label>X pod (fwd)</label><input type="number" id="setPodX" step="0.001"></div>
           <div class="frow"><label>Y pod (rev)</label><input type="number" id="setPodY" step="0.001"></div>
+          <div class="frow"><label>Geometry overlay</label>
+            <select id="setGeometry">
+              <option value="on">on — pods, turret, Limelight</option>
+              <option value="off">off — box only</option>
+            </select>
+          </div>
         </div>
-        <div class="hint">Leave both at <b>0</b> for V1: the Pinpoint already reports the robot center, and the +32 / &minus;74&nbsp;mm pod offsets in <code>PinpointOdometry</code> describe sensor placement, not a field offset (doc/FieldReference.md). Entering them here would count them twice. Use these only if the drawn box center is not the Pinpoint center: the tracked pose (what paths and the start pose use) is the box center shifted by these offsets, <b>X forward</b> and <b>Y reversed</b> (positive = right of center), in inches. The robot is drawn as a <b>23&Prime; &times; 12&Prime;</b> box (not measured in the repo).</div>
+        <div class="hint" id="geomHint"></div>
       </div>
       <div class="sect">
         <h3>OpMode settings</h3>
@@ -437,7 +447,7 @@
       <li><b>Drag on the field</b> to draw an arrow &mdash; a straight drive (<code>Paths.line</code> in Pedro&nbsp;3) from the current end of the path. Every arrow starts where the last step ends (the pulsing ring).</li>
       <li><b>Curve</b> steps generate a Bezier (<code>Paths.curve</code>) pulled toward its control points (square handles &mdash; drag them). It does <i>not</i> pass through them.</li>
       <li><b>Through</b> steps pass through each waypoint (open circles); they are exported as a chain of cubic Beziers matching the preview.</li>
-      <li>Hold <kbd>Shift</kbd> to snap to a 1&Prime; grid. Wheel = zoom, middle-drag = pan, <b>Fit view</b> resets. Drag the green <b>robot box</b> (23&Prime; &times; 12&Prime;) to place the start; drag its round handle to rotate. It turns red with a <b>G304</b> warning when it touches a loading zone (the field file's "no start here" rule). The yellow cross is the tracked pose &mdash; the box center shifted by the <b>pod offsets</b> (0 for V1) &mdash; and is the start pose every path uses.</li>
+      <li>Hold <kbd>Shift</kbd> to snap to a 1&Prime; grid. Wheel = zoom, middle-drag = pan, <b>Fit view</b> resets. Drag the green <b>robot box</b> (measured from the Pinpoint centre: front 9.910&Prime;, rear 7.290&Prime;, left 6.313&Prime;, right 8.852&Prime;; editable on the Code tab) to place the start; drag its round handle to rotate. It turns red with a <b>G304</b> warning when it touches a loading zone (the field file's "no start here" rule). The yellow cross is the tracked pose &mdash; the Pinpoint centre shifted by the <b>pod settings</b> (0 for V1) &mdash; and is the start pose every path uses. With the geometry overlay on, the small <b>X</b>/<b>Y</b> dots are the two Pinpoint pods, <b>T</b> is the turret pivot, and <b>LL</b> is the Limelight lens at turret home; the dashed amber front is the deployed depollinator envelope, which Zenith does <i>not</i> validate. Exact offsets are listed on the Code tab and in <code>autos/robot.json</code>.</li>
       <li>Toolbar buttons and keys (<kbd>M</kbd> <kbd>C</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>T</kbd> <kbd>S</kbd> <kbd>W</kbd>) insert the new step <b>right after the selected step</b> (at the end when nothing is selected) &mdash; e.g. select drive 6, press <kbd>S</kbd>, and the code step lands between drive 6 and drive 7. The &#9650;&#9660; buttons on each list row reorder steps.</li>
     </ul>
     <h4>2 · Routes — several segments, ONE continuous path</h4>
@@ -509,13 +519,39 @@ const C = { // palette
 };
 
 // ---------- state ----------
-// Default start: robot BOX CENTER (not the tracked pose) in the red far corner, back edge on the red wall,
-// side on the far wall, facing +x. Outside both loading zones (biobuzz.field.json G304: no start here).
-const DEFAULT_START = () => ({ x: -72 + 23 / 2, y: 72 - 12 / 2, h: 0 });
+// Robot geometry display values. These mirror shooter.robotGeometry in autos/robot.json, which mirrors the Java
+// constants (PinpointOdometry, ShootingConfiguration, TurretSubsystem). Zenith v0.1.2 does not draw them, but the
+// planner overlays them on the start box and writes them into the generated auto's header comment.
+const ROBOT_GEOMETRY = Object.freeze({
+  // Measured 2026-11-29 from the Pinpoint/chassis-square centre. The box is asymmetric; the right side carries
+  // the fixed linear-slide blocker (150.35 + 74.50 mm) and is not mirrored on the left. The depollinator only
+  // changes the front extent: 251.702 mm up, 357.283 mm deployed.
+  footprint: Object.freeze({
+    frontIn: 251.702 / 25.4, rearIn: 185.175 / 25.4,
+    leftIn: 160.35 / 25.4, rightIn: (150.35 + 74.50) / 25.4,
+    deployedFrontIn: 357.283 / 25.4,
+    lengthIn: (251.702 + 185.175) / 25.4, widthIn: (160.35 + 150.35 + 74.50) / 25.4,
+    lengthMm: 436.877, widthMm: 385.2, heightIn: 18,
+  }),
+  trackedPoint: Object.freeze({ xIn: 0, yIn: 0 }),
+  xPod: Object.freeze({ forwardIn: -72.20 / 25.4, leftIn: 32.00 / 25.4, encoderDirection: 'FORWARD' }),
+  yPod: Object.freeze({ forwardIn: -74.00 / 25.4, leftIn: -33.80 / 25.4, encoderDirection: 'REVERSED' }),
+  pinpointOffsetsMm: Object.freeze({ x: 32.00, y: -74.00 }),
+  turret: Object.freeze({ pivotForwardIn: 50.68184865 / 25.4, pivotLeftIn: 0, homeRobotHeadingDeg: 90, mountZeroYawDeg: -90 }),
+  limelight: Object.freeze({ fromPivotForwardMm: -99.53073974, fromPivotLeftMm: 0, heightMm: 337, pitchUpDeg: 55, yawFromMuzzleDeg: 0 }),
+});
+// Default start: the Pinpoint centre in the red far corner, rear edge on the red wall, left edge on the far
+// wall, facing +x. Outside both loading zones (biobuzz.field.json G304: no start here).
+const DEFAULT_START = () => ({ x: -72 + ROBOT_GEOMETRY.footprint.rearIn, y: 72 - ROBOT_GEOMETRY.footprint.leftIn, h: 0 });
 const S = {
   fieldSize: 144,              // FieldGeometry.FIELD_SIZE_INCHES
   flipped: false,              // cosmetic 180 deg view rotation
   start: DEFAULT_START(),
+  robotFront: ROBOT_GEOMETRY.footprint.frontIn, // editable drawn extents from the Pinpoint centre, in (measured 2026-11-29)
+  robotRear: ROBOT_GEOMETRY.footprint.rearIn,
+  robotLeft: ROBOT_GEOMETRY.footprint.leftIn,
+  robotRight: ROBOT_GEOMETRY.footprint.rightIn,
+  showGeometry: true,          // draw Pinpoint pods, turret pivot and Limelight lens on the start robot
   podX: 0,                     // X (forward) pod offset, in; + = tracked point is forward of box center (0 for V1)
   podY: 0,                     // Y (strafe) pod offset, in; REVERSED: + = tracked point is RIGHT of box center (0 for V1)
   steps: [],                   // move/route/turn/stop/wait objects
@@ -796,20 +832,51 @@ function tuneChanged(){ save(); markDirty(); }
 
 
 // ---------- robot box + odometry pod offsets ----------
-// The robot is drawn as a 23" x 12" box. S.start is the BOX CENTER. The localizer's tracked pose
-// (what Pedro / setStartPose / every drawn path uses) is NOT the box center: it is shifted by the
-// pod offsets, expressed in the robot frame (forward, left):
-//   X pod offset  -> forward  (+podX)
-//   Y pod offset  -> reversed (+podY is to the RIGHT, i.e. -podY on the left axis)
+// S.start is the PINPOINT CENTRE; the drawn box extends front/rear/left/right from it using the measured
+// asymmetric footprint unless the user edits the four extents on the Code tab. The localizer's tracked pose
+// (what Pedro / setStartPose / every drawn path uses) is that point shifted by the two POD SETTINGS below,
+// expressed in the robot frame (forward, left). They are normally ZERO for V1: the Pinpoint pod positions
+// (X/Y dots in the overlay) are sensor placement and are already accounted for inside the Pinpoint, not a
+// field offset. Entering them here too would count them twice (doc/FieldReference.md).
+//   X pod setting -> forward  (+podX)
+//   Y pod setting -> reversed (+podY is to the RIGHT, i.e. -podY on the left axis)
 // Enter a negative value to flip either direction.
-const ROBOT_L = 23, ROBOT_W = 12;
-const podVec = () => [S.podX, -S.podY];                       // [forward, left] of tracked point from box center
+let ROBOT_FRONT = S.robotFront, ROBOT_REAR = S.robotRear, ROBOT_LEFT = S.robotLeft, ROBOT_RIGHT = S.robotRight;
+const robotLength = () => ROBOT_FRONT + ROBOT_REAR;
+const robotWidth = () => ROBOT_LEFT + ROBOT_RIGHT;
+function setRobotExtents(frontIn, rearIn, leftIn, rightIn){
+  if (Number.isFinite(+frontIn) && +frontIn > 0){ ROBOT_FRONT = +frontIn; S.robotFront = ROBOT_FRONT; }
+  if (Number.isFinite(+rearIn) && +rearIn > 0){ ROBOT_REAR = +rearIn; S.robotRear = ROBOT_REAR; }
+  if (Number.isFinite(+leftIn) && +leftIn > 0){ ROBOT_LEFT = +leftIn; S.robotLeft = ROBOT_LEFT; }
+  if (Number.isFinite(+rightIn) && +rightIn > 0){ ROBOT_RIGHT = +rightIn; S.robotRight = ROBOT_RIGHT; }
+}
+const podVec = () => [S.podX, -S.podY];                       // [forward, left] of tracked point from the Pinpoint centre
 const rot2 = (a, b, h) => [a * Math.cos(h) - b * Math.sin(h), a * Math.sin(h) + b * Math.cos(h)];
-function centerToPose(c){                                      // box center {x,y,h} -> tracked pose
+// Limelight plan-view position at turret home: pivot + turret-local camera vector turned by MOUNT.zeroYaw.
+// ShooterMount.cameraPosition rotates that vector by heading + zeroYaw + turretYaw; home has turretYaw = 0.
+function limelightHomeIn(){
+  const g = ROBOT_GEOMETRY;
+  const [dx, dy] = rot2(g.limelight.fromPivotForwardMm / 25.4, g.limelight.fromPivotLeftMm / 25.4,
+                        g.turret.mountZeroYawDeg * RAD);
+  return { forwardIn: g.turret.pivotForwardIn + dx, leftIn: g.turret.pivotLeftIn + dy,
+           heightIn: g.limelight.heightMm / 25.4 };
+}
+// Header lines for both Java exports; the numbers are metadata in autos/robot.json, not new Java constants.
+function robotGeometryComment(){
+  const g = ROBOT_GEOMETRY, ll = limelightHomeIn(), n = (v, dp = 2) => fmtN(v, dp);
+  return [
+    ` * - Robot geometry (autos/robot.json): Pinpoint centre to front ${n(ROBOT_FRONT, 3)} / rear ${n(ROBOT_REAR, 3)} / left ${n(ROBOT_LEFT, 3)} / right ${n(ROBOT_RIGHT, 3)} in (${n(robotLength(), 3)} x ${n(robotWidth(), 3)} in box, centre of rotation ${n(g.trackedPoint.xIn)}, ${n(g.trackedPoint.yIn)} in).`,
+    ` *   Deployed depollinator front ${n(g.footprint.deployedFrontIn, 3)} in from the Pinpoint centre (${n(g.footprint.deployedFrontIn + g.footprint.rearIn, 3)} in overall); Zenith validates the depollinator-up box only.`,
+    ` *   Pinpoint X pod ${n(g.xPod.forwardIn)} in fwd / ${n(g.xPod.leftIn)} in left (setOffsets x ${n(g.pinpointOffsetsMm.x)} mm, ${g.xPod.encoderDirection}); Y pod ${n(g.yPod.forwardIn)} in fwd / ${n(g.yPod.leftIn)} in left (setOffsets y ${n(g.pinpointOffsetsMm.y)} mm, ${g.yPod.encoderDirection}).`,
+    ` *   Turret pivot ${n(g.turret.pivotForwardIn)} in fwd / ${n(g.turret.pivotLeftIn)} in left; Limelight lens at turret home ${n(ll.forwardIn)} in fwd / ${n(ll.leftIn)} in left / ${n(ll.heightIn)} in high, pitched ${n(g.limelight.pitchUpDeg, 0)} deg up.`,
+    ` *   Sensor/camera positions are display metadata: the tracked pose below uses only the X/Y pod settings (${n(S.podX, 3)} fwd, ${n(S.podY, 3)} reversed).`,
+  ];
+}
+function centerToPose(c){                                      // Pinpoint centre {x,y,h} -> tracked pose
   const [dx, dy] = rot2(...podVec(), c.h);
   return { x: c.x + dx, y: c.y + dy, h: c.h };
 }
-function poseToCenter(p){                                      // tracked pose -> box center
+function poseToCenter(p){                                      // tracked pose -> Pinpoint centre
   const [dx, dy] = rot2(...podVec(), p.h);
   return { x: p.x - dx, y: p.y - dy, h: p.h };
 }
@@ -1943,21 +2010,23 @@ function stepOrdinal(idx){
   return n;
 }
 
-// robot as a 23" x 12" box with an arrow inside (front = +heading). c = BOX CENTER {x,y,h}.
+// robot box with an arrow inside (front = +heading). c = PINPOINT CENTRE {x,y,h}; the box extends the measured
+// asymmetric front/rear/left/right extents from that point, so the box centre is not c.
 function drawRobotBox(c, col, fillA, strokeA, bold){
   const [x, y] = w2s(c.x, c.y);
   const a = angScr(c.h), k = view.k;
-  const hl = ROBOT_L / 2 * k, hw = ROBOT_W / 2 * k;
+  const front = ROBOT_FRONT * k, rear = ROBOT_REAR * k, left = ROBOT_LEFT * k, right = ROBOT_RIGHT * k;
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  // Canvas +Y is the robot's RIGHT (world +Y is screen-up under rotate(-h)), so the left side is -Y.
   ctx.fillStyle = col; ctx.globalAlpha = fillA;
-  ctx.fillRect(-hl, -hw, 2 * hl, 2 * hw);
+  ctx.fillRect(-rear, -left, front + rear, left + right);
   ctx.globalAlpha = strokeA; ctx.strokeStyle = col; ctx.lineWidth = bold ? 2.4 : 1.6;
-  ctx.strokeRect(-hl, -hw, 2 * hl, 2 * hw);
+  ctx.strokeRect(-rear, -left, front + rear, left + right);
   // front edge accent
   ctx.lineWidth = bold ? 4 : 2.6;
-  ctx.beginPath(); ctx.moveTo(hl, -hw); ctx.lineTo(hl, hw); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(front, -left); ctx.lineTo(front, right); ctx.stroke();
   // arrow inside the box, pointing forward
-  const t0 = -hl * 0.62, t1 = hl * 0.62, ah = Math.min(hw * 0.75, 9 + k);
+  const t0 = -rear * 0.62, t1 = front * 0.62, ah = Math.min(Math.min(left, right) * 0.75, 9 + k);
   ctx.lineWidth = bold ? 2.4 : 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(t0, 0); ctx.lineTo(t1 - ah * 0.6, 0); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(t1, 0); ctx.lineTo(t1 - ah, -ah * 0.62); ctx.lineTo(t1 - ah, ah * 0.62); ctx.closePath();
@@ -1966,14 +2035,74 @@ function drawRobotBox(c, col, fillA, strokeA, bold){
   ctx.globalAlpha = 1;
 }
 
-// biobuzz.field.json marks both loading zones "G304: no start here": true when the start box touches one
-function startZoneViolation(){
+// Pinpoint pods, turret pivot and Limelight lens, in the robot's forward/left frame, drawn on the START box.
+// These are display metadata from autos/robot.json; they do NOT change the tracked pose (see setPodX/Y above).
+function drawRobotGeometry(c){
+  const g = ROBOT_GEOMETRY;
+  ctx.save();
+  const screen = (fwd, left) => {
+    const [dx, dy] = rot2(fwd, left, c.h);
+    return w2s(c.x + dx, c.y + dy);
+  };
+  const marker = (fwd, left, label, color, dark) => {
+    const [px, py] = screen(fwd, left);
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, TAU);
+    ctx.fillStyle = dark; ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.font = '700 8px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = color; ctx.fillText(label, px, py + .5);
+    return [px, py];
+  };
+
+  const [tx, ty] = screen(g.turret.pivotForwardIn, g.turret.pivotLeftIn);
+  const ll = limelightHomeIn();
+  const [lx, ly] = screen(ll.forwardIn, ll.leftIn);
+  ctx.strokeStyle = C.amber; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(lx, ly); ctx.stroke(); ctx.setLineDash([]);
+
+  marker(g.xPod.forwardIn, g.xPod.leftIn, 'X', C.bee, '#1b1a0d');
+  marker(g.yPod.forwardIn, g.yPod.leftIn, 'Y', C.bee, '#1b1a0d');
+  marker(g.turret.pivotForwardIn, g.turret.pivotLeftIn, 'T', C.purple, '#160f26');
+  marker(ll.forwardIn, ll.leftIn, 'LL', C.amber, '#2a1d08');
+
+  ctx.font = '9px ui-monospace, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.amber; ctx.fillText('Limelight (home)', lx + 7, ly - 7);
+  const [bx, by] = w2s(c.x, c.y);
+  ctx.fillStyle = C.lime;
+  ctx.fillText(`${fmtN(robotLength(), 3)} × ${fmtN(robotWidth(), 3)} in`, bx - 32,
+    by + Math.max(ROBOT_LEFT, ROBOT_RIGHT) * view.k + 27);
+  ctx.restore();
+}
+
+// Dashed deployed-depollinator front, drawn only on the start robot. Zenith has one static box and uses the
+// depollinator-up envelope; this overlay shows the extra 4.157 in the arm reaches when it is out.
+function drawDeployedEnvelope(c){
+  const g = ROBOT_GEOMETRY.footprint;
+  if (g.deployedFrontIn <= ROBOT_FRONT + 1e-9) return;
+  const [x, y] = w2s(c.x, c.y), a = angScr(c.h), k = view.k;
+  const front = ROBOT_FRONT * k, dep = g.deployedFrontIn * k, left = ROBOT_LEFT * k, right = ROBOT_RIGHT * k;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ctx.strokeStyle = C.amber; ctx.globalAlpha = .9; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(front, -left); ctx.lineTo(dep, -left); ctx.lineTo(dep, right); ctx.lineTo(front, right); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = '9px ui-monospace, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.amber; ctx.fillText('dep deployed', front + 4, -left - 5);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
+// biobuzz.field.json marks both loading zones "G304: no start here": true when a footprint box touches one.
+function boxZoneViolation(front, rear, left, right){
   const s = S.start, c = Math.cos(s.h), sn = Math.sin(s.h), pts = [];
   for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++){
-    const a = (i / 4 - .5) * ROBOT_L, b = (j / 2 - .5) * ROBOT_W;
+    const a = -rear + (i / 4) * (rear + front), b = -right + (j / 2) * (right + left);
     pts.push([s.x + a * c - b * sn, s.y + a * sn + b * c]);
   }
   return [FLDC.loadRed, FLDC.loadBlue].some(z => pts.some(([px, py]) => px > z[0] && px < z[2] && py > z[1] && py < z[3]));
+}
+function startZoneViolation(){ return boxZoneViolation(ROBOT_FRONT, ROBOT_REAR, ROBOT_LEFT, ROBOT_RIGHT); }
+function startDeployedZoneViolation(){
+  const deployed = ROBOT_GEOMETRY.footprint.deployedFrontIn;
+  return deployed > ROBOT_FRONT && boxZoneViolation(deployed, ROBOT_REAR, ROBOT_LEFT, ROBOT_RIGHT);
 }
 
 function drawStart(poses){
@@ -1987,15 +2116,17 @@ function drawStart(poses){
 
   const illegal = startZoneViolation();
   drawRobotBox(s, illegal ? C.red : sel ? '#a7ffd8' : C.green, sel ? .28 : .18, .95, true);
+  if (S.showGeometry){ drawDeployedEnvelope(s); drawRobotGeometry(s); }
   if (illegal){
     ctx.font = '700 10px ui-monospace, monospace'; ctx.textAlign = 'left'; ctx.fillStyle = C.red;
-    ctx.fillText('G304: no start in a loading zone', x + 14, y - ROBOT_W / 2 * view.k - 20);
+    ctx.fillText('G304: no start in a loading zone', x + 14,
+      y - Math.max(ROBOT_LEFT, ROBOT_RIGHT) * view.k - 20);
   }
 
   // rotate handle (drag to turn the robot)
   const hdl = rotHandle();
   const [hx, hy] = w2s(hdl.x, hdl.y);
-  const [fx, fy] = w2s(s.x + ROBOT_L / 2 * Math.cos(s.h), s.y + ROBOT_L / 2 * Math.sin(s.h));
+  const [fx, fy] = w2s(s.x + ROBOT_FRONT * Math.cos(s.h), s.y + ROBOT_FRONT * Math.sin(s.h));
   ctx.strokeStyle = C.green; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]);
   ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(hx, hy); ctx.stroke(); ctx.setLineDash([]);
   ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, TAU); ctx.fillStyle = '#0b1220'; ctx.fill();
@@ -2010,12 +2141,14 @@ function drawStart(poses){
 
   ctx.font = '10px ui-monospace, monospace'; ctx.textAlign = 'left';
   ctx.fillStyle = C.green;
-  ctx.fillText(`START ${fmtN(s.x)},${fmtN(s.y)} \u2220${fmtN(norm180(s.h * DEG), 0)}\u00b0`, x + 14, y - ROBOT_W / 2 * view.k - 8);
+  ctx.fillText(`START ${fmtN(s.x)},${fmtN(s.y)} \u2220${fmtN(norm180(s.h * DEG), 0)}\u00b0`, x + 14,
+    y - Math.max(ROBOT_LEFT, ROBOT_RIGHT) * view.k - 8);
   ctx.fillStyle = C.bee;
-  ctx.fillText(`pose ${fmtN(tp.x, 2)},${fmtN(tp.y, 2)}`, x - 40, y + ROBOT_W / 2 * view.k + 14);
+  ctx.fillText(`pose ${fmtN(tp.x, 2)},${fmtN(tp.y, 2)}`, x - 40,
+    y + Math.max(ROBOT_LEFT, ROBOT_RIGHT) * view.k + 14);
 }
 // field position of the rotate handle (just past the front edge of the box)
-const rotHandle = () => ({ x: S.start.x + (ROBOT_L / 2 + 5) * Math.cos(S.start.h), y: S.start.y + (ROBOT_L / 2 + 5) * Math.sin(S.start.h) });
+const rotHandle = () => ({ x: S.start.x + (ROBOT_FRONT + 5) * Math.cos(S.start.h), y: S.start.y + (ROBOT_FRONT + 5) * Math.sin(S.start.h) });
 
 // ---------- pointer interaction ----------
 function canvasPos(e){
@@ -2068,11 +2201,13 @@ function markerHits(){
   const a = angScr(S.start.h);
   const hdl = rotHandle(); const [hx, hy] = w2s(hdl.x, hdl.y);
   hits.push({ kind:'startNose', i:-1, sx: hx, sy: hy });
-  // body = the whole 23" x 12" box (point rotated into the box frame)
+  // body = the whole asymmetric box (point rotated into the box frame)
   hits.push({ kind:'startBody', i:-1, sx: ssx, sy: ssy, test: (px, py) => {
     const dx = px - ssx, dy = py - ssy;
     const lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a);
-    return Math.abs(lx) <= ROBOT_L / 2 * view.k && Math.abs(ly) <= ROBOT_W / 2 * view.k;
+    // ly is a canvas Y, so positive is the robot's right.
+    return lx <= ROBOT_FRONT * view.k && lx >= -ROBOT_REAR * view.k
+        && ly <= ROBOT_RIGHT * view.k && ly >= -ROBOT_LEFT * view.k;
   }});
   return hits;
 }
@@ -2760,16 +2895,17 @@ function renderInspector(){
 
   if (i === 'start'){
     const h4 = document.createElement('div');
-    h4.innerHTML = '<div class="hint" style="margin:0 0 10px">Start \u2014 where the robot <b>box</b> (23\u2033 \u00d7 12\u2033) sits, in field-center inches. Drag the green box on the field, or its round handle to rotate. The tracked pose (yellow cross) is the box center shifted by the pod offsets (0 for V1), and is the start pose the OpMode sets (<code>drive.setStartPose</code> in Pedro&nbsp;3, mirroring applied there).</div>';
+    h4.innerHTML = `<div class="hint" style="margin:0 0 10px">Start \u2014 the <b>Pinpoint centre</b> in field-center inches. The measured box extends front ${fmtN(ROBOT_FRONT, 3)}\u2033, rear ${fmtN(ROBOT_REAR, 3)}\u2033, left ${fmtN(ROBOT_LEFT, 3)}\u2033 and right ${fmtN(ROBOT_RIGHT, 3)}\u2033 from it (${fmtN(robotLength(), 3)}\u2033 \u00d7 ${fmtN(robotWidth(), 3)}\u2033 overall). Drag the green box on the field, or its round handle to rotate. The tracked pose (yellow cross) is this point shifted by the pod settings (0 for V1), and is the start pose the OpMode sets (<code>drive.setStartPose</code> in Pedro&nbsp;3, mirroring applied there). The dashed amber front is the deployed depollinator; Zenith checks the up envelope only.</div>`;
     insp.appendChild(h4);
     const ro = document.createElement('div'); ro.className = 'hint'; ro.style.margin = '0 0 10px';
     const updRo = () => {
       const p = startPose();
       ro.innerHTML = `Tracked pose \u2192 <code style="font-family:var(--mono);color:var(--lime)">${fmtN(p.x, 2)}, ${fmtN(p.y, 2)}, ${fmtN(norm180(p.h * DEG), 1)}\u00b0</code><br>X pod ${fmtN(S.podX, 3)}\u2033 forward \u00b7 Y pod ${fmtN(S.podY, 3)}\u2033 reversed (right). Change in the Java code tab.`
-        + (startZoneViolation() ? '<br><b style="color:var(--red, #ff5d5d)">The box touches a loading zone: the field file\u2019s rule G304 says no start there.</b>' : '');
+        + (startZoneViolation() ? '<br><b style="color:var(--red, #ff5d5d)">The box touches a loading zone: the field file\u2019s rule G304 says no start there.</b>' : '')
+        + (startDeployedZoneViolation() ? '<br><b style="color:var(--amber, #ffb84d)">The deployed depollinator would reach a loading zone. Start with it up, then deploy after leaving the wall.</b>' : '');
     };
-    insp.appendChild(frow('Center X', numInput(S.start.x, 0.5, v => { S.start.x = v; updRo(); softRefresh(); })));
-    insp.appendChild(frow('Center Y', numInput(S.start.y, 0.5, v => { S.start.y = v; updRo(); softRefresh(); })));
+    insp.appendChild(frow('Pinpoint X', numInput(S.start.x, 0.5, v => { S.start.x = v; updRo(); softRefresh(); })));
+    insp.appendChild(frow('Pinpoint Y', numInput(S.start.y, 0.5, v => { S.start.y = v; updRo(); softRefresh(); })));
     insp.appendChild(angleRow('Heading\u00b0', norm180(S.start.h * DEG), -180, 180, v => { S.start.h = v * RAD; updRo(); softRefresh(); }));
     insp.appendChild(ro); updRo();
     return;
@@ -3580,8 +3716,9 @@ function buildJava(){
   L.push(' *');
   L.push(` * - Coordinates: Pedro 2 field inches, bottom-left origin (the planner's field-center values + ${C0}), +x toward`);
   L.push(' *   the blue wall, +y away from the audience. Headings in degrees, CCW positive.');
-  L.push(` * - Robot placed as a ${ROBOT_L} x ${ROBOT_W} in box, center (${expX(S.start.x, 2)}, ${expX(S.start.y, 2)}), heading ${fmtN(startH, 1)} deg.`);
-  L.push(` * - Start pose (tracked point = box center + pod offsets X ${fmtN(S.podX, 3)} fwd, Y ${fmtN(S.podY, 3)} reversed): (${expX(sp0.x, 3)}, ${expX(sp0.y, 3)}).`);
+  L.push(` * - Robot Pinpoint centre (${expX(S.start.x, 2)}, ${expX(S.start.y, 2)}), heading ${fmtN(startH, 1)} deg; footprint front ${fmtN(ROBOT_FRONT, 3)} / rear ${fmtN(ROBOT_REAR, 3)} / left ${fmtN(ROBOT_LEFT, 3)} / right ${fmtN(ROBOT_RIGHT, 3)} in (${fmtN(robotLength(), 3)} x ${fmtN(robotWidth(), 3)} in box).`);
+  L.push(` * - Start pose (tracked point = Pinpoint centre + pod offsets X ${fmtN(S.podX, 3)} fwd, Y ${fmtN(S.podY, 3)} reversed): (${expX(sp0.x, 3)}, ${expX(sp0.y, 3)}).`);
+  robotGeometryComment().forEach(line => L.push(line));
   L.push(' * - Every tunable number is in class T below (T.RPM_SLOPE, T.GATE_OPEN, ...).');
   L.push(' *');
   L.push(' * HOW IT RUNS: ONE while (opModeIsActive()) loop. Each planner step is a case of runStep(); the next');
@@ -4045,8 +4182,9 @@ function buildJavaV3(){
   L.push(' * - Coordinates: the repo\'s field frame (PedroDrive, Zenith routes, TeleOpFieldReference): inches,');
   L.push(' *   (0, 0) = field center, +x toward the blue wall, +y away from the audience. Headings in degrees, CCW positive.');
   L.push(` * - Planned alliance ${planned}${mirrorOn ? '; INIT alliance select mirrors through the field center (BioBuzzRobot.mirror)' : ''}.`);
-  L.push(` * - Robot placed as a ${ROBOT_L} x ${ROBOT_W} in box, center (${fmtN(S.start.x, 2)}, ${fmtN(S.start.y, 2)}), heading ${fmtN(startH, 1)} deg.`);
-  L.push(` * - Start pose (tracked point = box center + pod offsets X ${fmtN(S.podX, 3)} fwd, Y ${fmtN(S.podY, 3)} reversed): (${fmtN(sp0.x, 3)}, ${fmtN(sp0.y, 3)}).`);
+  L.push(` * - Robot Pinpoint centre (${fmtN(S.start.x, 2)}, ${fmtN(S.start.y, 2)}), heading ${fmtN(startH, 1)} deg; footprint front ${fmtN(ROBOT_FRONT, 3)} / rear ${fmtN(ROBOT_REAR, 3)} / left ${fmtN(ROBOT_LEFT, 3)} / right ${fmtN(ROBOT_RIGHT, 3)} in (${fmtN(robotLength(), 3)} x ${fmtN(robotWidth(), 3)} in box).`);
+  L.push(` * - Start pose (tracked point = Pinpoint centre + pod offsets X ${fmtN(S.podX, 3)} fwd, Y ${fmtN(S.podY, 3)} reversed): (${fmtN(sp0.x, 3)}, ${fmtN(sp0.y, 3)}).`);
+  robotGeometryComment().forEach(line => L.push(line));
   L.push(' * - Path limits: speed is a fraction of PedroConfiguration.MAX_FORWARD_VELOCITY_IN_PER_SEC; max velocity,');
   L.push(' *   acceleration and deceleration are Foresight constraints for that one path (0 = no limit).');
   L.push(' *');
@@ -4366,6 +4504,8 @@ const planData = () => ({
   opmodeName: S.opmodeName, pkg: S.pkg,
   dSpd: S.dSpd, dTurnSpd: S.dTurnSpd, dHeading: S.dHeading,
   dCompletion: S.dCompletion, dTol: S.dTol, alliance: S.alliance, mirror: S.mirror,
+  robotFront: S.robotFront, robotRear: S.robotRear, robotLeft: S.robotLeft, robotRight: S.robotRight,
+  robotL: robotLength(), robotW: robotWidth(), showGeometry: S.showGeometry,   // legacy length/width readers
   podX: S.podX, podY: S.podY, tune: S.tune,
   pedroTarget: S.codeTarget, dAccel: S.dAccel, dDecel: S.dDecel,
 });
@@ -4481,6 +4621,12 @@ function applyPlan(d){
   if (d.dTol != null && isFinite(+d.dTol)) S.dTol = +d.dTol;
   S.alliance = d.alliance === 'BLUE' ? 'BLUE' : 'RED';
   S.mirror = d.mirror === true;
+  // New plans store the four measured extents; older centred plans keep their length/width as symmetric extents.
+  if (d.robotFront != null && d.robotRear != null && d.robotLeft != null && d.robotRight != null)
+    setRobotExtents(d.robotFront, d.robotRear, d.robotLeft, d.robotRight);
+  else if (d.robotL != null && d.robotW != null)
+    setRobotExtents(+d.robotL / 2, +d.robotL / 2, +d.robotW / 2, +d.robotW / 2);
+  S.showGeometry = d.showGeometry !== false;
   if (d.podX != null && isFinite(+d.podX)) S.podX = +d.podX;
   if (d.podY != null && isFinite(+d.podY)) S.podY = +d.podY;
   S.tune = normTune(d.tune);
@@ -4566,6 +4712,11 @@ $('setDTurn').addEventListener('change', e => { const v = parseFloat(e.target.va
 $('setDHead').addEventListener('change', e => { S.dHeading = e.target.value; markDirty(); save(); });
 $('setDCompl').addEventListener('change', e => { S.dCompletion = e.target.value; markDirty(); save(); });
 $('setDTol').addEventListener('change', e => { const v = parseFloat(e.target.value); if (!isNaN(v)) S.dTol = Math.max(0.5, v); e.target.value = S.dTol; markDirty(); save(); });
+$('setRobotFront').addEventListener('change', e => { setRobotExtents(parseFloat(e.target.value), ROBOT_REAR, ROBOT_LEFT, ROBOT_RIGHT); e.target.value = ROBOT_FRONT; renderGeometryHint(); markDirty(); save(); renderInspector(); });
+$('setRobotRear').addEventListener('change', e => { setRobotExtents(ROBOT_FRONT, parseFloat(e.target.value), ROBOT_LEFT, ROBOT_RIGHT); e.target.value = ROBOT_REAR; renderGeometryHint(); markDirty(); save(); renderInspector(); });
+$('setRobotLeft').addEventListener('change', e => { setRobotExtents(ROBOT_FRONT, ROBOT_REAR, parseFloat(e.target.value), ROBOT_RIGHT); e.target.value = ROBOT_LEFT; renderGeometryHint(); markDirty(); save(); renderInspector(); });
+$('setRobotRight').addEventListener('change', e => { setRobotExtents(ROBOT_FRONT, ROBOT_REAR, ROBOT_LEFT, parseFloat(e.target.value)); e.target.value = ROBOT_RIGHT; renderGeometryHint(); markDirty(); save(); renderInspector(); });
+$('setGeometry').addEventListener('change', e => { S.showGeometry = e.target.value === 'on'; markDirty(); save(); });
 $('setPodX').addEventListener('input', e => { const v = parseFloat(e.target.value); S.podX = isNaN(v) ? 0 : v; markDirty(); save(); renderInspector(); });
 $('setPodY').addEventListener('input', e => { const v = parseFloat(e.target.value); S.podY = isNaN(v) ? 0 : v; markDirty(); save(); renderInspector(); });
 $('setAlliance').addEventListener('change', e => { S.alliance = e.target.value === 'BLUE' ? 'BLUE' : 'RED'; markDirty(); save(); });
@@ -4577,6 +4728,23 @@ $('setTarget').addEventListener('change', e => {
   renderTuning(); renderInspector(); renderList(); markDirty(); save();   // tuning rows and mechanism units depend on the target
 });
 
+// The measured robot metadata is fixed in this planner (and in autos/robot.json); only the drawn box and the
+// box-centre-to-tracked-point settings are editable. This readout keeps both sets clearly separate.
+function renderGeometryHint(){
+  const g = ROBOT_GEOMETRY, ll = limelightHomeIn();
+  const n = (v, dp = 2) => fmtN(v, dp);
+  $('geomHint').innerHTML =
+    `Footprint from the Pinpoint centre: front <b>${fmtN(ROBOT_FRONT, 3)}</b>, rear <b>${fmtN(ROBOT_REAR, 3)}</b>, left <b>${fmtN(ROBOT_LEFT, 3)}</b>, right <b>${fmtN(ROBOT_RIGHT, 3)}</b> in (<b>${fmtN(robotLength(), 3)} × ${fmtN(robotWidth(), 3)} in</b>, ${g.footprint.lengthMm} × ${g.footprint.widthMm} mm, depollinator up; height ${n(g.footprint.heightIn, 1)} in is still unmeasured). ` +
+    `Deployed depollinator front ${fmtN(g.footprint.deployedFrontIn, 3)} in from the Pinpoint centre (${fmtN(g.footprint.deployedFrontIn + g.footprint.rearIn, 3)} in overall); Zenith validates only the up envelope, so the planner draws the deployed front as a dashed overlay. ` +
+    `Centre of rotation ${n(g.trackedPoint.xIn)} in forward, ${n(g.trackedPoint.yIn)} in left of the box centre. ` +
+    `Overlay: <b>X</b> Pinpoint forward pod ${n(g.xPod.forwardIn)} in forward / ${n(g.xPod.leftIn)} in left (${n(g.pinpointOffsetsMm.x)} mm sideways, ${g.xPod.encoderDirection}); ` +
+    `<b>Y</b> strafe pod ${n(g.yPod.forwardIn)} in forward / ${n(g.yPod.leftIn)} in left (${n(g.pinpointOffsetsMm.y)} mm forward in the Pinpoint API, ${g.yPod.encoderDirection}). ` +
+    `<b>T</b> turret pivot ${n(g.turret.pivotForwardIn)} in forward, ${n(g.turret.pivotLeftIn)} in left; home bearing ${n(g.turret.homeRobotHeadingDeg, 0)}° (mount zero yaw ${n(g.turret.mountZeroYawDeg, 0)}°). ` +
+    `<b>LL</b> Limelight ${n(g.limelight.fromPivotForwardMm / 25.4)} in along the turret's rear muzzle axis from the pivot; at home ${n(ll.forwardIn)} in forward, ${n(ll.leftIn)} in left, ${n(ll.heightIn)} in high, pitched ${n(g.limelight.pitchUpDeg, 0)}° up. ` +
+    `Pod/turret/camera numbers come from <code>PinpointOdometry</code>, <code>ShootingConfiguration</code> and <code>TurretSubsystem</code> via <code>autos/robot.json</code>. ` +
+    `The two pod <b>settings</b> above are not these sensor positions: leave them at 0 unless the Pinpoint-reported centre is not the drawn box centre.`;
+}
+
 function syncSettings(){
   $('setName').value = S.opmodeName;
   $('setPkg').value = S.pkg;
@@ -4585,6 +4753,12 @@ function syncSettings(){
   $('setDHead').value = S.dHeading;
   $('setDCompl').value = S.dCompletion;
   $('setDTol').value = S.dTol;
+  $('setRobotFront').value = ROBOT_FRONT;
+  $('setRobotRear').value = ROBOT_REAR;
+  $('setRobotLeft').value = ROBOT_LEFT;
+  $('setRobotRight').value = ROBOT_RIGHT;
+  $('setGeometry').value = S.showGeometry ? 'on' : 'off';
+  renderGeometryHint();
   $('setPodX').value = S.podX;
   $('setPodY').value = S.podY;
   $('setAlliance').value = S.alliance;
