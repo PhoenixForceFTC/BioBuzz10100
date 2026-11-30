@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "cliVersion": "0.1.2",
+  "runtimeVersion": "v0.1.2",
+  "pedroVersion": "3.0.0-20260828.185437-17",
+  "sources": {
+    "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenAuto.java": "bdb1155d608583fcaf17a07f9a89309ff355999bf66c9e601b1b4715c846dbe9",
+    "autos/field/biobuzz.field.json": "682289f4c5bd6e3b6fd1f11dd15be413f0b3bb86f5456d6b0cd1655067795f50",
+    "autos/field/pollen-test.field.json": "2188bed547e7ec0a639906a84bfca563ebbafffb0fe5ee0bddb3a1f4cf72685e",
+    "autos/new-auto-2.auto.json": "34037e7b1554b2666452414c25aff23c413473c346af11455bcf545d88eb823a",
+    "autos/new-auto.auto.json": "6925c1e74b98b7be34c2a71439b2e8c56b4591373d3f8a47fdb75d6109915c2f",
+    "autos/pollen-navigation-test.auto.json": "79a57890d1066dddb9cd59d5ddb3875b9e6785b1031e40f090f8fb4cd5b1282c",
+    "autos/robot.json": "a477185f8d966bddf93aded7292a17e063af80bc8c0a894c754c08851d5db86b",
+    "autos/routines.json": "ec8bd1fbca1f70ff3d38662bd0dad6e0aac5886b7f173f04aec853708f40b3f6",
+    "autos/waypoints.json": "5569a34bddbce7ea6f077936552a4358f9f22597c4d3f15c79ca3fbda16c3c04",
+    "package-lock.json": "fbd7eb3347fd03c52dcfc74a29b35860e830699bbe6b9db0ecdacadef7216ea0",
+    "zenith.json": "85fe96355acd51f6b83e5398dcc1729701b2b8757354cc672f12f1b5e86d8880"
+  },
+  "outputs": {
+    "TeamCode/src/main/assets/autos/biobuzz.field.json": "682289f4c5bd6e3b6fd1f11dd15be413f0b3bb86f5456d6b0cd1655067795f50",
+    "TeamCode/src/main/assets/autos/new-auto-2.auto.json": "34037e7b1554b2666452414c25aff23c413473c346af11455bcf545d88eb823a",
+    "TeamCode/src/main/assets/autos/new-auto.auto.json": "6925c1e74b98b7be34c2a71439b2e8c56b4591373d3f8a47fdb75d6109915c2f",
+    "TeamCode/src/main/assets/autos/pollen-navigation-test.auto.json": "79a57890d1066dddb9cd59d5ddb3875b9e6785b1031e40f090f8fb4cd5b1282c",
+    "TeamCode/src/main/assets/autos/pollen-test.field.json": "2188bed547e7ec0a639906a84bfca563ebbafffb0fe5ee0bddb3a1f4cf72685e",
+    "TeamCode/src/main/assets/autos/robot.json": "a477185f8d966bddf93aded7292a17e063af80bc8c0a894c754c08851d5db86b",
+    "TeamCode/src/main/assets/autos/routines.json": "ec8bd1fbca1f70ff3d38662bd0dad6e0aac5886b7f173f04aec853708f40b3f6",
+    "TeamCode/src/main/assets/autos/waypoints.json": "5569a34bddbce7ea6f077936552a4358f9f22597c4d3f15c79ca3fbda16c3c04",
+    "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/NewAuto2Auto.java": "4d118987d17ee625cb9e679d116525cc84fefa9665f3221c8797dbde52340161",
+    "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/NewAutoAuto.java": "12f9121b1f28d14e8ceabc6c787b9d22602fda7696081016f421cb501547c1c8"
+  }
+}

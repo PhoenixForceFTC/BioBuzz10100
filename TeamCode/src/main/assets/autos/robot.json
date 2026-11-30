@@ -1,0 +1,1355 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/robot.json",
+  "formatVersion": 1,
+  "name": "BioBuzz 10100 (tuning required)",
+  "frame": {
+    "forward": "+x",
+    "left": "+y",
+    "headingZero": "+x",
+    "headingPositive": "ccw"
+  },
+  "footprint": {
+    "startIn": {
+      "lengthIn": 17.199881889764,
+      "widthIn": 15.165354330709,
+      "provenance": "MEASURED (team, 2026-11-29) from the Pinpoint/chassis-square centre: rear 185.175 mm, front 251.702 mm with the depollinator up, left 160.35 mm, right 150.35 + 74.50 mm (the fixed linear-slide blocker; the left side has no mirror). Length 436.877 mm = 17.1999 in, width 385.200 mm = 15.1654 in. The box is NOT centred on the Pinpoint point: centreOfRotationIn records the Pinpoint point 33.2635 mm behind and 32.25 mm left of the box centre. Width does not change with the depollinator."
+    },
+    "expandedIn": {
+      "lengthIn": 17.199881889764,
+      "widthIn": 15.165354330709,
+      "provenance": "Same depollinator-up envelope as startIn. Zenith validates every step, including the start, against this one static box and has one shared centreOfRotationIn. The deployed depollinator reaches 357.283 mm ahead of the Pinpoint centre (542.458 mm total, 105.581 mm more than this box); it is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn and drawn by the in-repo planner, but it is deliberately NOT in expandedIn because that would over-check every start by 105.581 mm. Deploy only after leaving the wall and re-check the deployed envelope on the field; see doc/ZenithGuide.md."
+    },
+    "centreOfRotationIn": {
+      "xIn": -1.309586614173,
+      "yIn": 1.26968503937,
+      "provenance": "MEASURED (team, 2026-11-29): the Pinpoint/chassis-square centre is 33.2635 mm behind the box centre and 32.25 mm left of it, so the centre of rotation sits at xIn = -33.2635/25.4, yIn = +32.25/25.4 inside the box. zenith-core computes the box centre as pose - this offset, which puts the measured front/rear/left/right extents on the field."
+    }
+  },
+  "heightIn": {
+    "value": 18,
+    "provenance": "UNMEASURED EXAMPLE: measure robot height"
+  },
+  "kinematics": {
+    "maxForwardVelInPerS": {
+      "value": 75.17999283790405,
+      "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+    },
+    "maxStrafeVelInPerS": {
+      "value": 58.25492114789578,
+      "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+    },
+    "forwardDecelInPerS2": {
+      "value": 75.93165497310508,
+      "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+    },
+    "strafeDecelInPerS2": {
+      "value": 112.0086771146408,
+      "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+    },
+    "accelInPerS2": {
+      "value": 40,
+      "provenance": "UNMEASURED EXAMPLE: replace after Pedro tuning on BioBuzz 10100"
+    },
+    "maxAngularVelRadPerS": {
+      "value": 3,
+      "provenance": "UNMEASURED EXAMPLE: replace after Pedro tuning on BioBuzz 10100"
+    },
+    "defaultPathSpeedFraction": {
+      "value": 1,
+      "provenance": "SET BY HAND: full tuned speed, no wheel-power cap (2026-11-19); Foresight plans each stop from the measured braking"
+    },
+    "follower": {
+      "library": "pedro",
+      "version": "3.0.0-20260828.185437-17",
+      "holdEnd": true,
+      "forwardTranslationalPowerPerIn": {
+        "value": 0.14431535947450513,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power; near-path gain (below 2.5 in): Zenith models one translational gain"
+      },
+      "strafeTranslationalPowerPerIn": {
+        "value": 0.2164966560007166,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power; near-path gain (below 2.5 in): Zenith models one translational gain"
+      },
+      "headingPowerPerRad": {
+        "value": 6.081142866638771,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "coastPowerPerInPerS": {
+        "value": 0,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power; coast is feedforward-only"
+      },
+      "coastFeedforwardPowerPerInPerS": {
+        "value": 0.01281054611286171,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "brakeFeedforwardPowerPerInPerS": {
+        "value": 0.010888964195932454,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "brakeLinearForwardS": {
+        "value": 0.11286007376738562,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "brakeQuadraticForwardS2PerIn": {
+        "value": 0.0014572595302026097,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "brakeLinearStrafeS": {
+        "value": 0.052467068492092955,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "brakeQuadraticStrafeS2PerIn": {
+        "value": 0.0022294994835423856,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "headingBrakeLinearS": {
+        "value": 0.058605172033453154,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "headingBrakeQuadraticS2PerRad": {
+        "value": 0.005840706753898623,
+        "provenance": "MEASURED: V1 Pedro Foresight tuner, 2026-11-19 (second run); full wheel power"
+      },
+      "endHeadingToleranceRad": {
+        "value": 0.05235987755982988,
+        "provenance": "SET BY HAND: 3 degree end heading tolerance"
+      },
+      "endTranslationalToleranceIn": {
+        "value": 0.5,
+        "provenance": "SET BY HAND: end translation tolerance"
+      },
+      "endVelocityToleranceInPerS": {
+        "value": 1,
+        "provenance": "SET BY HAND: end velocity tolerance"
+      }
+    }
+  },
+  "capacity": {
+    "elementKind": "pollen",
+    "max": 4,
+    "provenance": "FROM JAVA (TransferSubsystem.QUEUE_CAPACITY_BALLS = 4: the full sensor is placed to confirm the fourth ball; IntakeQueueController stops collection there). UNMEASURED: a counted test that the sensor confirms full at exactly 4 balls. Nectar counts toward it in the season plugin. ZenithPlannerModelTest keeps it equal to the Java constant."
+  },
+  "shooter": {
+    "kind": "turret",
+    "settleS": {
+      "value": 0.15,
+      "provenance": "FROM JAVA (ShootingConfiguration.READY_STABLE_SECONDS: an automatic shot waits 0.15 s of stable turret / hood / RPM readiness; recovery is 0 s in continuous feed). Not read by Zenith v0.1.2 (zenith-core times paths with kinematics.settleS, never shooter.settleS). Was 0.35 s SET BY HAND, labelled as the old timed-feed recovery."
+    },
+    "turretDeadZone": {
+      "centerRad": 1.5707963267948966,
+      "halfWidthRad": 0.08726646259971647,
+      "pivotForwardIn": 1.9953483720472442,
+      "pivotLeftIn": 0,
+      "provenance": "FROM JAVA (TurretSubsystem.ROTATION_DEADZONE_HALF_DEG = 5 about internal yaw +-180 deg, TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG = -90; pivot ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / LEFT_MM): the turret cannot aim within 5 deg of the robot's left (+90 deg CCW from the nose), measured from the turret pivot. Team field, not read by Zenith v0.1.2: shooter.turretRangeRad takes one interval in (-pi, pi] and cannot hold a gap at +90 deg, so it is left out (any interval would warn falsely or not at all). npm run zenith:ledger reports TURRET_DEAD_ZONE from this. ZenithPlannerModelTest keeps it equal to the Java constants."
+    },
+    "robotGeometry": {
+      "provenance": "FROM JAVA + TEAM MEASUREMENTS: display metadata for the BioBuzz path planner's start-pose robot overlay and for the Zenith editor's robot file. Zenith v0.1.2 accepts extensions under shooter but does not read them; the official editor does not draw them. Tools/path-planner/biobuzz-path-planner-v4.html mirrors these numbers. ZenithPlannerModelTest checks parity with the Java constants; change the Java first, then this block and the planner.",
+      "frame": "Robot local: +x forward, +y left, CCW positive, inches unless a field name ends in Mm. Origin = footprint.centreOfRotationIn (the Pinpoint-reported robot centre).",
+      "footprintIn": {
+        "frontIn": 9.909527559055,
+        "rearIn": 7.290354330709,
+        "leftIn": 6.312992125984,
+        "rightIn": 8.852362204724,
+        "deployedFrontIn": 14.06625984252,
+        "lengthIn": 17.199881889764,
+        "widthIn": 15.165354330709,
+        "centreOfRotationIn": { "xIn": -1.309586614173, "yIn": 1.26968503937 },
+        "heightIn": 18,
+        "provenance": "MEASURED (team, 2026-11-29) from the Pinpoint/chassis-square centre. Front/rear/left/right are the actual asymmetric extents; lengthIn/widthIn are their sums and match footprint.startIn. deployedFrontIn is the depollinator-deployed front extent; the deployed box shares the rear, left and right extents, so its overall length is rearIn + deployedFrontIn (21.3566 in). Zenith's official box stays at the up envelope; the planner draws the deployed front as a dashed overlay. heightIn is still the UNMEASURED placeholder in heightIn above."
+      },
+      "odometry": {
+        "kind": "GoBilda Pinpoint + two 4-bar pods",
+        "trackedPointIn": {
+          "xIn": 0,
+          "yIn": 0,
+          "provenance": "Pinpoint is configured to report the Pinpoint/chassis-square centre after its internal pod offsets. The planner's X/Y pod settings are a different, normally zero, Pinpoint-centre-to-tracked-point correction (doc/FieldReference.md); do not enter these pod positions there."
+        },
+        "xPod": {
+          "forwardIn": -2.8425196850393704,
+          "leftIn": 1.2598425196850394,
+          "encoderDirection": "FORWARD",
+          "provenance": "FROM JAVA PinpointOdometry: 72.20 mm behind centre (forward -72.20 mm) and 32.00 mm left of centre (24.80 + pod half width 7.20 mm). X encoder FORWARD, verified 2026-11-13."
+        },
+        "yPod": {
+          "forwardIn": -2.9133858267716537,
+          "leftIn": -1.3307086614173227,
+          "encoderDirection": "REVERSED",
+          "provenance": "FROM JAVA PinpointOdometry: 74.00 mm behind centre (81.20 - pod half width 7.20 mm) and 33.80 mm right of centre, so left is negative. Y encoder REVERSED, verified 2026-11-13."
+        },
+        "pinpointSetOffsetsMm": {
+          "xOffsetMm": 32.0,
+          "yOffsetMm": -74.0,
+          "provenance": "FROM JAVA PinpointOdometry.configure(): setOffsets(PINPOINT_X_POD_OFFSET_MM, PINPOINT_Y_POD_OFFSET_MM). The Pinpoint API's x is sideways (+left) and y is forward (+forward, -behind); these are not the planner's start-pose pod settings."
+        }
+      },
+      "turret": {
+        "pivotIn": {
+          "forwardIn": 1.9953483720472442,
+          "leftIn": 0
+        },
+        "homeRobotHeadingDeg": 90.0,
+        "mountZeroYawDeg": -90.0,
+        "provenance": "FROM JAVA ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / LEFT_MM and TurretSubsystem.ROTATION_HOME_ROBOT_HEADING_DEG / TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG. Turret pivot is robot-frame; the mount's zero yaw is the CCW rotation from the turret-local +X muzzle axis to the robot frame at home."
+      },
+      "limelight": {
+        "name": "limelight",
+        "mountedOnTurret": true,
+        "fromPivotMm": {
+          "forwardMm": -99.53073974,
+          "leftMm": 0
+        },
+        "fromPivotIn": {
+          "forwardIn": -3.9185330606299216,
+          "leftIn": 0
+        },
+        "heightMm": 337,
+        "positionAtHomeIn": {
+          "forwardIn": 1.9953483720472442,
+          "leftIn": 3.9185330606299216,
+          "heightIn": 13.267716535433072
+        },
+        "pitchUpDeg": 55.0,
+        "yawFromMuzzleDeg": 0.0,
+        "provenance": "FROM JAVA ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM / LEFT_MM (turret-local +X along the muzzle, +Y left), CAMERA_HEIGHT_MM 337 mm above the tiles and CAMERA_PITCH_UP_DEG 55 (team-measured 2026-11-05/06). positionAtHomeIn is pivot + the camera vector rotated by mountZeroYawDeg (-90 deg): the right-facing home puts the lens 3.919 in left of centre. The turret rotates the lens around the pivot; the inverted-camera frame conversion stays in LimelightObservation."
+      }
+    }
+  },
+  "commands": [
+    {
+      "name": "intakeOn",
+      "summary": "TeleOp automatic collection: intake forward; a confirmed full queue stops it, LOW restores it; pauses while a feed runs or feed inhibit is on (TeleOp rules). Stage 1 loads only with loadOn. Collection is not counted: put expect.collectFrom on the step that reaches the pieces.",
+      "estimateS": "0",
+      "requires": [
+        "intake"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "intakeOff",
+      "summary": "Latch intake off; ends intakeForce.",
+      "estimateS": "0",
+      "requires": [
+        "intake"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "intakeReverse",
+      "summary": "TeleOp LB: reverse the intake only and pause stage-1 loading (allowed on a full queue: deliberate ejection). Ejected pieces are not counted by the planner.",
+      "estimateS": "0",
+      "requires": [
+        "intake"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "intakeSet",
+      "summary": "Intake power [-1,1]: positive = automatic collection at that power (stops on confirmed full, pauses while shooting/inhibited); negative = TeleOp LB at that power (pauses stage-1 loading); 0 = off.",
+      "params": {
+        "power": {
+          "type": "number",
+          "min": -1,
+          "max": 1,
+          "provenance": "Unitless motor power; positive loads, negative ejects."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "intake"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "intakeRun",
+      "summary": "intakeSet for `seconds`, then stop; stop on completion/cancel; replacement cleanup cannot override a new owner.",
+      "params": {
+        "power": {
+          "type": "number",
+          "min": -1,
+          "max": 1,
+          "provenance": "Unitless motor power; positive loads, negative ejects."
+        },
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds; duration bound, never a piece count."
+        }
+      },
+      "estimateS": "seconds",
+      "requires": [
+        "intake"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "intakeForce",
+      "summary": "TeleOp GP1/GP2 RB: intake AND stage-1 loading forward past a confirmed full queue. Latched until the next intake step (intakeOn/Off/Reverse/Set/Run, loadUntilFull) or stopAll. Feed inhibit, a feed or a gate-only opening still pause stage 1.",
+      "estimateS": "0",
+      "requires": [
+        "intake",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Added 2026-11-23 from the competition TeleOp (MecanumTeleOp); team Java command contract; durations are bounds. Physical behavior in autonomous unverified."
+    },
+    {
+      "name": "loadOn",
+      "summary": "Latch automatic stage-1 loading (both linked transfer motors) until full; LOW clears full. TeleOp pauses it while a feed runs, during a gate-only opening, reverse intake or feed inhibit, and so do autos.",
+      "estimateS": "0",
+      "requires": [
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "loadOff",
+      "summary": "Pause automatic loading without clearing confirmed full.",
+      "estimateS": "0",
+      "requires": [
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "transferStop",
+      "summary": "Clear feed requests, close the gate, stop both transfer motors and turn automatic stage-1 loading OFF (loadOn resumes it); preserve queue knowledge.",
+      "estimateS": "0",
+      "requires": [
+        "transfer",
+        "gate"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "loadUntilFull",
+      "summary": "Intake and stage-1 loading until confirmed full (0.5 seconds HIGH) or timeout; stop afterward.",
+      "params": {
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds; duration bound, never a piece count."
+        }
+      },
+      "estimateS": "seconds",
+      "requires": [
+        "intake",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "feedManual",
+      "summary": "TeleOp GP1 A / GP2 RT: readiness BYPASSED; gate and stage 1 start together at once (continuous feed, no gate delay) for `seconds`, wherever the turret points. Inhibit wins; close/stop on end. Planner ledger: launches what the robot holds (up to 4) at the current target.",
+      "params": {
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds; duration bound, never a piece count."
+        }
+      },
+      "estimateS": "seconds",
+      "requires": [
+        "transfer",
+        "gate"
+      ],
+      "stationary": false,
+      "ledger": {
+        "launches": 4
+      },
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is FallbackAutoController.FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
+    },
+    {
+      "name": "feedStop",
+      "summary": "Clear all feed requests, close gate, stop transfer and turn automatic stage-1 loading OFF (loadOn resumes it); retain aim/pre-spin and current sensor confirmation.",
+      "estimateS": "0",
+      "requires": [
+        "transfer",
+        "gate"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "gateOpen",
+      "summary": "Gate-only bounded opening; transfer stopped and loading off; inhibit wins; close at end. Planner ledger: launches nothing.",
+      "params": {
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds; duration bound, never a piece count."
+        }
+      },
+      "estimateS": "seconds",
+      "requires": [
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "ledger": {
+        "launches": 0
+      },
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 0, the transfer stays stopped. UNMEASURED: whether a ball resting at the gate leaves when the gate opens with the flywheel spinning."
+    },
+    {
+      "name": "gateClose",
+      "summary": "Clear feed requests and close gate; also stops the transfer and turns automatic stage-1 loading OFF (loadOn resumes it). No later automatic reopening without a new request.",
+      "estimateS": "0",
+      "requires": [
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "feedInhibit",
+      "summary": "TeleOp GP2 LT, latched: inhibit feeding, clear all feeding and gate-only requests, close gate, stop the transfer, pause automatic collection (intakeForce still runs the intake) and turn stage-1 loading OFF.",
+      "estimateS": "0",
+      "requires": [
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "feedResume",
+      "summary": "Clear feed inhibit; does not request feeding or open the gate. Unlike releasing GP2 LT, stage-1 loading stays OFF until loadOn (feedInhibit turned it off).",
+      "estimateS": "0",
+      "requires": [
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "depollinatorDeploy",
+      "summary": "Latch 135-degree CW deployment from 30-degree home; settle is a 1-second UNMEASURED estimate. The editor checks the depollinator-up box only: footprint.expandedIn is the measured up envelope, and the deployed 357.283 mm front (542.458 mm total) is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn for the planner overlay. Deploy after leaving the wall.",
+      "estimateS": "0",
+      "requires": [
+        "depollinator"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "depollinatorHome",
+      "summary": "Latch 30-degree home posture; settle is a 1-second UNMEASURED estimate, no position feedback.",
+      "estimateS": "0",
+      "requires": [
+        "depollinator"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "slideRaise",
+      "summary": "TeleOp GP2 right stick click: linear slide (fixed shot blocker) to fully up (700 deg of servo travel). Latched; the slide controller drives it every loop. Requires slide_servo + slide_encoder at INIT, slide fully down at INIT.",
+      "estimateS": "0",
+      "requires": [
+        "slide"
+      ],
+      "stationary": false,
+      "provenance": "Added 2026-11-23 from the competition TeleOp (MecanumTeleOp); team Java command contract; durations are bounds. Physical behavior in autonomous unverified."
+    },
+    {
+      "name": "slideLower",
+      "summary": "TeleOp GP2 left stick click: linear slide (fixed shot blocker) to fully down. Latched; the slide controller drives it every loop.",
+      "estimateS": "0",
+      "requires": [
+        "slide"
+      ],
+      "stationary": false,
+      "provenance": "Added 2026-11-23 from the competition TeleOp (MecanumTeleOp); team Java command contract; durations are bounds. Physical behavior in autonomous unverified."
+    },
+    {
+      "name": "waitSlideSettled",
+      "summary": "Bounded wait until the slide reaches its commanded end (UP/DOWN). Slide FAULT (stall, wrong way, move timeout) ends it as FAULT; timeout as TIMEOUT.",
+      "params": {
+        "timeoutSeconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "default": 5,
+          "provenance": "Seconds; finite readiness wait. Full travel is about 1-2 s (MOVE_TIMEOUT_SECONDS bounds the controller)."
+        }
+      },
+      "estimateS": "unknown",
+      "requires": [
+        "slide"
+      ],
+      "stationary": false,
+      "provenance": "Added 2026-11-23 from the competition TeleOp (MecanumTeleOp); team Java command contract; durations are bounds. Physical behavior in autonomous unverified."
+    },
+    {
+      "name": "turretHome",
+      "summary": "TeleOp GP2 X: non-blocking estimated home with bounded timeout/fault; feeding cleared and auto-aim trims cleared (as TeleOp); interruption holds without a reference.",
+      "params": {
+        "timeoutSeconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "default": 5,
+          "provenance": "Seconds; finite readiness wait."
+        }
+      },
+      "estimateS": "unknown",
+      "requires": [
+        "turretYaw",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "turretSetYaw",
+      "summary": "Latch internal CCW yaw degrees [-175,175]; replaces automatic yaw only.",
+      "params": {
+        "yawDeg": {
+          "type": "number",
+          "min": -175,
+          "max": 175,
+          "provenance": "Internal CCW degrees from right-facing turret home."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "turretYaw"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "turretAdjustYaw",
+      "summary": "Apply delta once at START; reject an unreachable resulting target; replace automatic yaw.",
+      "params": {
+        "deltaDeg": {
+          "type": "number",
+          "min": -350,
+          "max": 350,
+          "provenance": "Robot-local degrees; resolve once at START."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "turretYaw"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "turretHold",
+      "summary": "Capture measured yaw once; preserve valid home; cancel unfinished home.",
+      "estimateS": "0",
+      "requires": [
+        "turretYaw"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "waitTurretReady",
+      "summary": "Bounded cached homing/yaw-error wait (3 degrees); no speed cutoff.",
+      "params": {
+        "timeoutSeconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "default": 5,
+          "provenance": "Seconds; finite readiness wait."
+        }
+      },
+      "estimateS": "unknown",
+      "requires": [
+        "turretYaw"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "hoodSet",
+      "summary": "Latch hood downward travel [0,30] degrees; replace automatic hood only.",
+      "params": {
+        "travelDeg": {
+          "type": "number",
+          "min": 0,
+          "max": 30,
+          "provenance": "Hood downward travel degrees; launch elevation = +15 minus travel."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "hood"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "hoodAdjust",
+      "summary": "Apply hood delta once at START; reject resulting travel outside [0,30].",
+      "params": {
+        "deltaDeg": {
+          "type": "number",
+          "min": -30,
+          "max": 30,
+          "provenance": "Robot-local degrees; resolve once at START."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "hood"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "hoodHome",
+      "summary": "Latch hood travel 0 degrees with existing home offset and linkage.",
+      "estimateS": "0",
+      "requires": [
+        "hood"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "waitHoodReady",
+      "summary": "Bounded estimated hood tracking wait; no servo position sensor.",
+      "params": {
+        "timeoutSeconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "default": 5,
+          "provenance": "Seconds; finite readiness wait."
+        }
+      },
+      "estimateS": "unknown",
+      "requires": [
+        "hood"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "flywheelSetRpm",
+      "summary": "Latch output-shaft RPM [0,6000]; replace automatic RPM ownership; no feeding.",
+      "params": {
+        "rpm": {
+          "type": "number",
+          "min": 0,
+          "max": 6000,
+          "provenance": "Flywheel output-shaft RPM; goBILDA 5203 Yellow Jacket 6000 RPM, 1:1 motor-to-flywheel gearing, cap 6000."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "flywheel"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "flywheelSpinUp",
+      "summary": "Set output RPM and wait for cached speed; natural success retains RPM; timeout/cancel stops it. Never feeds.",
+      "params": {
+        "rpm": {
+          "type": "number",
+          "min": 1,
+          "max": 6000,
+          "provenance": "Flywheel output-shaft RPM; goBILDA 5203 Yellow Jacket 6000 RPM, 1:1 motor-to-flywheel gearing, cap 6000."
+        },
+        "timeoutSeconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "default": 5,
+          "provenance": "Seconds; finite readiness wait."
+        }
+      },
+      "estimateS": "unknown",
+      "requires": [
+        "flywheel"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "flywheelStop",
+      "summary": "Stop flywheel and feeding; yaw/hood automatic tracking can continue.",
+      "estimateS": "0",
+      "requires": [
+        "flywheel",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "flywheelIdle",
+      "summary": "TeleOp's idle flywheel speed from START: 3000 output RPM (CompetitionShotPipeline.FLYWHEEL_IDLE_RPM), manual RPM ownership; no feeding.",
+      "estimateS": "0",
+      "requires": [
+        "flywheel"
+      ],
+      "stationary": false,
+      "provenance": "Added 2026-11-23 from the competition TeleOp (MecanumTeleOp); team Java command contract; durations are bounds. Physical behavior in autonomous unverified."
+    },
+    {
+      "name": "selectTarget",
+      "summary": "Select alliance hive side; FIELD literal or AUTHORED point-symmetry side; invalidate shot readiness.",
+      "params": {
+        "side": {
+          "type": "enum",
+          "values": [
+            "AUDIENCE",
+            "FAR",
+            "NEAREST"
+          ],
+          "default": "AUDIENCE",
+          "provenance": "Hive side; FIELD is compatible aim(side) default. NEAREST = TeleOp RT's rule: own alliance cell on the robot's half of the field, re-selected as it drives (frame ignored)."
+        },
+        "frame": {
+          "type": "enum",
+          "values": [
+            "FIELD",
+            "AUTHORED"
+          ],
+          "default": "FIELD",
+          "provenance": "FIELD is literal; AUTHORED flips side under point symmetry."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "turretYaw",
+        "hood",
+        "flywheel",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "aim",
+      "summary": "Latch odometry yaw/hood tracking, optional automatic spin; side defaults FIELD/AUDIENCE. No visible tag prerequisite.",
+      "params": {
+        "side": {
+          "type": "enum",
+          "values": [
+            "AUDIENCE",
+            "FAR",
+            "NEAREST"
+          ],
+          "default": "AUDIENCE",
+          "provenance": "Hive side; FIELD is compatible aim(side) default. NEAREST = TeleOp RT's rule: own alliance cell on the robot's half of the field, re-selected as it drives (frame ignored)."
+        },
+        "frame": {
+          "type": "enum",
+          "values": [
+            "FIELD",
+            "AUTHORED"
+          ],
+          "default": "FIELD",
+          "provenance": "FIELD is literal; AUTHORED flips side under point symmetry."
+        },
+        "spin": {
+          "type": "boolean",
+          "default": true,
+          "provenance": "Automatic flywheel ownership; false stops flywheel while yaw/hood track."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "turretYaw",
+        "hood",
+        "flywheel",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "aimOff",
+      "summary": "Hold measured yaw/current hood; clear feeding and stop automatic flywheel.",
+      "estimateS": "0",
+      "requires": [
+        "turretYaw",
+        "hood",
+        "flywheel",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "aimTrim",
+      "summary": "TeleOp GP2 auto-aim trims (RS-X yaw, D-pad Up/Down hood, Y/A RPM; all 0 = D-pad Right reset). Used by aim/shoot; a volley sets its own trims; aimOff clears them.",
+      "params": {
+        "yawTrimDeg": {
+          "type": "number",
+          "min": -10,
+          "max": 10,
+          "default": 0,
+          "provenance": "TeleOp GP2 yaw trim (AutoAimAdjustments, +-10 deg)."
+        },
+        "hoodTrimDeg": {
+          "type": "number",
+          "min": -5,
+          "max": 5,
+          "default": 0,
+          "provenance": "TeleOp GP2 hood trim (AutoAimAdjustments, +-5 deg)."
+        },
+        "rpmTrim": {
+          "type": "number",
+          "min": -500,
+          "max": 500,
+          "default": 0,
+          "provenance": "TeleOp GP2 RPM trim (AutoAimAdjustments, +-500 RPM)."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "turretYaw",
+        "hood",
+        "flywheel"
+      ],
+      "stationary": false,
+      "provenance": "Added 2026-11-23 from the competition TeleOp (MecanumTeleOp); team Java command contract; durations are bounds. Physical behavior in autonomous unverified."
+    },
+    {
+      "name": "shoot",
+      "summary": "TeleOp RT + LT: timed readiness-gated feed for `seconds`; restores automatic aim/spin; retains aim after end. Feeds nothing if never ready (INHIBITED). Planner ledger: launches what the robot holds (up to 4).",
+      "params": {
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds; duration bound, never a piece count."
+        }
+      },
+      "estimateS": "seconds",
+      "requires": [
+        "turretYaw",
+        "hood",
+        "flywheel",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "ledger": {
+        "launches": 4
+      },
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is FallbackAutoController.FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
+    },
+    {
+      "name": "prepareShotPreset",
+      "summary": "Latch validated robot-local preset yaw/hood/RPM; no feeding. Example is UNMEASURED.",
+      "params": {
+        "preset": {
+          "type": "string",
+          "provenance": "Configured name: diagnostic-example. UNMEASURED; preparation only, automatic feeding inhibited."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "turretYaw",
+        "hood",
+        "flywheel",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "shootPreset",
+      "summary": "Timed fixed-preset feed through the shared firing coordinator; the only preset is UNMEASURED, so it never feeds (INHIBITED) and the planner ledger launches nothing; retains preparation.",
+      "params": {
+        "preset": {
+          "type": "string",
+          "provenance": "Configured name: diagnostic-example. UNMEASURED; preparation only, automatic feeding inhibited."
+        },
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds; duration bound, never a piece count."
+        }
+      },
+      "estimateS": "seconds",
+      "requires": [
+        "turretYaw",
+        "hood",
+        "flywheel",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "ledger": {
+        "launches": 0
+      },
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 0, FROM JAVA: the only preset (AutonomousShotPresets.DIAGNOSTIC) is measured=false, so ShotCoordinator.updatePreset never authorizes a feed. Revisit when a measured preset exists (validate-autos fails until then)."
+    },
+    {
+      "name": "volley",
+      "summary": "TeleOp full auto-shoot (RT+LT): aim, wait up to readyTimeoutSeconds for readiness, feed for seconds, then apply after. Not ready in time: FIRE feeds with readiness bypassed (TeleOp GP1 A) only if the turret is homed; SKIP feeds nothing. Inhibit wins. Skipped if it would start too late to finish before the global deadline (latestStartS). Time-bounded; the robot cannot count balls. Planner ledger: launches what the robot holds (up to 4) at the current target; expect.count overrides.",
+      "params": {
+        "side": {
+          "type": "enum",
+          "values": [
+            "AUDIENCE",
+            "FAR",
+            "NEAREST"
+          ],
+          "default": "AUDIENCE",
+          "provenance": "Hive side; FIELD is compatible aim(side) default. NEAREST = TeleOp RT's rule: own alliance cell on the robot's half of the field, re-selected as it drives (frame ignored)."
+        },
+        "frame": {
+          "type": "enum",
+          "values": [
+            "FIELD",
+            "AUTHORED"
+          ],
+          "default": "FIELD",
+          "provenance": "FIELD is literal; AUTHORED flips side under point symmetry."
+        },
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "default": 2.5,
+          "provenance": "Feed seconds once feeding starts; duration bound, never a piece count. Default equals the path planner's FEED_SECONDS."
+        },
+        "readyTimeoutSeconds": {
+          "type": "number",
+          "min": 0,
+          "max": 28,
+          "default": 3,
+          "provenance": "Longest wait for turret/hood/RPM readiness. Default equals the path planner's READY_TIMEOUT_S."
+        },
+        "onTimeout": {
+          "type": "enum",
+          "values": [
+            "FIRE",
+            "SKIP"
+          ],
+          "default": "FIRE",
+          "provenance": "FIRE = TeleOp GP1 A manual feed with readiness bypassed, only with a homed turret; SKIP = feed nothing and report TIMEOUT."
+        },
+        "after": {
+          "type": "enum",
+          "values": [
+            "KEEP",
+            "IDLE",
+            "OFF"
+          ],
+          "default": "KEEP",
+          "provenance": "KEEP aim + spin; IDLE = TeleOp idle RPM (3000) with yaw held; OFF = stop flywheel and hold yaw."
+        },
+        "yawTrimDeg": {
+          "type": "number",
+          "min": -10,
+          "max": 10,
+          "default": 0,
+          "provenance": "TeleOp GP2 yaw trim (AutoAimAdjustments, +-10 deg); applies from this volley until the next volley or aimOff."
+        },
+        "hoodTrimDeg": {
+          "type": "number",
+          "min": -5,
+          "max": 5,
+          "default": 0,
+          "provenance": "TeleOp GP2 hood trim (AutoAimAdjustments, +-5 deg); applies from this volley until the next volley or aimOff."
+        },
+        "rpmTrim": {
+          "type": "number",
+          "min": -500,
+          "max": 500,
+          "default": 0,
+          "provenance": "TeleOp GP2 RPM trim (AutoAimAdjustments, +-500 RPM); applies from this volley until the next volley or aimOff."
+        },
+        "latestStartS": {
+          "type": "number",
+          "min": 0,
+          "max": 29,
+          "default": 0,
+          "provenance": "Match-clock second after which the gate will not open: a volley still aiming then is skipped (TIMEOUT, 'too late'). 0 = automatic: the 29 s global deadline minus `seconds`, so a late volley is skipped instead of cut off mid-feed. Ball timing on this robot is unmeasured; set it from measured first-ball and per-ball times."
+        }
+      },
+      "estimateS": "seconds + readyTimeoutSeconds",
+      "requires": [
+        "turretYaw",
+        "hood",
+        "flywheel",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "ledger": {
+        "launches": 4
+      },
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is FallbackAutoController.FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
+    },
+    {
+      "name": "driveHold",
+      "summary": "Pedro holds authored pose for bounded seconds; stop drive on end/cancel. Requires verified tuning.",
+      "params": {
+        "xIn": {
+          "type": "number",
+          "min": -72,
+          "max": 72,
+          "provenance": "Authored field X inches; alliance transform applied once."
+        },
+        "yIn": {
+          "type": "number",
+          "min": -72,
+          "max": 72,
+          "provenance": "Authored field Y inches; alliance transform applied once."
+        },
+        "headingRad": {
+          "type": "number",
+          "min": -6.283185307179586,
+          "max": 6.283185307179586,
+          "default": 0,
+          "provenance": "Authored CCW radians from +X."
+        },
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds; duration bound, never a piece count."
+        }
+      },
+      "estimateS": "seconds",
+      "requires": [
+        "drive"
+      ],
+      "stationary": false,
+      "movesRobot": true,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "driveStop",
+      "summary": "Cancel following/hold and latch zero drive until a later explicit drive action.",
+      "estimateS": "0",
+      "requires": [
+        "drive"
+      ],
+      "stationary": true,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "setFieldPose",
+      "summary": "Stop following and feeding, invalidate shot history/readiness, then seed the known authored pose (Pinpoint must be READY). Owns drive/gate/transfer; cannot run alongside feed. Not an IMU recalibration.",
+      "params": {
+        "xIn": {
+          "type": "number",
+          "min": -72,
+          "max": 72,
+          "provenance": "Authored field X inches; alliance transform applied once."
+        },
+        "yIn": {
+          "type": "number",
+          "min": -72,
+          "max": 72,
+          "provenance": "Authored field Y inches; alliance transform applied once."
+        },
+        "headingRad": {
+          "type": "number",
+          "min": -6.283185307179586,
+          "max": 6.283185307179586,
+          "default": 0,
+          "provenance": "Authored CCW radians from +X."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "drive",
+        "gate",
+        "transfer"
+      ],
+      "stationary": true,
+      "movesRobot": true,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "relocalize",
+      "summary": "TeleOp GP2 D-pad Left's Limelight refinement, mid-route: stop the drive and feeding, look at the raised hive cell on the robot's half, and on 5 consistent tag frames (at most 0.15 m, translation only) write the refined pose into Pinpoint once (SUCCESS). Otherwise TIMEOUT and the pose is kept. Releases automatic yaw; the next aim/volley re-latches it.",
+      "params": {
+        "timeoutSeconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "default": 3,
+          "provenance": "Seconds; finite refinement wait. The pose is kept on timeout."
+        }
+      },
+      "estimateS": "unknown",
+      "requires": [
+        "drive",
+        "turretYaw",
+        "limelight",
+        "gate",
+        "transfer"
+      ],
+      "stationary": true,
+      "provenance": "Added 2026-11-23 from the competition TeleOp (MecanumTeleOp); team Java command contract; durations are bounds. Physical behavior in autonomous unverified."
+    },
+    {
+      "name": "lightsShow",
+      "summary": "Show one color on all three status lights for `seconds`, then TeleOp's colors return (intake / shooter / reference; a new fault still blinks red). Instant.",
+      "params": {
+        "color": {
+          "type": "enum",
+          "values": [
+            "OFF",
+            "RED",
+            "ORANGE",
+            "YELLOW",
+            "GREEN",
+            "BLUE",
+            "VIOLET",
+            "WHITE"
+          ],
+          "provenance": "RobotStatusLights.Color (goBILDA PWM indicator colors)."
+        },
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds the color is shown; the step itself is instant."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "lights"
+      ],
+      "stationary": false,
+      "provenance": "Added 2026-11-23 from the competition TeleOp (MecanumTeleOp); team Java command contract; durations are bounds. Physical behavior in autonomous unverified."
+    },
+    {
+      "name": "collectPollen",
+      "summary": "Bounded camera-guided Pedro experiment; estimated duration/trajectory UNKNOWN. Requires physical camera calibration.",
+      "params": {
+        "seconds": {
+          "type": "number",
+          "min": 0.001,
+          "max": 28,
+          "provenance": "Seconds; duration bound, never a piece count.",
+          "default": 28
+        }
+      },
+      "estimateS": "unknown",
+      "requires": [
+        "drive",
+        "intake",
+        "transfer",
+        "gate",
+        "pollenCamera"
+      ],
+      "stationary": false,
+      "movesRobot": true,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "pollenVisionEnable",
+      "summary": "Enable existing INIT camera processor; require a new frame before readiness.",
+      "estimateS": "0",
+      "requires": [
+        "pollenCamera"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "pollenVisionDisable",
+      "summary": "Disable processor and cancel/stop dependent collection; discard observations.",
+      "estimateS": "0",
+      "requires": [
+        "pollenCamera",
+        "drive",
+        "intake",
+        "transfer",
+        "gate"
+      ],
+      "stationary": true,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "limelightSetPipeline",
+      "summary": "Stop feeding, switch configured pipeline 0 and invalidate cached observation/history. Owns limelight/gate/transfer; cannot run alongside feed. No autonomous vision pose correction.",
+      "params": {
+        "pipeline": {
+          "type": "integer",
+          "min": 0,
+          "max": 0,
+          "default": 0,
+          "provenance": "Only configured/documented Limelight pipeline 0 is supported."
+        }
+      },
+      "estimateS": "0",
+      "requires": [
+        "limelight",
+        "gate",
+        "transfer"
+      ],
+      "stationary": false,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    },
+    {
+      "name": "stopAll",
+      "summary": "Resumable stop: zero drive/motors, close gate, hold positional posture (depollinator, slide end) and valid turret reference; clears a lightsShow color. Terminal STOP closes cameras and stops the slide and lights.",
+      "estimateS": "0",
+      "requires": [
+        "drive",
+        "intake",
+        "transfer",
+        "gate",
+        "depollinator",
+        "turretYaw",
+        "hood",
+        "flywheel",
+        "pollenCamera",
+        "limelight",
+        "slide",
+        "lights"
+      ],
+      "stationary": true,
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified."
+    }
+  ],
+  "conditions": [
+    {
+      "name": "queueFull",
+      "summary": "HIGH continuously for 0.5 seconds; LOW immediately clears full. Planner ledger reads it as the robot holding capacity.max (4).",
+      "ledger": "full"
+    },
+    {
+      "name": "queueSensorHigh",
+      "summary": "Cached raw digital HIGH; not confirmed full. Planner ledger reads it as the robot holding capacity.max (4).",
+      "ledger": "full"
+    },
+    {
+      "name": "loadingActive",
+      "summary": "Cached stage-1 loading output (both motors)."
+    },
+    {
+      "name": "feedingActive",
+      "summary": "Stage 1 feeding (continuous feed: gate and transfer start together); no piece count."
+    },
+    {
+      "name": "gateFeedDelayElapsed",
+      "summary": "Commanded gate open for at least 0.10 seconds (GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS); estimated, no position feedback. Continuous feed does not wait for it."
+    },
+    {
+      "name": "feedInhibited",
+      "summary": "Latched feed inhibit; dominates automatic/manual/gate-only operations."
+    },
+    {
+      "name": "localizationReady",
+      "summary": "Cached fresh READY Pinpoint with a seeded coordinate reference: absolute field for match routines, cleared-area local for POLLEN_TEST."
+    },
+    {
+      "name": "driveIdle",
+      "summary": "Pedro stopped, with no active following/hold."
+    },
+    {
+      "name": "turretHomed",
+      "summary": "Estimated homing complete; no absolute limit switch."
+    },
+    {
+      "name": "turretAtTarget",
+      "summary": "Homed and cached target error within 3 degrees."
+    },
+    {
+      "name": "hoodTrackingEstimated",
+      "summary": "Estimated hood tracking; no position feedback."
+    },
+    {
+      "name": "flywheelAtSpeed",
+      "summary": "Positive target RPM with cached speed within configured tolerance."
+    },
+    {
+      "name": "aimReady",
+      "summary": "Cached automatic aim solution is aimable; calibration may still block feed."
+    },
+    {
+      "name": "shotReady",
+      "summary": "Cached automatic solution valid plus yaw/hood/RPM readiness; no chassis/turret speed cutoff."
+    },
+    {
+      "name": "pollenVisible",
+      "summary": "Fresh calibrated autonomous-eligible pollen target."
+    },
+    {
+      "name": "pollenCameraReady",
+      "summary": "Streaming processor with a fresh post-enable frame."
+    },
+    {
+      "name": "limelightFresh",
+      "summary": "Cached valid Limelight frame age at most 150 ms."
+    },
+    {
+      "name": "selectedGoalTagVisible",
+      "summary": "Cached selected-alliance/hive-side tag visible."
+    },
+    {
+      "name": "depollinatorDeployedCommanded",
+      "summary": "Deployment commanded; no position feedback."
+    },
+    {
+      "name": "depollinatorHomeCommanded",
+      "summary": "Home commanded; no position feedback."
+    },
+    {
+      "name": "depollinatorSettledEstimated",
+      "summary": "At least 1 second since last command; SET BY HAND, UNMEASURED."
+    },
+    {
+      "name": "slideUp",
+      "summary": "Linear slide controller state UP (reached fully up); false when not configured."
+    },
+    {
+      "name": "slideDown",
+      "summary": "Linear slide controller state DOWN (reached fully down); false when not configured."
+    },
+    {
+      "name": "slideFault",
+      "summary": "Linear slide FAULT (stall, wrong-way travel or move timeout); a new slide step retries."
+    },
+    {
+      "name": "relocalized",
+      "summary": "A hive-tag refinement wrote the pose into Pinpoint: in INIT (start pose) or by a relocalize step."
+    },
+    {
+      "name": "commandFailed",
+      "summary": "Last bounded action or condition wait TIMEOUT/INHIBITED/FAULT/CANCELLED; instant setters and duration waits preserve result. Not a parallel aggregate or native path outcome."
+    },
+    {
+      "name": "commandSucceeded",
+      "summary": "Last bounded action or condition wait ended SUCCESS; false before any. The success side of commandFailed: branch on it to put the expected path on the then side, which the editor preview takes for conditions it cannot read."
+    },
+    {
+      "name": "matchTimeLow",
+      "summary": "At most 5 seconds remain in the 29-second team autonomous deadline."
+    }
+  ]
+}

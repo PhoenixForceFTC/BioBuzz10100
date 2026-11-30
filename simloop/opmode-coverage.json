@@ -1,0 +1,122 @@
+[
+  {
+    "opMode": "DrivetrainTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Drivetrain",
+    "humanReview": true
+  },
+  {
+    "opMode": "GateTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Gate",
+    "humanReview": true
+  },
+  {
+    "opMode": "IntakeTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Mechanisms",
+    "humanReview": true
+  },
+  {
+    "opMode": "TransferTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Mechanisms",
+    "humanReview": true
+  },
+  {
+    "opMode": "DepollinatorTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Mechanisms",
+    "humanReview": true
+  },
+  {
+    "opMode": "LinearSlideTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Mechanisms",
+    "reason": "Slide toggle across the analog 360/0 wrap, lower and jam fault against a SYNTHETIC unloaded slide model; manual jog/re-zero and real travel/gravity are not simulated.",
+    "humanReview": true
+  },
+  {
+    "opMode": "TurretTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Mechanisms",
+    "humanReview": true
+  },
+  {
+    "opMode": "IntakeShooterTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Mechanisms",
+    "humanReview": true
+  },
+  {
+    "opMode": "RedMecanumTeleOp",
+    "coverage": "behavior",
+    "scenario": "Competition",
+    "humanReview": true
+  },
+  {
+    "opMode": "BlueMecanumTeleOp",
+    "coverage": "behavior",
+    "scenario": "Competition",
+    "humanReview": true
+  },
+  {
+    "opMode": "AutoAimTestOpMode",
+    "coverage": "lifecycle",
+    "scenario": "Sensors",
+    "reason": "Lifecycle plus shared raw-camera rejection telemetry; no complete automatic-aim behavior or physical convention validation.",
+    "humanReview": true
+  },
+  {
+    "opMode": "LimelightTagTestOpMode",
+    "coverage": "lifecycle",
+    "scenario": "Sensors",
+    "reason": "Lifecycle plus shared metric-pose rejection telemetry; no simulated button-to-detection timing acceptance.",
+    "humanReview": true
+  },
+  {
+    "opMode": "GoalStateTestOpMode",
+    "coverage": "lifecycle",
+    "scenario": "Sensors",
+    "reason": "Lifecycle plus preservation of raw-camera pose rejection; no physical raised/lowered detector acceptance.",
+    "humanReview": true
+  },
+  {
+    "opMode": "PinpointTestOpMode",
+    "coverage": "lifecycle",
+    "scenario": "Sensors",
+    "humanReview": true
+  },
+  {
+    "opMode": "PedroDriveTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Drivetrain",
+    "reason": "All six manual stick directions, motor-feedback/transmission conversion and STOP; Sensors retains idle lifecycle coverage. No autonomous path-accuracy coverage.",
+    "humanReview": true
+  },
+  {
+    "opMode": "ShotCalibrationOpMode",
+    "coverage": "lifecycle",
+    "scenario": "Sensors",
+    "humanReview": true
+  },
+  {
+    "opMode": "PollenVisionTestOpMode",
+    "coverage": "unsupported",
+    "reason": "VisionPortal/USB webcam capture not modeled; use controller tests and physical camera diagnostic.",
+    "humanReview": false
+  },
+  {
+    "opMode": "ServoZeroCalibrationOpMode",
+    "coverage": "unsupported",
+    "reason": "Upstream FakeServo refuses ServoController metadata; use physically disconnected servo procedure.",
+    "humanReview": false
+  },
+  {
+    "opMode": "LightsTestOpMode",
+    "coverage": "behavior",
+    "scenario": "Mechanisms",
+    "reason": "Independent channel selection, pulse colors and STOP output; optical color/physical wiring are not simulated.",
+    "humanReview": true
+  }
+]
