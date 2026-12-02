@@ -245,14 +245,18 @@ test('path-planner geometry overlay matches autos/robot.json',t=>{
   same(planner.footprint.rearIn,cfg.footprintIn.rearIn,'rear extent');
   same(planner.footprint.leftIn,cfg.footprintIn.leftIn,'left extent');
   same(planner.footprint.rightIn,cfg.footprintIn.rightIn,'right extent');
+  same(planner.footprint.leftIn,planner.footprint.rightIn,'symmetric left/right extents');
   same(planner.footprint.deployedFrontIn,cfg.footprintIn.deployedFrontIn,'deployed front extent');
   same(planner.footprint.lengthIn,cfg.footprintIn.lengthIn,'chassis length');
   same(planner.footprint.widthIn,cfg.footprintIn.widthIn,'chassis width');
-  // The official Zenith box is one static centred rectangle; derive it from the measured extents.
+  // The official Zenith box is one static rectangle; derive it from the extents.
   same(cfg.footprintIn.frontIn+cfg.footprintIn.rearIn,robot.footprint.startIn.lengthIn,'official length');
   same(cfg.footprintIn.leftIn+cfg.footprintIn.rightIn,robot.footprint.startIn.widthIn,'official width');
   same(-(cfg.footprintIn.frontIn-cfg.footprintIn.rearIn)/2,robot.footprint.centreOfRotationIn.xIn,'official CoR X');
   same((cfg.footprintIn.rightIn-cfg.footprintIn.leftIn)/2,robot.footprint.centreOfRotationIn.yIn,'official CoR Y');
+  same(planner.footprint.centreOfRotationIn.xIn,robot.footprint.centreOfRotationIn.xIn,'planner CoR X');
+  same(planner.footprint.centreOfRotationIn.yIn,robot.footprint.centreOfRotationIn.yIn,'planner CoR Y');
+  assert.ok((html.match(/g\.footprint\.centreOfRotationIn\.xIn/g)||[]).length >= 2,'planner prints the box centre of rotation');
   same(robot.footprint.startIn.lengthIn,robot.footprint.expandedIn.lengthIn,'expanded length');
   same(robot.footprint.startIn.widthIn,robot.footprint.expandedIn.widthIn,'expanded width');
   assert.ok(cfg.footprintIn.deployedFrontIn > cfg.footprintIn.frontIn,'deployed front must exceed the up front');
@@ -278,4 +282,35 @@ test('path-planner geometry overlay matches autos/robot.json',t=>{
   same(home.forwardIn,cfg.limelight.positionAtHomeIn.forwardIn,'camera home forward');
   same(home.leftIn,cfg.limelight.positionAtHomeIn.leftIn,'camera home left');
   same(home.heightIn,cfg.limelight.positionAtHomeIn.heightIn,'camera home height');
+});
+// Settings -> Robot counts a number as a placeholder or needing measurement only when its provenance starts
+// with one of Zenith's labels. A note such as FROM JAVA alone is read as needing measurement, so every row the
+// tab lists must lead with a label; only the genuinely unmeasured values may be unsettled.
+test('Zenith Robot tab rows use Zenith provenance labels and leave only three values unsettled',async()=>{
+  const {PROVENANCE_LABELS}=await import('@horizon36596/zenith-core');
+  const robot=read(repo,'autos/robot.json');
+  const rows=[
+    ['start length',['footprint','startIn'],'lengthIn'],['start width',['footprint','startIn'],'widthIn'],
+    ['expanded length',['footprint','expandedIn'],'lengthIn'],['expanded width',['footprint','expandedIn'],'widthIn'],
+    ['turning centre x',['footprint','centreOfRotationIn'],'xIn'],['turning centre y',['footprint','centreOfRotationIn'],'yIn'],
+    ['height',['heightIn'],'value'],['top forward',['kinematics','maxForwardVelInPerS'],'value'],
+    ['top strafe',['kinematics','maxStrafeVelInPerS'],'value'],['acceleration',['kinematics','accelInPerS2'],'value'],
+    ['braking forward',['kinematics','forwardDecelInPerS2'],'value'],['braking sideways',['kinematics','strafeDecelInPerS2'],'value'],
+    ['turning speed',['kinematics','maxAngularVelRadPerS'],'value'],['default path speed',['kinematics','defaultPathSpeedFraction'],'value'],
+    ['settle time',['kinematics','settleS'],'value'],['track width',['kinematics','drivetrain','trackWidthIn'],'value'],
+    ['wheel base',['kinematics','drivetrain','wheelBaseIn'],'value'],['wheel response',['kinematics','drivetrain','wheelResponseRatePerS'],'value'],
+    ['clearance',['footprint','clearanceIn'],'value'],['capacity',['capacity'],'max'],['shooter settle',['shooter','settleS'],'value'],
+  ];
+  const labels=[...PROVENANCE_LABELS].sort((a,b)=>b.length-a.length);
+  const labelOf=text=>{const upper=(text??'').trim().toUpperCase();
+    return labels.find(label=>upper===label||upper.startsWith(label+':')||upper.startsWith(label+' '))??null;};
+  const unsettled=[];
+  for(const [id,pathKeys,key] of rows){
+    const holder=pathKeys.reduce((value,pathKey)=>value&&value[pathKey],robot);
+    if(!holder||typeof holder[key]!=='number') continue;
+    const label=labelOf(holder.provenance);
+    assert.ok(label,id+': provenance must start with a Zenith label, got '+(holder.provenance??'none'));
+    if(label==='PLACEHOLDER'||label==='NEEDS MEASUREMENT') unsettled.push(id);
+  }
+  assert.deepEqual(unsettled,['height','acceleration','turning speed']);
 });

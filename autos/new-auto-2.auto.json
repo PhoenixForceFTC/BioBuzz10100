@@ -100,7 +100,7 @@
             "xIn": -63.1,
             "yIn": -62,
             "headingRad": -1.5708,
-            "provenance": "GEOMETRY 2026-11-29: pulled east 0.4 in so the measured 8.852 in right extent clears the west wall."
+            "provenance": "GEOMETRY 2026-11-29: pulled east 0.4 in so the then-measured 8.852 in right extent cleared the west wall. Kept after the 2026-11-30 symmetric-right update as a 0.4 in safety margin."
           }
         }
       ],

@@ -50,13 +50,15 @@ The repo does not define an acceptable miss, so the team sets the limits below b
 | Front, depollinator deployed | 357.283 mm (14.066 in) ahead of the Pinpoint centre | Measured 2026-11-29; 105.581 mm more than the up front. Recorded in `shooter.robotGeometry.footprintIn.deployedFrontIn`; **not** in Zenith's static box (section 5) |
 | Rear | 185.175 mm (7.290 in) behind the Pinpoint centre | Measured 2026-11-29 |
 | Left | 160.35 mm (6.313 in) to the left | Measured 2026-11-29 |
-| Right | 150.35 + 74.50 = 224.85 mm (8.852 in) to the right | Measured 2026-11-29; includes the fixed linear-slide blocker and has no left-side mirror |
-| Overall length / width | 436.877 x 385.200 mm (17.200 x 15.165 in) | Sums of the extents; the old 396 x 374 mm box is superseded |
-| Box centre from the Pinpoint point | 33.2635 mm ahead, 32.25 mm right (so `centreOfRotationIn` = x -1.310 in, y +1.270 in) | Derived 2026-11-29; makes Zenith's centred box asymmetric about the tracked pose |
+| Right | 160.35 mm (6.313 in) to the right | Set symmetric with the left on 2026-11-30; the 74.50 mm linear-slide blocker is no longer modelled |
+| Overall length / width | 436.877 x 320.700 mm (17.200 x 12.626 in) | Sums of the extents; the old 396 x 374 mm box and the 385.200 mm-wide asymmetric box are superseded |
+| Box centre from the Pinpoint point | 33.2635 mm ahead, 0 mm lateral (so `centreOfRotationIn` = x -1.310 in, y 0) | Derived 2026-11-29 fore/aft; y set to 0 on 2026-11-30 when the left/right extents were made equal |
 | Deployed overall length | 542.458 mm (21.357 in) = rear + deployed front | Derived 2026-11-29 |
 | Robot height | Unknown; `robot.json` still has the 18 in placeholder | ☐ Measure |
 | Pinpoint tracking point is the chassis-square centre | Confirmed 2026-11-29: every extent above was measured from it | ✓ |
 | Corner placement (`TeleOpFieldReference`) | rear 185.175 mm, left 160.35 mm | Updated 2026-11-29; both competition TeleOps' rehome poses move with it |
+
+**Zenith's Settings → Robot tab.** The tab reads the `footprint` box and rotation centre, `heightIn`, the `kinematics` speeds / acceleration / braking / turn rate / default speed / settle time, `capacity` and `shooter.settleS` (the 19 follower gains stay in the file for the sim; the tab does not render them). It counts a number as a placeholder or needing measurement only when its `provenance` starts with one of Zenith's labels (`MEASURED`, `SET BY HAND`, `SPEC`, `NEEDS MEASUREMENT`, `CARRIED OVER`, `PLACEHOLDER`, `APPROX`, `SET FROM SIM`, `SET FROM EDITOR`, `CALIBRATED FROM SIM`, `CALIBRATED FROM ROBOT`). Put that label first and keep the team note after it; a bare `FROM JAVA` is read as needing measurement. With the measured footprint and centre of rotation, the measured speeds and follower gains, the 1 in clearance set by hand, capacity and shooter settle in `autos/robot.json`, the tab flags exactly three values as still to measure: **height**, **acceleration** and **top turning speed**. The optional follower settle time, drivetrain track width / wheel base / wheel response and intake-mouth geometry stay unset until they are measured; the tab derives a stand-in for the drivetrain from the footprint and kinematics.
 
 ## 4. Flipping the flag
 

@@ -11,23 +11,27 @@
   "footprint": {
     "startIn": {
       "lengthIn": 17.199881889764,
-      "widthIn": 15.165354330709,
-      "provenance": "MEASURED (team, 2026-11-29) from the Pinpoint/chassis-square centre: rear 185.175 mm, front 251.702 mm with the depollinator up, left 160.35 mm, right 150.35 + 74.50 mm (the fixed linear-slide blocker; the left side has no mirror). Length 436.877 mm = 17.1999 in, width 385.200 mm = 15.1654 in. The box is NOT centred on the Pinpoint point: centreOfRotationIn records the Pinpoint point 33.2635 mm behind and 32.25 mm left of the box centre. Width does not change with the depollinator."
+      "widthIn": 12.625984251969,
+      "provenance": "MEASURED (team, 2026-11-29) from the Pinpoint/chassis-square centre: rear 185.175 mm, front 251.702 mm with the depollinator up, left 160.35 mm. RIGHT SET SYMMETRIC (team, 2026-11-30): the right extent is also 160.35 mm, so the 74.50 mm fixed linear-slide blocker is no longer modelled. Length 436.877 mm = 17.1999 in, width 320.700 mm = 12.6260 in. The box is centred laterally on the Pinpoint point and offset fore/aft: centreOfRotationIn records the Pinpoint point 33.2635 mm behind the box centre, with yIn = 0. Width does not change with the depollinator."
     },
     "expandedIn": {
       "lengthIn": 17.199881889764,
-      "widthIn": 15.165354330709,
-      "provenance": "Same depollinator-up envelope as startIn. Zenith validates every step, including the start, against this one static box and has one shared centreOfRotationIn. The deployed depollinator reaches 357.283 mm ahead of the Pinpoint centre (542.458 mm total, 105.581 mm more than this box); it is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn and drawn by the in-repo planner, but it is deliberately NOT in expandedIn because that would over-check every start by 105.581 mm. Deploy only after leaving the wall and re-check the deployed envelope on the field; see doc/ZenithGuide.md."
+      "widthIn": 12.625984251969,
+      "provenance": "MEASURED (team, 2026-11-29): same depollinator-up envelope as startIn. Zenith validates every step, including the start, against this one static box and has one shared centreOfRotationIn. The deployed depollinator reaches 357.283 mm ahead of the Pinpoint centre (542.458 mm total, 105.581 mm more than this box); it is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn and drawn by the in-repo planner, but it is deliberately NOT in expandedIn because that would over-check every start by 105.581 mm. Deploy only after leaving the wall and re-check the deployed envelope on the field; see doc/ZenithGuide.md."
     },
     "centreOfRotationIn": {
       "xIn": -1.309586614173,
-      "yIn": 1.26968503937,
-      "provenance": "MEASURED (team, 2026-11-29): the Pinpoint/chassis-square centre is 33.2635 mm behind the box centre and 32.25 mm left of it, so the centre of rotation sits at xIn = -33.2635/25.4, yIn = +32.25/25.4 inside the box. zenith-core computes the box centre as pose - this offset, which puts the measured front/rear/left/right extents on the field."
+      "yIn": 0,
+      "provenance": "MEASURED (team, 2026-11-29) fore/aft, SET SYMMETRIC (team, 2026-11-30) laterally: the Pinpoint/chassis-square centre is 33.2635 mm behind the box centre and, with equal 160.35 mm left and right extents, on its lateral centre line. So the centre of rotation sits at xIn = -33.2635/25.4, yIn = 0 inside the box. zenith-core computes the box centre as pose - this offset, which puts the measured front/rear extents and the symmetric left/right extents on the field."
+    },
+    "clearanceIn": {
+      "value": 1,
+      "provenance": "SET BY HAND: 1 in, Zenith's owner ruling D8 default, written into robot.json so the clearance belongs to this robot rather than staying an editor default. The team has not measured a larger margin; CLEARANCE warns when the robot passes a structure closer than this."
     }
   },
   "heightIn": {
     "value": 18,
-    "provenance": "UNMEASURED EXAMPLE: measure robot height"
+    "provenance": "NEEDS MEASUREMENT: robot height with the slide raised, from the tiles to the highest point. The 18 in is Zenith's default placeholder. It matters: the hive cells' envelope starts at z = 25.5 in, so at 18 in the planner lets this robot drive under them."
   },
   "kinematics": {
     "maxForwardVelInPerS": {
@@ -48,11 +52,11 @@
     },
     "accelInPerS2": {
       "value": 40,
-      "provenance": "UNMEASURED EXAMPLE: replace after Pedro tuning on BioBuzz 10100"
+      "provenance": "NEEDS MEASUREMENT: not produced by the Pedro Foresight tuner and no Java source (PedroConfiguration.MAX_ACCELERATION_IN_PER_SEC_SQUARED is NONE). Affects Zenith's time estimates only, never how the robot drives."
     },
     "maxAngularVelRadPerS": {
       "value": 3,
-      "provenance": "UNMEASURED EXAMPLE: replace after Pedro tuning on BioBuzz 10100"
+      "provenance": "NEEDS MEASUREMENT: no Java source; affects Zenith's time estimates only, never how the robot drives. Measure a full-power turn in place."
     },
     "defaultPathSpeedFraction": {
       "value": 1,
@@ -127,13 +131,13 @@
   "capacity": {
     "elementKind": "pollen",
     "max": 4,
-    "provenance": "FROM JAVA (TransferSubsystem.QUEUE_CAPACITY_BALLS = 4: the full sensor is placed to confirm the fourth ball; IntakeQueueController stops collection there). UNMEASURED: a counted test that the sensor confirms full at exactly 4 balls. Nectar counts toward it in the season plugin. ZenithPlannerModelTest keeps it equal to the Java constant."
+    "provenance": "SET BY HAND: capacity 4, FROM JAVA (TransferSubsystem.QUEUE_CAPACITY_BALLS = 4: the full sensor is placed to confirm the fourth ball; IntakeQueueController stops collection there). UNMEASURED: a counted test that the sensor confirms full at exactly 4 balls. Nectar counts toward it in the season plugin. ZenithPlannerModelTest keeps it equal to the Java constant."
   },
   "shooter": {
     "kind": "turret",
     "settleS": {
       "value": 0.15,
-      "provenance": "FROM JAVA (ShootingConfiguration.READY_STABLE_SECONDS: an automatic shot waits 0.15 s of stable turret / hood / RPM readiness; recovery is 0 s in continuous feed). Not read by Zenith v0.1.2 (zenith-core times paths with kinematics.settleS, never shooter.settleS). Was 0.35 s SET BY HAND, labelled as the old timed-feed recovery."
+      "provenance": "SET BY HAND: 0.15 s, FROM JAVA (ShootingConfiguration.READY_STABLE_SECONDS: an automatic shot waits 0.15 s of stable turret / hood / RPM readiness; recovery is 0 s in continuous feed). Not read by Zenith v0.1.2 (zenith-core times paths with kinematics.settleS, never shooter.settleS). Was 0.35 s SET BY HAND, labelled as the old timed-feed recovery."
     },
     "turretDeadZone": {
       "centerRad": 1.5707963267948966,
@@ -149,13 +153,13 @@
         "frontIn": 9.909527559055,
         "rearIn": 7.290354330709,
         "leftIn": 6.312992125984,
-        "rightIn": 8.852362204724,
+        "rightIn": 6.312992125984,
         "deployedFrontIn": 14.06625984252,
         "lengthIn": 17.199881889764,
-        "widthIn": 15.165354330709,
-        "centreOfRotationIn": { "xIn": -1.309586614173, "yIn": 1.26968503937 },
+        "widthIn": 12.625984251969,
+        "centreOfRotationIn": { "xIn": -1.309586614173, "yIn": 0 },
         "heightIn": 18,
-        "provenance": "MEASURED (team, 2026-11-29) from the Pinpoint/chassis-square centre. Front/rear/left/right are the actual asymmetric extents; lengthIn/widthIn are their sums and match footprint.startIn. deployedFrontIn is the depollinator-deployed front extent; the deployed box shares the rear, left and right extents, so its overall length is rearIn + deployedFrontIn (21.3566 in). Zenith's official box stays at the up envelope; the planner draws the deployed front as a dashed overlay. heightIn is still the UNMEASURED placeholder in heightIn above."
+        "provenance": "MEASURED front/rear/left (team, 2026-11-29) from the Pinpoint/chassis-square centre; right SET SYMMETRIC with the left (team, 2026-11-30), so the 74.50 mm linear-slide blocker extension is no longer modelled. Front/rear/left/right are 9.9095 / 7.2904 / 6.3130 / 6.3130 in; lengthIn/widthIn are their sums and match footprint.startIn, which is laterally centred on the Pinpoint (centreOfRotationIn yIn = 0). deployedFrontIn is the depollinator-deployed front extent; the deployed box shares the rear, left and right extents, so its overall length is rearIn + deployedFrontIn (21.3566 in). Zenith's official box stays at the up envelope; the planner draws the deployed front as a dashed overlay. heightIn is still the UNMEASURED placeholder in heightIn above."
       },
       "odometry": {
         "kind": "GoBilda Pinpoint + two 4-bar pods",
