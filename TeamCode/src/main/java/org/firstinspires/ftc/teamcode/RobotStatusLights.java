@@ -85,15 +85,19 @@ public final class RobotStatusLights {
         normal[index] = color;
         if (!alerting) set(index, color);
     }
-    public void showIntake(boolean full, boolean forward, boolean reverse, double power) {
-        show(0, intakeColor(full, forward, reverse, power));
+    /** Intake light is the estimated ball count, not the intake direction (the driver can see that). */
+    public void showIntake(int balls) {
+        show(0, intakeColor(balls));
     }
-    public static Color intakeColor(boolean full, boolean forward, boolean reverse, double power) {
-        if (forward && reverse) return Color.OFF;
-        if (reverse) return Color.ORANGE;
-        if (forward) return Color.BLUE;
-        if (full) return Color.GREEN;
-        return power == 0 ? Color.OFF : power > 0 ? Color.BLUE : Color.ORANGE;
+    /** 0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN; out-of-range values clamp to the queue capacity. */
+    public static Color intakeColor(int balls) {
+        switch (Math.max(0, Math.min(BallCounter.CAPACITY, balls))) {
+            case 0: return Color.WHITE;
+            case 1: return Color.RED;
+            case 2: return Color.ORANGE;
+            case 3: return Color.YELLOW;
+            default: return Color.GREEN;
+        }
     }
     public void showShooter(double now, FiringCoordinator.State state, boolean manualRequest,
                             boolean ready, boolean spinning) {

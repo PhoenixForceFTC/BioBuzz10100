@@ -20,6 +20,8 @@ public class IntakeSubsystem {
     public static final double INTAKE_GEAR_TEETH = 8.0;
     // Positive power turns the motor CCW when viewed facing the output shaft.
     public static final DcMotor.Direction MOTOR_DIRECTION = DcMotor.Direction.FORWARD;
+    // 20 Hz is fast enough to see a ball's current bump without hammering the hub's ADC round-trip.
+    public static final double CURRENT_SAMPLE_SECONDS = 0.05;
 
     private final DcMotorEx motor;
     private double currentAmps = Double.NaN, lastCurrentSample = Double.NEGATIVE_INFINITY;
@@ -34,17 +36,21 @@ public class IntakeSubsystem {
         motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
-    public void setIntakePower(double power) {
+    public void setIntakePower(double power) { setIntakePower(power, System.nanoTime()*1e-9); }
+
+    /** Same command with the control loop's clock, so ball-current sampling follows simulated time too. */
+    public void setIntakePower(double power, double now) {
         commandedPower = Range.clip(power, -1.0, 1.0);
         motor.setPower(commandedPower);
-        double now = System.nanoTime()*1e-9;
-        if (now-lastCurrentSample >= .2) {
+        if (now-lastCurrentSample >= CURRENT_SAMPLE_SECONDS) {
             currentAmps = motor.getCurrent(org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit.AMPS);
             lastCurrentSample = now;
         }
     }
 
     public double getCommandedPower() { return commandedPower; }
+    /** Latest sampled motor current, or NaN before the first 20 Hz sample. */
+    public double getCurrentAmps() { return currentAmps; }
 
     /** Right bumper intakes; left bumper reverses. Both held stops the intake. */
     public void setBumperInputs(boolean rightBumper, boolean leftBumper) {
@@ -58,7 +64,7 @@ public class IntakeSubsystem {
     }
 
     public void addTelemetry(Telemetry telemetry) {
-        telemetry.addData("Intake current (A, 5 Hz)", currentAmps);
+        telemetry.addData("Intake current (A, 20 Hz)", currentAmps);
         telemetry.addData("Intake Power", "%+.2f (open loop)", commandedPower);
     }
 }

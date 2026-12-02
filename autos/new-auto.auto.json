@@ -31,8 +31,8 @@
             }
           ],
           "to": {
-            "xIn": -61.5,
-            "yIn": 24.5,
+            "xIn": -60,
+            "yIn": 19.5,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
           }
@@ -43,6 +43,11 @@
         "fromRad": 1.5708,
         "toRad": 1.5708
       }
+    },
+    {
+      "id": "wait",
+      "kind": "wait",
+      "seconds": 0.5
     }
   ]
 }

@@ -103,9 +103,13 @@ public class TeleOpIntegrationPolicyTest {
         assertEquals(VIOLET, RobotStatusLights.shooterColor(.1, FiringCoordinator.State.FEEDING, true, false, true));
         assertEquals(OFF, RobotStatusLights.shooterColor(.3, FiringCoordinator.State.FEEDING, true, false, true));
         assertEquals(VIOLET, RobotStatusLights.shooterColor(.3, FiringCoordinator.State.FEEDING, false, true, true));
-        assertEquals(GREEN, RobotStatusLights.intakeColor(true, false, false, -1));
-        assertEquals(BLUE, RobotStatusLights.intakeColor(true, true, false, 1));
-        assertEquals(OFF, RobotStatusLights.intakeColor(true, true, true, 0));
+        assertEquals(WHITE, RobotStatusLights.intakeColor(0));
+        assertEquals(RED, RobotStatusLights.intakeColor(1));
+        assertEquals(ORANGE, RobotStatusLights.intakeColor(2));
+        assertEquals(YELLOW, RobotStatusLights.intakeColor(3));
+        assertEquals(GREEN, RobotStatusLights.intakeColor(4));
+        assertEquals(GREEN, RobotStatusLights.intakeColor(9));
+        assertEquals(WHITE, RobotStatusLights.intakeColor(-1));
     }
     @Test public void anyNewFaultAlertsForTwoSecondsAndEachNewFaultRestartsIt() {
         RobotStatusLights.FaultAlert alert = new RobotStatusLights.FaultAlert();

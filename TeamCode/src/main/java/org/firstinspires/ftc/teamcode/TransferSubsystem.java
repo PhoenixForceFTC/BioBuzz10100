@@ -32,7 +32,8 @@ public class TransferSubsystem {
     /**
      * Balls the queue holds when the full sensor confirms full: the sensor is placed to read the fourth ball (design
      * intent of this class and {@link IntakeQueueController}; not yet confirmed by a counted test on the robot).
-     * There is no ball counter: the robot only knows "full" or "not full". Zenith's planner model uses this as
+     * The transfer itself still only knows "full" or "not full"; {@link BallCounter} estimates the count for the
+     * intake status light and driver telemetry, never for a shot decision. Zenith's planner model uses this as
      * {@code capacity.max} in autos/robot.json (ZenithPlannerModelTest keeps them equal).
      */
     public static final int QUEUE_CAPACITY_BALLS = 4;

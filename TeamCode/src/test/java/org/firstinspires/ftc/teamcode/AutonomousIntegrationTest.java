@@ -776,7 +776,8 @@ public class AutonomousIntegrationTest {
         for (String name:new String[]{RobotStatusLights.HW_INTAKE,RobotStatusLights.HW_SHOOTER,RobotStatusLights.HW_STATUS})
             assertEquals(name,RobotStatusLights.Color.GREEN.position,map.get(FakeServo.class,name).getPosition(),1e-9);
         set("intakeReverse"); tick(1.1); robot.updateLights(now*1e-9);
-        assertEquals("TeleOp's reverse-intake color",RobotStatusLights.Color.ORANGE.position,
+        // The intake light is the estimated ball count (the empty fixture is WHITE), not the intake direction.
+        assertEquals("TeleOp's empty-queue color",RobotStatusLights.Color.WHITE.position,
                 map.get(FakeServo.class,RobotStatusLights.HW_INTAKE).getPosition(),1e-9);
         assertThrows(IllegalArgumentException.class,()->command("lightsShow","seconds",1));
         assertThrows(IllegalArgumentException.class,()->command("lightsShow","color","PINK","seconds",1));

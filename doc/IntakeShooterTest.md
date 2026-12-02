@@ -54,6 +54,18 @@ ready) and the shooter/intake status lights also follow competition. Bench-only
 safeguards remain: release-to-arm after START, and GP1 Back stops and disarms (it was
 B until GP1 B became a bench-only manual feed).
 
+**Intake ball-count light and tuning (December 1, 2026).** `led_intake` shows the estimated
+ball count (WHITE 0, RED 1, ORANGE 2, YELLOW 3, GREEN 4), shared with competition TeleOp and
+autonomous. On the bench, the Dashboard exposes `BALL_SPIKE_DELTA_AMPS` and
+`BALL_SPIKE_MIN_AMPS`; the detailed telemetry shows the learned free-run current, the
+sensor/current counts and the last event. Raise the threshold if free-run noise counts a
+ball; lower it if a ball entry is missed. The sensor blip is the primary signal and the
+current bump covers a missed blip. The intake current is sampled at 20 Hz, so a very short
+bump can be missed; the sensor and the confirmed full state still cap the count at four.
+The counter needs no intake encoder: the encoder input for `intake_motor` (Expansion Hub port 1)
+carries the turret Through-Bore encoder, so re-plugging an intake encoder there would remove
+turret yaw feedback unless the turret encoder moved to another port and its aliases changed.
+
 **Bench-only differences (later November 19, 2026, by request; this test only).**
 There is no flywheel idle: the 3000 RPM idle is a competition-TeleOp-only change, so
 the bench flywheel is off unless RT is held, then runs at the selected RPM.

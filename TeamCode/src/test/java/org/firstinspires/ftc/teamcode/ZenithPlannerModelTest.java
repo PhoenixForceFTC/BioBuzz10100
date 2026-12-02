@@ -35,7 +35,9 @@ public class ZenithPlannerModelTest {
         JSONObject capacity = robot.getJSONObject("capacity");
         assertEquals(TransferSubsystem.QUEUE_CAPACITY_BALLS, capacity.getInt("max"));
         assertEquals("pollen", capacity.getString("elementKind"));
-        assertTrue(capacity.getString("provenance").startsWith("FROM JAVA (TransferSubsystem.QUEUE_CAPACITY_BALLS"));
+        // Settings -> Robot counts a value as settled only when its provenance starts with a Zenith label; the
+        // Java source stays in the note after SET BY HAND.
+        assertTrue(capacity.getString("provenance").startsWith("SET BY HAND: capacity 4, FROM JAVA (TransferSubsystem.QUEUE_CAPACITY_BALLS"));
     }
 
     @Test public void everyTimedFeedLaunchesWhatTheQueueCanHold() throws Exception {

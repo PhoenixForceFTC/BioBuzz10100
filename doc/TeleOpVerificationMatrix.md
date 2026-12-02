@@ -1133,3 +1133,42 @@ fail before any feed because the frictionless sim flywheel overshoots on spin-up
 fixture swapped in temporarily all 11 pass, including the new firing assertions; the fixture stays at the measured
 6100 RPM and no assertion was relaxed. Also ran `IntakeShooterTestControllerTest` (21; two renamed in the baseline),
 `CompetitionFeedControllerTest` and `FiringCoordinatorTest`. `Competition` scenarios were not rerun.
+
+## Intake light shows the estimated ball count (2026-12-01)
+
+The intake light (`led_intake`) no longer shows the intake direction. It now estimates how many balls are
+in the robot from both signals the robot already has: rising edges of the `distance_sensor` full sensor
+(one blip per entering ball; the fourth holds it HIGH) and bumps in the intake-motor current above a
+learned free-run baseline. `BallCounter` keeps independent sensor and current counts and displays the
+larger, clamped to the four-ball queue, so one missed blip or one weak current bump does not lose a ball.
+A confirmed full queue always shows four. Any real feed (automatic, timed or manual) resets the estimate
+to zero and waits for the sensor to read LOW before counting again; reverse intake never counts and drops
+a current-only ball that is pushed back out. The colors are 0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN.
+The estimate feeds only the light and diagnostics: transfer loading, shot readiness and all interlocks
+still use the confirmed full sensor. The intake current is sampled at 20 Hz instead of 5 Hz so a ball's
+bump is visible (a `LynxGetADCCommand` round-trip, so sampling stays modest). Shared by Red/Blue
+`MecanumTeleOp`, `Test: Intake + Index + Shooter`, the planner robot and autonomous; the existing fault
+blink keeps priority over the count color. The encoder is not used: Expansion Hub port 1's encoder input
+carries the turret Through-Bore encoder, so re-plugging the intake encoder would remove turret yaw feedback.
+
+Simulation decision: run, because the light behavior is shared by both competition wrappers, the bench
+OpMode and autonomous. `CompetitionSimTest#bothAlliancesManualDriveQueueFeedAndInhibit` (both alliances and
+both feed pads) now asserts the real PWM sequence: RED while only the initial HIGH/one ball is known, GREEN
+after full confirms four, back to RED when LOW clears full, and WHITE after the manual-feed reset. The
+first competition scenario now expects WHITE with an empty sensor instead of the old direction colors.
+`MechanismsSimTest` and `AutonomousIntegrationTest` were run for the bench and autonomous light paths.
+Results: the 2 targeted `CompetitionSimTest` cases pass, `AutonomousIntegrationTest` 49/49,
+`PlannerRobotTest` 12/12, `TeleOpIntegrationPolicyTest` 6/6 and the new `BallCounterTest` 9/9 pass;
+`:TeamCode:assembleDebug` passes; `MechanismsSimTest` 9/11, with the same two documented pre-existing
+failures (`benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`,
+`benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode`) caused by the frictionless flywheel fixture;
+both fail identically on the unmodified baseline. The full `CompetitionSimTest` suite still has its known
+pre-existing `bothAlliancesCornerRehomeDuringInitCalibrationWaitsForSettledPinpoint` failure, which was
+also reproduced on the unmodified baseline.
+Limits: SimLoop's motor current is synthetic and uncalibrated, so the current-counting path is covered only
+by `BallCounterTest`; the sensor blips and light PWM are covered by the sim. SimLoop has no ball, sensor
+placement or ball-transit model. `SPIKE_DELTA_AMPS`, `SPIKE_MIN_AMPS`, the 0.25 s current cooldown, the
+0.20 s sensor debounce and the 20 Hz sampling need on-robot tuning with the bench Dashboard, which exposes
+`BALL_SPIKE_DELTA_AMPS` and `BALL_SPIKE_MIN_AMPS` and shows the learned free-run current, both counts and
+the last event. No OpMode or scenario was added, so `simloop/opmode-coverage.json` and
+`tools/teleop-test-baseline.json` are unchanged.

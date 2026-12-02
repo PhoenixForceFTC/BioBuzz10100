@@ -222,6 +222,27 @@ Both competition TeleOps show a short driver view by default, most important fir
 | Slide (GP2 RS/LS) | DOWN, MOVING_UP, UP or MOVING_DOWN with position / target (deg), or FAULT with the reason and the direction the next press moves; UNAVAILABLE if not configured |
 | Loop (Hz) | Control loop rate |
 
+### Status lights: estimated intake ball count (December 1, 2026)
+
+The intake light (`led_intake`) shows the estimated number of balls in the robot, not the
+intake direction:
+
+| Balls | Color |
+| --- | --- |
+| 0 | WHITE |
+| 1 | RED |
+| 2 | ORANGE |
+| 3 | YELLOW |
+| 4 | GREEN |
+
+`BallCounter` counts each distance-sensor blip and each intake-current bump while the intake
+runs forward; the larger count is shown, and a confirmed full queue is always four. Any real
+feed (automatic, timed or manual) resets it to zero and ignores the fourth ball's outgoing
+HIGH until the sensor reads LOW. Reverse intake does not count, and a ball that was only
+counted by current and then reversed out is dropped. The estimate is a driver aid: the
+transfer and shot logic still use only the confirmed full sensor. A new fault blinks all
+three lights red first, as before.
+
 ### Controller rumble (November 18; GP1 cues reworked November 19)
 
 Both competition TeleOps share two rumble helpers. Each cue fires once per event, never every loop.

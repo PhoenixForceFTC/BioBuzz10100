@@ -104,7 +104,7 @@ names, not hardcoded port numbers.
 
 | Connection | Name | Meaning |
 | --- | --- | --- |
-| Control Hub servo 3 | led_intake | Blue loading/forward override; green confirmed full; orange reverse; off paused/stopped |
+| Control Hub servo 3 | led_intake | Estimated balls in the robot: 0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN |
 | Control Hub servo 4 | led_shooter | Yellow standby/preparation/recovery; green automatic tracking checks pass; violet gate opening/feeding; blinking violet manual bypass; red inhibit/fault |
 | Control Hub servo 5 | led_status | Green homed with fresh field pose; orange field reference unavailable/stale; yellow homing; red turret unavailable/home fault |
 

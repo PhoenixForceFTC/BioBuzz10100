@@ -66,6 +66,7 @@ public final class PlannerRobot {
     public final ShotCoordinator shots;
 
     final FiringCoordinator firing;
+    final BallCounter ballCounter = new BallCounter();
     final CompetitionShotPipeline pipeline = new CompetitionShotPipeline();
     final CompetitionShotPipeline.Request request = new CompetitionShotPipeline.Request();
     final AutoAimAdjustments trims = new AutoAimAdjustments();
@@ -583,6 +584,8 @@ public final class PlannerRobot {
         pipeline.aim(now, turret, shots, sample, trims, request);
         turret.applyYawCommand(now); // Same-loop servo write; also drives homing travel.
         pipeline.feed(now, firing, gate, transfer, intake, request, false);
+        ballCounter.update(now, transfer.isSensorHigh(), transfer.isFull(), firing.feeding(),
+                intake.getCommandedPower(), intake.getCurrentAmps());
         MotionSample aimPose = shots.pose();
         poseFresh = aimPose != null && aimPose.fresh(now, ShotPlanner.MAX_SAMPLE_AGE_SECONDS);
 
@@ -593,7 +596,7 @@ public final class PlannerRobot {
         if (now < lightsUntil) {
             if (!lights.isFaultAlerting()) for (int i = 0; i < 3; i++) lights.set(i, lightsColor);
         } else {
-            lights.showIntake(transfer.isFull(), request.intakeForward, request.intakeReverse, intake.getCommandedPower());
+            lights.showIntake(ballCounter.count());
             lights.showShooter(now, firing.state(), request.manualFeed, pipeline.shotReady(), turret.getTargetShooterRpm() > 0);
             showReference(now);
         }
@@ -613,6 +616,7 @@ public final class PlannerRobot {
     public void addTelemetry(Telemetry t) {
         turret.addDriverTelemetry(t);
         transfer.addDriverTelemetry(t);
+        ballCounter.addTelemetry(t);
         if (homeRetries > 0) t.addData("Turret home retries", homeRetries);
         t.addData("Turret target heading (deg CW)", "%.1f | %s | %s", turret.getTargetRobotHeadingDegrees(), yawMode,
                 !turret.isHomed() ? "NOT HOMED" : turretReady() ? "ON TARGET" : yawMode == YawMode.TRACK && !poseFresh

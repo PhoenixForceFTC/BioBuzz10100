@@ -33,6 +33,7 @@ public final class BioBuzzRobot implements ZenithRobot {
     LinearSlideSubsystem slide;
     /** TeleOp's three status lights (FULL_ROBOT); missing lights are reported, never fatal. */
     RobotStatusLights lights;
+    final BallCounter ballCounter = new BallCounter();
     private RobotStatusLights.Color lightsColor = RobotStatusLights.Color.OFF;
     private double lightsUntil = Double.NEGATIVE_INFINITY;
     /** A {@code relocalize} step wrote a tag-refined pose into Pinpoint during the route. */
@@ -256,6 +257,7 @@ public final class BioBuzzRobot implements ZenithRobot {
                 "%.1f / %.1f / %.0f", turret.getTargetYawDegrees(), turret.getTargetPitchDegrees(), turret.getTargetShooterRpm());
         opMode.telemetry.addData("Pollen navigation test", collectionStatus);
         transfer.addTelemetry(opMode.telemetry, now()); gate.addTelemetry(opMode.telemetry);
+        ballCounter.addTelemetry(opMode.telemetry);
         if (depollinator != null) depollinator.addTelemetry(opMode.telemetry);
         if (slide != null) slide.addDriverTelemetry(opMode.telemetry);
         else if (profile == AutonomousProfile.FULL_ROBOT) opMode.telemetry.addData("Slide", "NOT CONFIGURED (slide steps rejected at INIT)");
@@ -307,13 +309,17 @@ public final class BioBuzzRobot implements ZenithRobot {
         lights.showFaultAlert(now, turret != null && turret.hasHomingFault(), slideFault(),
                 drive != null && drive.hasDeviceFault(),
                 hasStarted && firing != null && firing.state() == FiringCoordinator.State.FAULT);
+        // Keep sampling even while a lightsShow override owns the LEDs: a dropped edge would undercount.
+        if (hasStarted) {
+            ballCounter.update(now, transfer.isSensorHigh(), transfer.isFull(), firing.feeding(),
+                    intake.getCommandedPower(), intake.getCurrentAmps());
+        }
         if (now < lightsUntil) {
             if (!lights.isFaultAlerting()) for (int i = 0; i < 3; i++) lights.set(i, lightsColor);
             return;
         }
         if (hasStarted) {
-            lights.showIntake(transfer.isFull(), outputs.intakeForced(), outputs.requestedIntakePower() < 0,
-                    intake.getCommandedPower());
+            lights.showIntake(ballCounter.count());
             lights.showShooter(now, firing.state(), outputs.manualFeed(),
                     shots != null && outputs.aiming() && shots.automaticTrackingReady(),
                     turret != null && turret.getTargetShooterRpm() > 0);

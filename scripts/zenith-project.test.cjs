@@ -254,6 +254,9 @@ test('path-planner geometry overlay matches autos/robot.json',t=>{
   same(cfg.footprintIn.leftIn+cfg.footprintIn.rightIn,robot.footprint.startIn.widthIn,'official width');
   same(-(cfg.footprintIn.frontIn-cfg.footprintIn.rearIn)/2,robot.footprint.centreOfRotationIn.xIn,'official CoR X');
   same((cfg.footprintIn.rightIn-cfg.footprintIn.leftIn)/2,robot.footprint.centreOfRotationIn.yIn,'official CoR Y');
+  same(planner.footprint.centreOfRotationIn.xIn,robot.footprint.centreOfRotationIn.xIn,'planner CoR X');
+  same(planner.footprint.centreOfRotationIn.yIn,robot.footprint.centreOfRotationIn.yIn,'planner CoR Y');
+  assert.ok((html.match(/g\.footprint\.centreOfRotationIn\.xIn/g)||[]).length >= 2,'planner prints the box centre of rotation');
   same(robot.footprint.startIn.lengthIn,robot.footprint.expandedIn.lengthIn,'expanded length');
   same(robot.footprint.startIn.widthIn,robot.footprint.expandedIn.widthIn,'expanded width');
   assert.ok(cfg.footprintIn.deployedFrontIn > cfg.footprintIn.frontIn,'deployed front must exceed the up front');
@@ -279,4 +282,65 @@ test('path-planner geometry overlay matches autos/robot.json',t=>{
   same(home.forwardIn,cfg.limelight.positionAtHomeIn.forwardIn,'camera home forward');
   same(home.leftIn,cfg.limelight.positionAtHomeIn.leftIn,'camera home left');
   same(home.heightIn,cfg.limelight.positionAtHomeIn.heightIn,'camera home height');
+});
+// Settings -> Robot counts a number as a placeholder or needing measurement only when its provenance starts
+// with one of Zenith's labels. A note such as FROM JAVA alone is read as needing measurement, so every row the
+// tab lists must lead with a label; only the genuinely unmeasured values may be unsettled.
+test('Zenith Robot tab rows use Zenith provenance labels and leave only three values unsettled',async()=>{
+  const {PROVENANCE_LABELS}=await import('@horizon36596/zenith-core');
+  const robot=read(repo,'autos/robot.json');
+  const rows=[
+    ['start length',['footprint','startIn'],'lengthIn'],['start width',['footprint','startIn'],'widthIn'],
+    ['expanded length',['footprint','expandedIn'],'lengthIn'],['expanded width',['footprint','expandedIn'],'widthIn'],
+    ['turning centre x',['footprint','centreOfRotationIn'],'xIn'],['turning centre y',['footprint','centreOfRotationIn'],'yIn'],
+    ['height',['heightIn'],'value'],['top forward',['kinematics','maxForwardVelInPerS'],'value'],
+    ['top strafe',['kinematics','maxStrafeVelInPerS'],'value'],['acceleration',['kinematics','accelInPerS2'],'value'],
+    ['braking forward',['kinematics','forwardDecelInPerS2'],'value'],['braking sideways',['kinematics','strafeDecelInPerS2'],'value'],
+    ['turning speed',['kinematics','maxAngularVelRadPerS'],'value'],['default path speed',['kinematics','defaultPathSpeedFraction'],'value'],
+    ['settle time',['kinematics','settleS'],'value'],['track width',['kinematics','drivetrain','trackWidthIn'],'value'],
+    ['wheel base',['kinematics','drivetrain','wheelBaseIn'],'value'],['wheel response',['kinematics','drivetrain','wheelResponseRatePerS'],'value'],
+    ['clearance',['footprint','clearanceIn'],'value'],['capacity',['capacity'],'max'],['shooter settle',['shooter','settleS'],'value'],
+  ];
+  const labels=[...PROVENANCE_LABELS].sort((a,b)=>b.length-a.length);
+  const labelOf=text=>{const upper=(text??'').trim().toUpperCase();
+    return labels.find(label=>upper===label||upper.startsWith(label+':')||upper.startsWith(label+' '))??null;};
+  const unsettled=[];
+  for(const [id,pathKeys,key] of rows){
+    const holder=pathKeys.reduce((value,pathKey)=>value&&value[pathKey],robot);
+    if(!holder||typeof holder[key]!=='number') continue;
+    const label=labelOf(holder.provenance);
+    assert.ok(label,id+': provenance must start with a Zenith label, got '+(holder.provenance??'none'));
+    if(label==='PLACEHOLDER'||label==='NEEDS MEASUREMENT') unsettled.push(id);
+  }
+  assert.deepEqual(unsettled,['height','acceleration','turning speed']);
+});
+// The planner draws the measured footprint at path points. The front extent is adaptive: the depollinator only
+// changes the front (251.702 mm up, 357.283 mm deployed), so a point is drawn long exactly where the step order
+// has the arm out. Zenith's own editor keeps one static box, so this is the team-side picture of the real robot.
+test('path-planner adapts the front extent to depollinator deployment',t=>{
+  const vm=require('node:vm');
+  const html=fs.readFileSync(path.join(repo,'tools/path-planner/biobuzz-path-planner-v4.html'),'utf8');
+  const start=html.indexOf('function depollDeployedAfter(steps){');
+  assert.ok(start>0,'planner has depollDeployedAfter');
+  const end=html.indexOf('\n}',start);
+  assert.ok(end>start,'depollDeployedAfter is not closed');
+  const sandbox=vm.createContext({});
+  vm.runInContext(html.slice(start,end+2)+'\nthis.states = depollDeployedAfter;',sandbox);
+  const states=steps=>Array.from(sandbox.states(steps));   // a vm array has the other realm's prototype
+  const depoll=mode=>({t:'act',act:'depoll',mode}), move=()=>({t:'move'});
+  assert.deepEqual(states([]),[false],'nothing commanded, arm is up');
+  assert.deepEqual(states([depoll('deploy')]),[false,true],'deploy step leaves it out');
+  assert.deepEqual(states([depoll('deploy'),move(),depoll('home'),move()]),[false,true,true,false,false],
+    'out from deploy until home');
+  assert.deepEqual(states([depoll('home')]),[false,false],'home first stays up');
+  assert.deepEqual(states([{t:'act',act:'intake',mode:'on'},move()]),[false,false,false],
+    'other actions do not move the arm');
+  assert.deepEqual(states([{...depoll('deploy'),par:true}]),[false,true],'a parallel deploy still commands the arm');
+  // The ghost must use the same walker and the deployed front, and drawRobotBox must accept the override.
+  const ghost=html.slice(html.indexOf('function drawPlacementGhost('),html.indexOf('// Heading the generated OpMode commands'));
+  assert.match(ghost,/depollDeployedAt\(/,'ghost follows the step order');
+  assert.match(ghost,/footprint\.deployedFrontIn/,'ghost uses the deployed front');
+  assert.match(ghost,/drawRobotBox\(c, col, \.07, \.85, false, frontIn\)/,'ghost passes the front extent');
+  assert.match(html,/function drawRobotBox\(c, col, fillA, strokeA, bold, frontIn\)/,'box accepts a front override');
+  assert.match(html,/const front = \(frontIn \?\? ROBOT_FRONT\) \* k/,'override defaults to the up front');
 });

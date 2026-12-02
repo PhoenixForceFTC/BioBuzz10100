@@ -127,7 +127,7 @@ public final class CompetitionShotPipeline {
         else transfer.updateCached(now, feedBalls, pauseLoading, feedStage1, forceStage1);
         intakePower = intakeControl.update(transfer.isFull(), request.intakeForward, request.intakeReverse,
                 request.inhibit || shootingBusy || !request.intakeAutomatic);
-        intake.setIntakePower(intakePower * request.intakePowerScale);
+        intake.setIntakePower(intakePower * request.intakePowerScale, now);
     }
 
     /** TeleOp's "shot ready" (lights, rumble): current turret / hood / RPM checks; firing adds the stable interval. */

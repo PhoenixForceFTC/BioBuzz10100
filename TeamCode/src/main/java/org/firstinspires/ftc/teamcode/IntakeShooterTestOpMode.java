@@ -30,6 +30,9 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
     public static volatile double FUSION_KS = ShooterVelocityTuning.INITIAL_FUSION_KS;
     public static volatile double FUSION_KV = ShooterVelocityTuning.INITIAL_FUSION_KV;
     public static volatile double FUSION_KP = ShooterVelocityTuning.INITIAL_FUSION_KP;
+    /** Intake ball-counter current threshold: bump above learned free-run and absolute minimum (A). */
+    public static volatile double BALL_SPIKE_DELTA_AMPS = BallCounter.SPIKE_DELTA_AMPS;
+    public static volatile double BALL_SPIKE_MIN_AMPS = BallCounter.SPIKE_MIN_AMPS;
     private static final double PITCH_STEP_DEG = 0.5;
     private static final double TRIGGER_DEADBAND = GateSubsystem.TRIGGER_DEADBAND;
     private static final double MAX_LOOP_DT_SECONDS = 0.1;
@@ -54,6 +57,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
             turret = new TurretSubsystem(hardwareMap, false);
             turret.setShooterController(MecanumTeleOp.FLYWHEEL_CONTROLLER);
             lights = new RobotStatusLights(hardwareMap); // Optional: missing lights are only reported.
+            BallCounter ballCounter = new BallCounter();
             IntakeShooterTestController controls = new IntakeShooterTestController();
             double selectedRpm = IntakeShooterTestController.stepRpm(TARGET_RPM, false, false, false, false);
             boolean previousHome = false;
@@ -221,9 +225,13 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 wasFeeding = feeding;
                 transfer.update(now, feeding, controls.pauseLoading(), controls.feedStage1(),
                         controls.forceStage1Loading());
-                intake.setIntakePower(controls.intakePower(transfer.isFull()));
+                intake.setIntakePower(controls.intakePower(transfer.isFull()), now);
+                ballCounter.spikeDeltaAmps = BALL_SPIKE_DELTA_AMPS;
+                ballCounter.spikeMinAmps = BALL_SPIKE_MIN_AMPS;
+                ballCounter.update(now, transfer.isSensorHigh(), transfer.isFull(), firing.feeding(),
+                        intake.getCommandedPower(), intake.getCurrentAmps());
                 lights.showFaultAlert(now, turret.hasHomingFault(), firing.state() == FiringCoordinator.State.FAULT);
-                lights.showIntake(transfer.isFull(), load, reverse, intake.getCommandedPower());
+                lights.showIntake(ballCounter.count());
                 lights.showShooter(now, firing.state(), controls.manualFeedRequested(), controls.autoShotReady(),
                         turret.getTargetShooterRpm() > 0);
                 rumble.update(now, transfer.isFull(), spin, controls.autoShotReady(), gamepad1);
@@ -271,7 +279,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 telemetry.addData("Feed checks", "home %s | RPM %s | yaw %s | hood %s | keep feeding %s",
                         turret.isHomed(), atSpeed, yawSettled, hoodSettled, feedReady);
                 telemetry.addData("Feed state", "%s | %s", firing.state(), firing.reason());
-                telemetry.addData("Feed starts (not ball count)", firing.feedAttempts());
+                telemetry.addData("Feed starts (shot attempts)", firing.feedAttempts());
+                telemetry.addData("Balls (estimated, intake light)", "%d / %d", ballCounter.count(), BallCounter.CAPACITY);
                 telemetry.addData("Feed motors", feeding ? "RUNNING" : "STOPPED");
                 telemetry.addData("Collection", "%s | intake %+.1f", controls.shootingBusy() ? "PAUSED (shooting)"
                         : inhibit ? "PAUSED (GP2 LT)" : "AUTO", intake.getCommandedPower());
@@ -280,6 +289,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                         : turret.getShooterController().toString());
                 lights.addWarningTelemetry(telemetry);
                 addControlsTelemetry();
+                ballCounter.addTelemetry(telemetry);
                 intake.addTelemetry(telemetry);
                 transfer.addTelemetry(telemetry);
                 gate.addTelemetry(telemetry);

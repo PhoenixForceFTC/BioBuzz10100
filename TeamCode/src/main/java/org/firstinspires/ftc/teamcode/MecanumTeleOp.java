@@ -134,6 +134,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
             }
 
             ShotCoordinator shots = turret == null ? null : createShotCoordinator(turret);
+            BallCounter ballCounter = new BallCounter();
             boolean showDiagnostics = false;
             boolean previousDiagnosticsToggle = false;
 
@@ -339,9 +340,10 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 // Manual feed also works when turret hardware is unavailable.
                 if (shots == null) shotPipeline.aimUnavailable(now, fallbackFiring, shot);
                 shotPipeline.feed(now, firing, gate, transfer, intake, shot, true);
+                ballCounter.update(now, transfer.isSensorHigh(), transfer.isFull(), firing.feeding(),
+                        intake.getCommandedPower(), intake.getCurrentAmps());
                 showFaultAlert(lights, now, turret, slide, odometry, firing);
-                lights.showIntake(transfer.isFull(), intakeForwardHeld, intakeReverseHeld,
-                        intake.getCommandedPower());
+                lights.showIntake(ballCounter.count());
                 lights.showShooter(now, firing.state(), manualFeedHeld, autoShotReady,
                         turret != null && turret.getTargetShooterRpm() > 0);
                 MotionSample aimingPose = shots == null ? null : shots.pose();
@@ -378,6 +380,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                                 ? intakeForwardHeld ? "STOPPED" : "REVERSE"
                                 : intakeForwardHeld ? "FORCED FORWARD" : "AUTO",
                         intake.getCommandedPower());
+                telemetry.addData("Balls (estimated)", "%d / %d", ballCounter.count(), BallCounter.CAPACITY);
                 telemetry.addData("Depollinator", depollinator.isDeployedCommanded() ? "DEPLOYED" : "HOME");
                 if (slide != null) slide.addDriverTelemetry(telemetry);
                 else telemetry.addData("Slide (GP2 RS/LS)", "UNAVAILABLE: %s", slideError);
@@ -386,6 +389,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 if (showDiagnostics) {
                     telemetry.addLine("--- DIAGNOSTICS (GP2 Back to hide) ---");
                     transfer.addStatusTelemetry(telemetry);
+                    ballCounter.addTelemetry(telemetry);
                     if (shots != null) shots.addTelemetry(telemetry, now);
                     odometry.addTelemetry(telemetry);
                     telemetry.addData("Auto pose handoff", autoPose.status());

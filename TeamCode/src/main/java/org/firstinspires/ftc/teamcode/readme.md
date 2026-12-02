@@ -76,7 +76,7 @@ Both the Limelight (`limelight`) and USB webcam (`webcam_1`) connect to the **sa
 
 | Control Hub servo port | Configuration name | Role |
 | --- | --- | --- |
-| 3 | `led_intake` | Collection/full status |
+| 3 | `led_intake` | Estimated ball count (0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN) |
 | 4 | `led_shooter` | Preparation/readiness/feeding/inhibit |
 | 5 | `led_status` | Turret home and field-reference availability |
 

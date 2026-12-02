@@ -447,7 +447,7 @@
       <li><b>Drag on the field</b> to draw an arrow &mdash; a straight drive (<code>Paths.line</code> in Pedro&nbsp;3) from the current end of the path. Every arrow starts where the last step ends (the pulsing ring).</li>
       <li><b>Curve</b> steps generate a Bezier (<code>Paths.curve</code>) pulled toward its control points (square handles &mdash; drag them). It does <i>not</i> pass through them.</li>
       <li><b>Through</b> steps pass through each waypoint (open circles); they are exported as a chain of cubic Beziers matching the preview.</li>
-      <li>Hold <kbd>Shift</kbd> to snap to a 1&Prime; grid. Wheel = zoom, middle-drag = pan, <b>Fit view</b> resets. Drag the green <b>robot box</b> (measured from the Pinpoint centre: front 9.910&Prime;, rear 7.290&Prime;, left 6.313&Prime;, right 6.313&Prime;; left/right symmetric since 2026-11-30; editable on the Code tab) to place the start; drag its round handle to rotate. It turns red with a <b>G304</b> warning when it touches a loading zone (the field file's "no start here" rule). The yellow cross is the tracked pose &mdash; the Pinpoint centre shifted by the <b>pod settings</b> (0 for V1) &mdash; and is the start pose every path uses. With the geometry overlay on, the small <b>X</b>/<b>Y</b> dots are the two Pinpoint pods, <b>T</b> is the turret pivot, and <b>LL</b> is the Limelight lens at turret home; the dashed amber front is the deployed depollinator envelope, which Zenith does <i>not</i> validate. Exact offsets are listed on the Code tab and in <code>autos/robot.json</code>.</li>
+      <li>Hold <kbd>Shift</kbd> to snap to a 1&Prime; grid. Wheel = zoom, middle-drag = pan, <b>Fit view</b> resets. Drag the green <b>robot box</b> (measured from the Pinpoint centre: front 9.910&Prime;, rear 7.290&Prime;, left 6.313&Prime;, right 6.313&Prime;; left/right symmetric since 2026-11-30; editable on the Code tab) to place the start; drag its round handle to rotate. It turns red with a <b>G304</b> warning when it touches a loading zone (the field file's "no start here" rule). The yellow cross is the tracked pose &mdash; the Pinpoint centre shifted by the <b>pod settings</b> (0 for V1) &mdash; and is the start pose every path uses. With the geometry overlay on, the small <b>X</b>/<b>Y</b> dots are the two Pinpoint pods, <b>T</b> is the turret pivot, and <b>LL</b> is the Limelight lens at turret home; the dashed amber front is the deployed depollinator envelope, which Zenith does <i>not</i> validate. Hover or drag a <b>path point</b> (a move's end or a route joint) and the measured box is drawn there; after a Depollinator step that deploys, that box runs out to the deployed front until a step homes it, so the longer nose is shown only where the arm is actually out. Exact offsets are listed on the Code tab and in <code>autos/robot.json</code>.</li>
       <li>Toolbar buttons and keys (<kbd>M</kbd> <kbd>C</kbd> <kbd>G</kbd> <kbd>R</kbd> <kbd>T</kbd> <kbd>S</kbd> <kbd>W</kbd>) insert the new step <b>right after the selected step</b> (at the end when nothing is selected) &mdash; e.g. select drive 6, press <kbd>S</kbd>, and the code step lands between drive 6 and drive 7. The &#9650;&#9660; buttons on each list row reorder steps.</li>
     </ul>
     <h4>2 · Routes — several segments, ONE continuous path</h4>
@@ -532,6 +532,9 @@ const ROBOT_GEOMETRY = Object.freeze({
     deployedFrontIn: 357.283 / 25.4,
     lengthIn: (251.702 + 185.175) / 25.4, widthIn: (160.35 + 160.35) / 25.4,
     lengthMm: 436.877, widthMm: 320.7, heightIn: 18,
+    // The Pinpoint point inside the box: 33.2635 mm behind its centre, and on its lateral centre line
+    // because the left and right extents are equal. Mirrors footprint.centreOfRotationIn.
+    centreOfRotationIn: Object.freeze({ xIn: -33.2635 / 25.4, yIn: 0 }),
   }),
   trackedPoint: Object.freeze({ xIn: 0, yIn: 0 }),
   xPod: Object.freeze({ forwardIn: -72.20 / 25.4, leftIn: 32.00 / 25.4, encoderDirection: 'FORWARD' }),
@@ -865,8 +868,8 @@ function limelightHomeIn(){
 function robotGeometryComment(){
   const g = ROBOT_GEOMETRY, ll = limelightHomeIn(), n = (v, dp = 2) => fmtN(v, dp);
   return [
-    ` * - Robot geometry (autos/robot.json): Pinpoint centre to front ${n(ROBOT_FRONT, 3)} / rear ${n(ROBOT_REAR, 3)} / left ${n(ROBOT_LEFT, 3)} / right ${n(ROBOT_RIGHT, 3)} in (${n(robotLength(), 3)} x ${n(robotWidth(), 3)} in box, centre of rotation ${n(g.trackedPoint.xIn)}, ${n(g.trackedPoint.yIn)} in).`,
-    ` *   Deployed depollinator front ${n(g.footprint.deployedFrontIn, 3)} in from the Pinpoint centre (${n(g.footprint.deployedFrontIn + g.footprint.rearIn, 3)} in overall); Zenith validates the depollinator-up box only.`,
+    ` * - Robot geometry (autos/robot.json): Pinpoint centre to front ${n(ROBOT_FRONT, 3)} / rear ${n(ROBOT_REAR, 3)} / left ${n(ROBOT_LEFT, 3)} / right ${n(ROBOT_RIGHT, 3)} in (${n(robotLength(), 3)} x ${n(robotWidth(), 3)} in box, centre of rotation ${n(g.footprint.centreOfRotationIn.xIn)}, ${n(g.footprint.centreOfRotationIn.yIn)} in).`,
+    ` *   Deployed depollinator front ${n(g.footprint.deployedFrontIn, 3)} in from the Pinpoint centre (${n(g.footprint.deployedFrontIn + g.footprint.rearIn, 3)} in overall); the planner draws it at path points after a depollinator deploy step; Zenith validates the depollinator-up box only.`,
     ` *   Pinpoint X pod ${n(g.xPod.forwardIn)} in fwd / ${n(g.xPod.leftIn)} in left (setOffsets x ${n(g.pinpointOffsetsMm.x)} mm, ${g.xPod.encoderDirection}); Y pod ${n(g.yPod.forwardIn)} in fwd / ${n(g.yPod.leftIn)} in left (setOffsets y ${n(g.pinpointOffsetsMm.y)} mm, ${g.yPod.encoderDirection}).`,
     ` *   Turret pivot ${n(g.turret.pivotForwardIn)} in fwd / ${n(g.turret.pivotLeftIn)} in left; Limelight lens at turret home ${n(ll.forwardIn)} in fwd / ${n(ll.leftIn)} in left / ${n(ll.heightIn)} in high, pitched ${n(g.limelight.pitchUpDeg, 0)} deg up.`,
     ` *   Sensor/camera positions are display metadata: the tracked pose below uses only the X/Y pod settings (${n(S.podX, 3)} fwd, ${n(S.podY, 3)} reversed).`,
@@ -1764,6 +1767,7 @@ function drawField(){
 let drag = null;        // active pointer gesture
 let hoverPt = null;     // [wx, wy] under cursor
 let preview = null;     // {from:{x,y,h}, to:[wx,wy]} while drawing
+const POINT_PICK_PX = 11;   // one radius for picking and for hovering a path point
 
 function drawScene(now){
   ctx.clearRect(0, 0, cw, ch);
@@ -1836,7 +1840,7 @@ function drawScene(now){
     const [bx, by] = w2s(ep.x, ep.y);
     ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, TAU);
     ctx.fillStyle = '#0b1220'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
-    const hr = angScr((st._hd ?? 0) * RAD);
+    const hr = angScr(stepEndPose(st, ep).h);           // the heading the OpMode commands here, not just the path rotation
     ctx.beginPath(); ctx.moveTo(bx, by);
     ctx.lineTo(bx + 15 * Math.cos(hr), by + 15 * Math.sin(hr));
     ctx.strokeStyle = 'rgba(217,230,245,.65)'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -1971,7 +1975,11 @@ function drawScene(now){
   drawAimOverlay(poses);
 
   // ---- start robot box ----
-  drawStart(poses);
+  drawStart();
+
+  // ---- footprint at the point being placed / dragged / hovered, and at the selected step's end ----
+  const place = placementPose(poses);
+  if (place) drawPlacementGhost(place, C.cyan);
 
   // ---- pen indicator (next arrow starts here) ----
   const pen = poses[poses.length - 1];
@@ -2010,12 +2018,150 @@ function stepOrdinal(idx){
   return n;
 }
 
+// Depollinator state after each step: index 0 is before the first step, index i+1 is after step i. A depoll
+// step sets the state the moment it is commanded (deploy or home), whether or not it waits for the arm to settle.
+function depollDeployedAfter(steps){
+  const out = [false];
+  let deployed = false;
+  for (const st of steps || []){
+    if (st && st.t === 'act' && st.act === 'depoll') deployed = st.mode !== 'home';
+    out.push(deployed);
+  }
+  return out;
+}
+// Deployed state at the END of step `stepIndex` (or after the last step for a new step being drawn).
+function depollDeployedAt(stepIndex){
+  const states = depollDeployedAfter(S.steps), i = (stepIndex | 0) + 1;
+  return !!states[Math.max(0, Math.min(states.length - 1, i))];
+}
+
+// Screen bounds of the footprint at Pinpoint centre c (the same corner points drawRobotBox uses).
+function robotBoxBounds(c, frontIn){
+  const front = frontIn ?? ROBOT_FRONT;
+  const [bx, by] = w2s(c.x, c.y), a = angScr(c.h), k = view.k;
+  const cs = Math.cos(a), sn = Math.sin(a), xs = [], ys = [];
+  [[front, -ROBOT_LEFT], [front, ROBOT_RIGHT], [-ROBOT_REAR, ROBOT_RIGHT], [-ROBOT_REAR, -ROBOT_LEFT]]
+    .forEach(([f, l]) => { xs.push(bx + (f * cs - l * sn) * k); ys.push(by + (f * sn + l * cs) * k); });
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+// The measured footprint at a path point, with its dimensions: shown while a point is dragged or hovered and on
+// the selected step's end, so a spot is judged on the real robot instead of a traced estimate. The extents are the
+// ones autos/robot.json carries; the Pinpoint point, not the box centre, is what the path coordinates store. The
+// heading is the one the generated path commands there (see endHeadingRad), the same one the end tick shows. A
+// curve control point or a callback diamond is not a robot pose, so those show no ghost of their own.
+//
+// Depollinator-adaptive: the front extent follows the step order. Before the first depollinatorDeploy the arm is
+// up (251.702 mm); from that step until a depollinatorHome the box runs out to the deployed front (357.283 mm),
+// so a path point is judged against the arm actually being out there, not against the up envelope.
+function drawPlacementGhost(place, col){
+  const deployed = depollDeployedAt(place.step);
+  const frontIn = deployed ? ROBOT_GEOMETRY.footprint.deployedFrontIn : ROBOT_FRONT;
+  const c = poseToCenter(place.pose), b = robotBoxBounds(c, frontIn), n3 = v => (+v).toFixed(3);
+  drawRobotBox(c, col, .07, .85, false, frontIn);
+  const len = deployed ? ROBOT_GEOMETRY.footprint.deployedFrontIn + ROBOT_REAR : robotLength();
+  const dims = `ROBOT ${n3(len)} \u00d7 ${n3(robotWidth())} in${deployed ? ' \u00b7 dep out' : ''}`;
+  ctx.font = '700 10px ui-monospace, monospace';
+  const w = ctx.measureText(dims).width + 14, h = 20;
+  const cx = Math.max(6 + w / 2, Math.min(cw - 6 - w / 2, (b.x0 + b.x1) / 2));
+  let top = b.y1 + 6;
+  if (top + h > ch - 4) top = Math.max(4, b.y0 - h - 6);
+  top = Math.max(4, Math.min(top, ch - h - 4));          // a box panned off an edge must not take the chip with it
+  ctx.fillStyle = 'rgba(6,10,16,.92)'; ctx.strokeStyle = deployed ? C.amber : col; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(cx - w / 2, top, w, h, 4); ctx.fill(); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = deployed ? C.amber : col;
+  ctx.fillText(dims, cx, top + 14);
+  // The arm is out here: say so if that longer front would reach a loading zone (the field's G304 area).
+  if (deployed && boxZoneViolation(frontIn, ROBOT_REAR, ROBOT_LEFT, ROBOT_RIGHT, c)){
+    ctx.font = '700 10px ui-monospace, monospace'; ctx.fillStyle = C.red; ctx.textAlign = 'center';
+    ctx.fillText('dep box in a loading zone', cx, top - 6);
+  }
+}
+
+// Heading the generated OpMode commands at the end of a segment (radians). A step with no heading override ends
+// on the planner's resolved rotation (_hd); a constant / linear / facing / tangent override decides it alone,
+// exactly as headCall and headCallV3 emit it. Custom code is opaque, so the resolved heading stands in.
+function endHeadingRad(st, sg, to, line){
+  const h = (st.t === 'route' ? (st.headingOvr || (sg && sg.heading) || st.headingBase) : (sg && sg.heading)) || { mode: S.dHeading };
+  switch (h.mode){
+    case 'constantDeg': return h.deg * RAD;
+    case 'linearDeg':   return h.deg2 * RAD;
+    case 'facing':      return Number.isFinite(+h.px) && Number.isFinite(+h.py) ? Math.atan2(h.py - to.y, h.px - to.x) : to.h;
+    case 'tangent': {
+      if (line && line.length >= 2){                    // last sampled direction = the path tangent at the end
+        const a = line[line.length - 2], b = line[line.length - 1];
+        if (Math.hypot(b.x - a.x, b.y - a.y) > 1e-9) return Math.atan2(b.y - a.y, b.x - a.x);
+      }
+      return to.h;
+    }
+    default: return to.h;                               // linear / constant / custom
+  }
+}
+
+// Pose at the end of a step (or of one route segment, si) with the heading the OpMode commands there.
+function stepEndPose(st, endPose, si){
+  if (!st) return endPose || null;
+  if (st.t === 'move'){
+    const to = endPose || { x: st.x, y: st.y, h: (st._hd || 0) * RAD };
+    const tail = st.pts && st.pts.length ? st.pts[st.pts.length - 1] : st._from;
+    const line = tail ? [tail, to] : null;             // last control point -> end is the end tangent
+    return { ...to, h: endHeadingRad(st, st, to, line) };
+  }
+  if (st.t === 'route'){
+    const segs = st.segs || [], j = si == null ? Math.max(0, segs.length - 1) : si, sg = segs[j];
+    if (!sg) return endPose || null;                   // an empty route does not move the robot
+    const inf = st._segs && st._segs[j];
+    const to = inf ? inf.to : { x: sg.x, y: sg.y, h: (st._hd || 0) * RAD };
+    const tail = sg.pts && sg.pts.length ? sg.pts[sg.pts.length - 1] : (inf && inf.from);
+    return { ...to, h: endHeadingRad(st, sg, to, tail ? [tail, to] : null) };
+  }
+  return endPose || null;                              // turns and standing steps keep the resolved heading
+}
+
+// Which pose the footprint preview follows, and which step's depollinator state applies there: the point being
+// dragged, the path point under the pointer, or the selected step's end. Route joints use that segment's pose and
+// heading, so the box faces the way the OpMode will and runs long exactly where the arm is out.
+function placementPose(poses){
+  const selEnd = () => (typeof S.sel === 'number' && S.sel >= 0 && S.sel < S.steps.length
+    ? { pose: stepEndPose(S.steps[S.sel], poses[S.sel + 1]), step: S.sel } : null);
+  if (drag){
+    if (drag.mode === 'moveEnd') return poses[drag.i + 1]
+      ? { pose: stepEndPose(S.steps[drag.i], poses[drag.i + 1]), step: drag.i } : null;
+    if (drag.mode === 'segEnd'){
+      const st = S.steps[drag.i];
+      return st && st._segs && st._segs[drag.j] ? { pose: stepEndPose(st, null, drag.j), step: drag.i } : selEnd();
+    }
+    if (drag.mode === 'draw' && preview){                // the new move keeps the pen heading unless the default says otherwise
+      const to = { x: preview.to[0], y: preview.to[1], h: preview.from.h };
+      const line = [{ x: preview.from.x, y: preview.from.y }, { x: to.x, y: to.y }];
+      return { pose: { ...to, h: endHeadingRad({ t: 'move', heading: null }, { heading: null }, to, line) }, step: S.steps.length };
+    }
+    if (drag.mode === 'pan' || drag.mode === 'startMove' || drag.mode === 'startRot') return null;  // the start box is the preview
+    return selEnd();                      // curve/control and callback drags keep the selected step's end
+  }
+  if (hoverPt){
+    const [hx, hy] = w2s(hoverPt[0], hoverPt[1]);
+    const near = (x, y) => Math.hypot(hx - x, hy - y) <= POINT_PICK_PX;
+    for (let i = 0; i < S.steps.length; i++){
+      const st = S.steps[i], ep = poses[i + 1];
+      if (st.t === 'move' && ep && near(...w2s(ep.x, ep.y))) return { pose: stepEndPose(st, ep), step: i };
+      if (st.t === 'route' && st._segs) for (let j = 0; j < st._segs.length; j++){
+        const inf = st._segs[j], [x, y] = w2s(inf.to.x, inf.to.y);
+        if (near(x, y)) return { pose: stepEndPose(st, null, j), step: i };
+      }
+    }
+  }
+  return selEnd();
+}
+
 // robot box with an arrow inside (front = +heading). c = PINPOINT CENTRE {x,y,h}; the box extends the measured
-// asymmetric front/rear/left/right extents from that point, so the box centre is not c.
-function drawRobotBox(c, col, fillA, strokeA, bold){
+// asymmetric front/rear/left/right extents from that point, so the box centre is not c. frontIn overrides the
+// front extent: the deployed depollinator reaches further than the up envelope.
+function drawRobotBox(c, col, fillA, strokeA, bold, frontIn){
   const [x, y] = w2s(c.x, c.y);
   const a = angScr(c.h), k = view.k;
-  const front = ROBOT_FRONT * k, rear = ROBOT_REAR * k, left = ROBOT_LEFT * k, right = ROBOT_RIGHT * k;
+  const front = (frontIn ?? ROBOT_FRONT) * k, rear = ROBOT_REAR * k, left = ROBOT_LEFT * k, right = ROBOT_RIGHT * k;
   ctx.save(); ctx.translate(x, y); ctx.rotate(a);
   // Canvas +Y is the robot's RIGHT (world +Y is screen-up under rotate(-h)), so the left side is -Y.
   ctx.fillStyle = col; ctx.globalAlpha = fillA;
@@ -2074,8 +2220,9 @@ function drawRobotGeometry(c){
   ctx.restore();
 }
 
-// Dashed deployed-depollinator front, drawn only on the start robot. Zenith has one static box and uses the
-// depollinator-up envelope; this overlay shows the extra 4.157 in the arm reaches when it is out.
+// Dashed deployed-depollinator front, drawn only on the start robot: at INIT the arm is up, and the overlay shows
+// the extra 4.157 in it would reach if it were out. Path points are different: placementPose/drawPlacementGhost
+// follow the step order, so a point after a Depollinator step is drawn with this longer front already in the box.
 function drawDeployedEnvelope(c){
   const g = ROBOT_GEOMETRY.footprint;
   if (g.deployedFrontIn <= ROBOT_FRONT + 1e-9) return;
@@ -2091,8 +2238,9 @@ function drawDeployedEnvelope(c){
 }
 
 // biobuzz.field.json marks both loading zones "G304: no start here": true when a footprint box touches one.
-function boxZoneViolation(front, rear, left, right){
-  const s = S.start, c = Math.cos(s.h), sn = Math.sin(s.h), pts = [];
+// pose defaults to the start pose; pass a path-point centre to check the robot where it will actually be.
+function boxZoneViolation(front, rear, left, right, pose){
+  const s = pose || S.start, c = Math.cos(s.h), sn = Math.sin(s.h), pts = [];
   for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++){
     const a = -rear + (i / 4) * (rear + front), b = -right + (j / 2) * (right + left);
     pts.push([s.x + a * c - b * sn, s.y + a * sn + b * c]);
@@ -2105,14 +2253,9 @@ function startDeployedZoneViolation(){
   return deployed > ROBOT_FRONT && boxZoneViolation(deployed, ROBOT_REAR, ROBOT_LEFT, ROBOT_RIGHT);
 }
 
-function drawStart(poses){
+function drawStart(){
   const s = S.start, sel = S.sel === 'start';
   const [x, y] = w2s(s.x, s.y);
-
-  // ghost robot at the END of the selected step (the path itself is the tracked point)
-  if (typeof S.sel === 'number' && S.sel >= 0 && S.sel < S.steps.length){
-    drawRobotBox(poseToCenter(poses[S.sel + 1]), C.cyan, .06, .45, false);
-  }
 
   const illegal = startZoneViolation();
   drawRobotBox(s, illegal ? C.red : sel ? '#a7ffd8' : C.green, sel ? .28 : .18, .95, true);
@@ -2223,7 +2366,7 @@ cv.addEventListener('pointerdown', e => {
   for (const h of hits){
     const r = h.kind === 'cb' ? 9
             : (h.kind === 'ctrl' || h.kind === 'segCtrl') ? 9
-            : (h.kind === 'moveEnd' || h.kind === 'segEnd') ? 11
+            : (h.kind === 'moveEnd' || h.kind === 'segEnd') ? POINT_PICK_PX
             : h.kind.startsWith('start') ? 10 : 13;
     if (h.test ? h.test(sx, sy) : Math.hypot(sx - h.sx, sy - h.sy) <= r){ picked = h; break; }
   }
@@ -2322,6 +2465,7 @@ cv.addEventListener('pointerup', e => {
 });
 
 cv.addEventListener('pointercancel', () => { drag = null; preview = null; });
+cv.addEventListener('pointerleave', () => { hoverPt = null; });
 cv.addEventListener('wheel', e => {
   e.preventDefault();
   const [sx, sy] = canvasPos(e);
@@ -2357,12 +2501,13 @@ const TYPE_META = {
   act:   { ic:'A',  col:'var(--amber)',  name:'Action' },
 };
 
-function stepSummary(st){
+function stepSummary(st, endPose){
   if (st.t === 'act') return actSummary(st);
   if (st.t === 'move'){
     const kindTag = st.kind === 'curve' ? 'curve ' : st.kind === 'through' ? 'through ' : '';
     const cbTag = st.cbs && st.cbs.length ? ` \u00b7 fn\u00d7${st.cbs.length}` : '';
-    return `${kindTag}to (${fmtN(st.x)}, ${fmtN(st.y)}) \u00b7 ${fmtN(st._hd ?? 0, 0)}\u00b0 \u00b7 ${fmtSpd(st.spd ?? S.dSpd)}\u00d7${cbTag}`;
+    const hd = norm180((endPose ? stepEndPose(st, endPose).h : (st._hd ?? 0) * RAD) * DEG);
+    return `${kindTag}to (${fmtN(st.x)}, ${fmtN(st.y)}) \u00b7 ${fmtN(hd, 0)}\u00b0 \u00b7 ${fmtSpd(st.spd ?? S.dSpd)}\u00d7${cbTag}`;
   }
   if (st.t === 'route'){
     const cbTag = st.cbs && st.cbs.length ? ` \u00b7 fn\u00d7${st.cbs.length}` : '';
@@ -2380,6 +2525,7 @@ function stepSummary(st){
 }
 
 function renderList(){
+  const poses = chainPoses();        // so a move's row shows the heading the generated path commands, like the field
   if (!S.steps.length){
     seqList.innerHTML = '<div class="empty">No steps yet.<br>Drag on the field to draw your first move, or use the buttons above.</div>';
   } else {
@@ -2390,7 +2536,7 @@ function renderList(){
       row.className = 'step' + (S.sel === i ? ' sel' : '');
       row.innerHTML = `
         <span class="ic" style="background:${m.col}">${m.ic}</span>
-        <span class="tx"><b>${i + 1} \u00b7 ${st.t === 'act' ? actName(st) : m.name}</b><span>${stepSummary(st)}</span></span>
+        <span class="tx"><b>${i + 1} \u00b7 ${st.t === 'act' ? actName(st) : m.name}</b><span>${stepSummary(st, poses[i + 1])}</span></span>
         <span class="ops">
           <button class="opb" data-a="up" title="Move up">\u25b2</button>
           <button class="opb" data-a="dn" title="Move down">\u25bc</button>
@@ -2895,7 +3041,7 @@ function renderInspector(){
 
   if (i === 'start'){
     const h4 = document.createElement('div');
-    h4.innerHTML = `<div class="hint" style="margin:0 0 10px">Start \u2014 the <b>Pinpoint centre</b> in field-center inches. The measured box extends front ${fmtN(ROBOT_FRONT, 3)}\u2033, rear ${fmtN(ROBOT_REAR, 3)}\u2033, left ${fmtN(ROBOT_LEFT, 3)}\u2033 and right ${fmtN(ROBOT_RIGHT, 3)}\u2033 from it (${fmtN(robotLength(), 3)}\u2033 \u00d7 ${fmtN(robotWidth(), 3)}\u2033 overall). Drag the green box on the field, or its round handle to rotate. The tracked pose (yellow cross) is this point shifted by the pod settings (0 for V1), and is the start pose the OpMode sets (<code>drive.setStartPose</code> in Pedro&nbsp;3, mirroring applied there). The dashed amber front is the deployed depollinator; Zenith checks the up envelope only.</div>`;
+    h4.innerHTML = `<div class="hint" style="margin:0 0 10px">Start \u2014 the <b>Pinpoint centre</b> in field-center inches. The measured box extends front ${fmtN(ROBOT_FRONT, 3)}\u2033, rear ${fmtN(ROBOT_REAR, 3)}\u2033, left ${fmtN(ROBOT_LEFT, 3)}\u2033 and right ${fmtN(ROBOT_RIGHT, 3)}\u2033 from it (${fmtN(robotLength(), 3)}\u2033 \u00d7 ${fmtN(robotWidth(), 3)}\u2033 overall). Drag the green box on the field, or its round handle to rotate. The tracked pose (yellow cross) is this point shifted by the pod settings (0 for V1), and is the start pose the OpMode sets (<code>drive.setStartPose</code> in Pedro&nbsp;3, mirroring applied there). The dashed amber front is the deployed depollinator. Path points after a <b>Depollinator</b> deploy step are drawn with that longer front until a home step; Zenith's own check uses the up envelope only.</div>`;
     insp.appendChild(h4);
     const ro = document.createElement('div'); ro.className = 'hint'; ro.style.margin = '0 0 10px';
     const updRo = () => {
@@ -4735,8 +4881,9 @@ function renderGeometryHint(){
   const n = (v, dp = 2) => fmtN(v, dp);
   $('geomHint').innerHTML =
     `Footprint from the Pinpoint centre: front <b>${fmtN(ROBOT_FRONT, 3)}</b>, rear <b>${fmtN(ROBOT_REAR, 3)}</b>, left <b>${fmtN(ROBOT_LEFT, 3)}</b>, right <b>${fmtN(ROBOT_RIGHT, 3)}</b> in (<b>${fmtN(robotLength(), 3)} × ${fmtN(robotWidth(), 3)} in</b>, ${g.footprint.lengthMm} × ${g.footprint.widthMm} mm, depollinator up; height ${n(g.footprint.heightIn, 1)} in is still unmeasured). ` +
-    `Deployed depollinator front ${fmtN(g.footprint.deployedFrontIn, 3)} in from the Pinpoint centre (${fmtN(g.footprint.deployedFrontIn + g.footprint.rearIn, 3)} in overall); Zenith validates only the up envelope, so the planner draws the deployed front as a dashed overlay. ` +
-    `Centre of rotation ${n(g.trackedPoint.xIn)} in forward, ${n(g.trackedPoint.yIn)} in left of the box centre. ` +
+    `Deployed depollinator front ${fmtN(g.footprint.deployedFrontIn, 3)} in from the Pinpoint centre (${fmtN(g.footprint.deployedFrontIn + g.footprint.rearIn, 3)} in overall). Path points adapt to the step order: the box is drawn with this longer front from a depollinator deploy step until the next home step, and only the up envelope is used elsewhere. Zenith's own check still uses one static box (the up envelope). ` +
+    `Centre of rotation ${n(g.footprint.centreOfRotationIn.xIn)} in forward, ${n(g.footprint.centreOfRotationIn.yIn)} in left of the box centre. ` +
+    `This measured box is drawn at the start, and at every path point you hover or drag (and on the selected step's end) with its size, so a point is placed against the real robot. ` +
     `Overlay: <b>X</b> Pinpoint forward pod ${n(g.xPod.forwardIn)} in forward / ${n(g.xPod.leftIn)} in left (${n(g.pinpointOffsetsMm.x)} mm sideways, ${g.xPod.encoderDirection}); ` +
     `<b>Y</b> strafe pod ${n(g.yPod.forwardIn)} in forward / ${n(g.yPod.leftIn)} in left (${n(g.pinpointOffsetsMm.y)} mm forward in the Pinpoint API, ${g.yPod.encoderDirection}). ` +
     `<b>T</b> turret pivot ${n(g.turret.pivotForwardIn)} in forward, ${n(g.turret.pivotLeftIn)} in left; home bearing ${n(g.turret.homeRobotHeadingDeg, 0)}° (mount zero yaw ${n(g.turret.mountZeroYawDeg, 0)}°). ` +
