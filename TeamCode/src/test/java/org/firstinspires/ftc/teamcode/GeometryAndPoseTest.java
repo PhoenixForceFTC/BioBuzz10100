@@ -12,14 +12,14 @@ public class GeometryAndPoseTest {
         Vec forward = m.cameraPosition(p, Math.PI / 2); // Home is right; +90 CCW faces robot-forward.
         assertEquals(.05068184865, m.pivot.x, 1e-12);
         assertEquals(0, m.pivot.y, 0);
-        assertEquals(-.04884889109, forward.x, 1e-12);
+        assertEquals(-.04668515135, forward.x, 1e-12);
         assertEquals(0, forward.y, 1e-12);
         Vec right = m.cameraPosition(p, 0);
         assertEquals(.05068184865, right.x, 1e-12);
-        assertEquals(.09953073974, right.y, 1e-12);
+        assertEquals(.097367, right.y, 1e-12);
         assertEquals(0, m.muzzle.norm(), 0);
         assertEquals(0, m.cameraYaw, 0);
-        assertEquals(Math.toRadians(55), m.cameraPitch, 0);
+        assertEquals(Math.toRadians(50), m.cameraPitch, 0);
     }
     @Test public void bothAlliancesSidesAndStatesStayExplicit() {
         for (TurretSubsystem.Alliance a : TurretSubsystem.Alliance.values()) {

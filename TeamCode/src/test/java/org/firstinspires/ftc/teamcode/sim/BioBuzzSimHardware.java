@@ -106,7 +106,9 @@ final class BioBuzzSimHardware {
         if (cameraAdapter != null) map.remove(null, "limelight", cameraAdapter);
         // Camera lives on the rotating turret. Model supplies the pivot pose, not the chassis pose.
         camera = FakeLimelight3A.builder(layout,
-                new CameraMount(-99.53073974 / 25.4, 0, org.firstinspires.ftc.teamcode.ShootingConfiguration.CAMERA_HEIGHT_MM / 25.4, 0,
+                new CameraMount(org.firstinspires.ftc.teamcode.ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM / 25.4,
+                        org.firstinspires.ftc.teamcode.ShootingConfiguration.CAMERA_LEFT_FROM_PIVOT_MM / 25.4,
+                        org.firstinspires.ftc.teamcode.ShootingConfiguration.CAMERA_HEIGHT_MM / 25.4, 0,
                         -Math.toRadians(org.firstinspires.ftc.teamcode.ShootingConfiguration.CAMERA_PITCH_UP_DEG)), 54, 41)
                 .rangeInches(2, 200).frameRateHz(30).latencyMs(15, 20).build();
         cameraAdapter = new TargetNormalCameraAdapter(camera, !physicalTagConvention);
@@ -118,8 +120,8 @@ final class BioBuzzSimHardware {
                 .withPinpoint().withCamera(AprilTagLayout.empty());
     }
 
-    /** Raised-tag start Y (in). With the measured 55-deg Limelight the tags leave the image beyond
-     * about 52 in; 40 in keeps them well in view, near the real robot's 2026-11-05 test distance. */
+    /** Raised-tag start Y (in). With the updated 50-deg Limelight (41-deg VFOV) the lower FOV edge
+     * clears the tags at about 65 in horizontal camera distance (~73 in robot |Y|); 40 in keeps them well centered. */
     static final double RAISED_TAG_VIEW_Y_INCHES = -40;
 
     /** SimLoop tilt-up of the sticker normal: the underside sticker (30 deg from horizontal)

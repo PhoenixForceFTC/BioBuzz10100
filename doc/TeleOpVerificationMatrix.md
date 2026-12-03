@@ -1172,3 +1172,83 @@ placement or ball-transit model. `SPIKE_DELTA_AMPS`, `SPIKE_MIN_AMPS`, the 0.25 
 `BALL_SPIKE_DELTA_AMPS` and `BALL_SPIKE_MIN_AMPS` and shows the learned free-run current, both counts and
 the last event. No OpMode or scenario was added, so `simloop/opmode-coverage.json` and
 `tools/teleop-test-baseline.json` are unchanged.
+
+## Limelight tilt updated to 50 degrees (2026-12-02)
+
+Change: hardware mount pitch was lowered from **55 to 50 degrees** above horizontal (lens axis
+50 degrees up, front glass 40 degrees from horizontal / 50 degrees from vertical; rest of the
+Limelight pipeline unchanged). `ShootingConfiguration.CAMERA_PITCH_UP_DEG` is now `50` and feeds
+`ShootingConfiguration.MOUNT` (`ShotCoordinator` in `RedMecanumTeleOp`, `BlueMecanumTeleOp`,
+`AutoAimTestOpMode`, `BioBuzzRobot`, `PlannerRobot`; `TurretSubsystem.LIMELIGHT_MOUNT_ANGLE_DEG`;
+`GoalStateObserver` / `GoalStateTestOpMode`; `ShotCalibrationExport`; and `BioBuzzSimHardware`).
+Updated `autos/robot.json` (`shooter.robotGeometry.limelight.pitchUpDeg = 50.0`) and deployed
+managed Zenith assets (`TeamCode/src/main/assets/autos/robot.json`, `NewAutoAuto.java`,
+`NewAuto2Auto.java`, `deployment-manifest.json`), updated `tools/path-planner/biobuzz-path-planner-v4.html`
+(`pitchUpDeg: 50`), updated `GeometryAndPoseTest`, and gave `PhysicalLimelightFrameTest` an
+explicit `MOUNT_AT_CAPTURE_55_DEG` fixture for the 2026-11-05 and 2026-11-13 frames captured at 55
+degrees. Updated documentation and SimLoop geometry notes across `README.md`,
+`TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md`, `simloop/README.md`, and `doc/`.
+
+Simulation decision: run, because changing `ShootingConfiguration.CAMERA_PITCH_UP_DEG` affects the
+shared Limelight projection across both competition TeleOps, `AutoAimTestOpMode`, `GoalStateTestOpMode`,
+and the SimLoop camera fixture. Ran `:TeamCode:testDebugUnitTest` (49 suites, 379 tests, 0 failures/errors/skips),
+`:TeamCode:assembleDebug`, `:TeamCode:lintDebug`, `npm run zenith:validate` (0 errors), `npm run zenith:test`
+(21/21), `npm run zenith:check` (0 writes/removals), and `.\scripts\check-zenith-apk.ps1` (9 packaged assets
+verified). In `:TeamCode:simTeleOpTest`, `SensorsSimTest` (9/9, confirming 50-degree corner rehomes
+stay ~24 deg below lens axis and fall back to `CORNER ONLY`, plus tag rejection, spin/crossing tracking,
+and physical acquisition), `DrivetrainSimTest` (8/8), `GateSimTest` (4/4), and `SimRuntimeTest` (1/1)
+passed; `MechanismsSimTest` (9/11) and `CompetitionSimTest` (13/16) passed all camera/aiming/localization
+cases with five unrelated pre-existing failures (`MechanismsSimTest`: 2 documented frictionless-flywheel
+cases; `CompetitionSimTest`: `bothAlliancesCornerRehomeDuringInitCalibrationWaitsForSettledPinpoint`,
+`bothAlliancesRegulateTheFlywheelWithBangBangFusion`, and `bothAlliancesFieldRehomeInInitAndActiveUsesPressEdgesWithoutCamera`
+asserting `-1.566319` vs `-1.643625` m).
+Limits: SimLoop verifies the synthetic 41-deg VFOV camera model at 50 deg, while physical on-robot
+frames at 50 deg have not yet been captured; verify with `Test: Limelight Goal State 3D` and confirm
+computed tag heights/planes before driving. No OpMode or scenario was added, so `simloop/opmode-coverage.json`
+and `tools/teleop-test-baseline.json` are unchanged.
+
+## Limelight offset and lens height re-measured (2026-12-02)
+
+Change: the lens center is now **332.539 mm** above the tiles (was 337) and **97.367 mm** behind the
+turret pivot along the muzzle axis (was 99.53073974). Mount pitch remains **50 degrees** (front glass
+40 degrees from horizontal / 50 degrees from vertical) and yaw remains 0 relative to the muzzle. Nothing
+on the Limelight hardware configuration page changed: pipeline 0, 36h11 tags, 3.25-in. tag size and the
+camera settings stay as before.
+
+`ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM` is now `-97.367` and
+`ShootingConfiguration.CAMERA_HEIGHT_MM` is now `332.539`. They feed `ShootingConfiguration.MOUNT`, so
+`ShotCoordinator` in `RedMecanumTeleOp`, `BlueMecanumTeleOp`, `AutoAimTestOpMode`, `BioBuzzRobot` and
+`PlannerRobot`, plus `TurretSubsystem.LIMELIGHT_LENS_HEIGHT_MM`, `GoalStateObserver` /
+`GoalStateTestOpMode`, `LimelightObservation` and every camera observation path use the new geometry.
+`ShotCalibrationExport` now writes the pivot/camera offset and height from the shared constants instead
+of duplicating literals, and `BioBuzzSimHardware` reads the offset/left/height constants instead of its
+old hardcoded camera vector.
+
+Updated `autos/robot.json` (`shooter.robotGeometry.limelight`: `fromPivotMm.forwardMm = -97.367`,
+`heightMm = 332.539`, derived `fromPivotIn` / `positionAtHomeIn`) and deployed managed Zenith assets
+(`TeamCode/src/main/assets/autos/robot.json`, `deployment-manifest.json`), updated
+`tools/path-planner/biobuzz-path-planner-v4.html` (`fromPivotForwardMm: -97.367`, `heightMm: 332.539`),
+updated `GeometryAndPoseTest`, and gave `PhysicalLimelightFrameTest` explicit capture-time geometry
+(55 deg, 99.53073974 mm behind the pivot, 337 mm high) so the 2026-11-05 and 2026-11-13 frames keep the
+mount they were recorded with. Documentation updated in `README.md`,
+`TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md`, `doc/SoftwareConfiguration.md`,
+`doc/CompetitionTeleOp.md`, `doc/LimelightGoalStateDiagnostics.md`, `doc/SimLoopRobotModel.md`,
+`doc/ZenithIntegrationAudit.md`, `doc/HardwareSoftwareReview.md`,
+`doc/HardwareReviewImplementationPlan.md` and `doc/HardwareReviewImplementationStatus.md`.
+
+Simulation decision: run, because changing the shared Limelight projection affects both competition
+TeleOps, `AutoAimTestOpMode`, `GoalStateTestOpMode` and the SimLoop camera fixture. Ran
+`:TeamCode:testDebugUnitTest` (379 tests, 0 failures/errors/skips), `:TeamCode:assembleDebug`,
+`:TeamCode:lintDebug`, `npm run zenith:validate` (0 errors), `npm run zenith:test` (21/21),
+`npm run zenith:check` (0 writes/removals), and `.\scripts\check-zenith-apk.ps1` (9 packaged assets
+verified). In `:TeamCode:simTeleOpTest`, 44 of 49 tests passed: `SensorsSimTest` 9/9 (camera projection,
+corner-rehome `CORNER ONLY`, tag rejection, spin/crossing tracking and physical acquisition),
+`DrivetrainSimTest` 8/8, `GateSimTest` 4/4 and `SimRuntimeTest` 1/1. The same five pre-existing failures
+recorded for the 50-degree change remain: `MechanismsSimTest` (9/11; 2 documented frictionless-flywheel
+cases) and `CompetitionSimTest` (13/16; `bothAlliancesCornerRehomeDuringInitCalibrationWaitsForSettledPinpoint`,
+`bothAlliancesRegulateTheFlywheelWithBangBangFusion`, and
+`bothAlliancesFieldRehomeInInitAndActiveUsesPressEdgesWithoutCamera` asserting `-1.566319` vs `-1.643625` m).
+Limits: the synthetic camera model now uses the new offset/height; physical frames at this mount have
+not been captured. Verify with `Test: Limelight Goal State 3D` and confirm computed tag heights/planes
+before driving. No OpMode or scenario was added, so `simloop/opmode-coverage.json` and
+`tools/teleop-test-baseline.json` are unchanged.

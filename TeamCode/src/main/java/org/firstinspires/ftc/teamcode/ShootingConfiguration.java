@@ -12,15 +12,17 @@ public final class ShootingConfiguration {
     public static final double HIGH_GOAL_OPENING_PLANE_DEG = FieldGeometry.OPENING_PLANE_DEG;
     public static final double TURRET_PIVOT_FORWARD_MM = 50.68184865;
     public static final double TURRET_PIVOT_LEFT_MM = 0;
-    public static final double CAMERA_FORWARD_FROM_PIVOT_MM = -99.53073974;
+    // Turret-local +X runs along the muzzle, so the lens center is 97.367 mm behind the pivot when
+    // the muzzle points robot-forward (re-measured 2026-12-02; was 99.53073974).
+    public static final double CAMERA_FORWARD_FROM_PIVOT_MM = -97.367;
     public static final double CAMERA_LEFT_FROM_PIVOT_MM = 0;
     public static final double CAMERA_YAW_FROM_MUZZLE_DEG = 0;
-    // Limelight lens axis above horizontal. Team-measured 2026-11-05/06: front glass/face 35 deg from
-    // horizontal (55 deg from vertical), so the lens axis is 55 deg up. Was 30. The 2026-11-05 photo
-    // frame (tags 1.12 m along the axis) reads the field-guide tag height only with 55 deg.
-    public static final double CAMERA_PITCH_UP_DEG = 55;
-    // Lens height above the tiles, team-measured 2026-11-06 (was 335). Camera/pivot planar geometry confirmed by the team.
-    public static final double CAMERA_HEIGHT_MM = 337;
+    // Limelight lens axis above horizontal. Updated 2026-12-02 to 50 deg after hardware mount
+    // change (lens axis 50 deg up, front glass/face 40 deg from horizontal / 50 deg from vertical).
+    // Was 55 deg (team-measured 2026-11-05/06; originally 30 deg).
+    public static final double CAMERA_PITCH_UP_DEG = 50;
+    // Lens-center height above the tiles, re-measured 2026-12-02 (was 337; earlier 335).
+    public static final double CAMERA_HEIGHT_MM = 332.539;
     // Camera/muzzle offsets use turret-local +X along the muzzle and +Y left.
     // Ball exit is centered on the pivot in plan view and does not move significantly with hood.
     // Zero yaw (servo 0.5 home) faces robot-right; the offset is set once in TurretSubsystem.

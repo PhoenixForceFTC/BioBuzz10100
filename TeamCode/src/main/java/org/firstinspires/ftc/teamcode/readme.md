@@ -11,7 +11,7 @@ opposite its pollen depot, once per press in INIT or ACTIVE. Seat the rear/side
 against the walls, front inward: Blue audience-right at 180 degrees, Red far-left
 at 0 degrees. It then aims the Limelight and fuses five fresh, consistent frames
 with the corner reference; keep still until telemetry reports VISION REFINED or
-CORNER ONLY (three-second timeout). With the measured 55-degree Limelight the
+CORNER ONLY (three-second timeout). With the updated 50-degree Limelight the
 raised tags are below the image from the corner, so expect CORNER ONLY.
 GP2 X remains turret-only home.
 See [placement and coordinates](../../../../../../../../doc/CompetitionTeleOp.md).
@@ -109,7 +109,7 @@ Tag assignments follow [FIRST's BIOBUZZ manual, AprilTags section](https://ftc-r
      - **Through-Bore Encoder**: REV Through-Bore Encoder V1 (`8192 CPR`) on Expansion Hub Quadrature Port 1, read through `intake_motor` (`turret_encoder` is a standalone configuration alias). The `108T Turret : 40T Encoder` gearing gives `2.7x` faster rotation, `22,118.4 ticks/turret rev` and `61.44 ticks/deg`. Homing captures a software zero without resetting the shared channel; feedback supplies measured angle/rate and bounded encoder correction.
      - **Pitch Servo (`"turret_pitch"`)**: 1x Axon MAX+ in Servo Mode on Expansion Hub Servo Port 0, linked `2:1` with hood pitch. Home position `0.573239` (13 hood degrees below the original servo 0.5 reference; the measured physical +15° position) is the new +15° command reference. Increasing PWM lowers elevation to -15° over 30° of hood travel (60° shaft travel, servo position approximately `0.742254`).
      - **Shooter Motor (`"turret_motor"`)**: 6000 RPM goBILDA 5203 Yellow Jacket on Expansion Hub Motor & Quadrature Port 0 (`28.0 ticks/rev`, `6000.0 configured RPM`, `RUN_USING_ENCODER`, `FLOAT`, 1:1 motor-to-flywheel drive).
-     - **Limelight 3A (`"limelight"`)**: Connected to Control Hub USB 3.0 via powered USB hub, lens axis angled `55°` up from horizontal toward the goal (front glass 35° from horizontal; lens axis is perpendicular to the glass), lens height `337 mm` (`13.268 in`), pipeline `0`.
+     - **Limelight 3A (`"limelight"`)**: Connected to Control Hub USB 3.0 via powered USB hub, lens axis angled `50°` up from horizontal toward the goal (front glass 40° from horizontal / 50° from vertical; lens axis is perpendicular to the glass; updated 2026-12-02 from 55°), lens center `332.539 mm` (`13.092 in`) above the tiles and `97.367 mm` behind the turret pivot along the muzzle axis (both re-measured 2026-12-02), pipeline `0`.
 2. **Layer 2 — Standalone Mechanism Test OpModes**:
    - **[DepollinatorTestOpMode.java](DepollinatorTestOpMode.java)** (`Test: Depollinator Only`, group `Test`): Tests only `depollinator` with GP1 right-stick click to deploy and left-stick click to home.
    - **[LinearSlideTestOpMode.java](LinearSlideTestOpMode.java)** (`Test: Linear Slide`, group `Test`): Tests only `slide_servo` and `slide_encoder`. Start with the slide fully down. Same controls as competition (GP2 right-stick click = extend, left-stick click = home), plus GP2 left-stick Y manual slide power (half scale, no limits) and GP2 Back re-zero. Use it to re-measure `LinearSlideController.MAX_TRAVEL_DEG`.

@@ -67,7 +67,7 @@ class SensorsSimTest {
             java.util.Optional<TeleOpTrace.Sample> refined = s.trace.samples.stream()
                     .filter(v -> v.phase == OpModePhase.ACTIVE && v.tick > 20
                             && v.telemetry.contains("Field rehome refinement : VISION REFINED")).findFirst();
-            // Measured 55-deg Limelight: from the corner the raised tags sit about 28 deg below the
+            // Updated 50-deg Limelight: from the corner the raised tags sit about 24 deg below the
             // lens axis, past the ~20.5-deg half image height, so neither convention can refine.
             assertFalse(refined.isPresent(),s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE,200).telemetry.contains("CORNER ONLY: Limelight refinement timed out"),s.diagnostic());
@@ -98,7 +98,7 @@ class SensorsSimTest {
             int complete = s.trace.samples.stream().filter(v -> v.phase == OpModePhase.ACTIVE
                     && v.telemetry.contains("Field rehome refinement : CORNER ONLY: Limelight refinement timed out"))
                     .mapToInt(v -> v.tick).findFirst().orElseThrow(() -> new AssertionError(s.diagnostic()));
-            // Tags are below the 55-deg camera's image from the corner; feed waits for the 3-s timeout.
+            // Tags are below the 50-deg camera's image from the corner; feed waits for the 3-s timeout.
             assertTrue(complete > 25+140,s.diagnostic());
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick < complete) {
                 assertEquals(.5,v.gatePosition,s.diagnostic());

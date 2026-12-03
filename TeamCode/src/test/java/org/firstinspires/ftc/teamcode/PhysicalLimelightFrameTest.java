@@ -45,8 +45,24 @@ public class PhysicalLimelightFrameTest {
         return new TagObservation((int) r[0], r[1], r[2], r[3],
                 Math.toRadians(r[4]), Math.toRadians(r[5]), Math.toRadians(r[6]), r[7]);
     }
+    /**
+     * Historical hardware mount when the 2026-11-05 and 2026-11-13 frames were captured: 55 deg lens
+     * axis, lens 99.53073974 mm behind the pivot and 337 mm above the tiles. The current mount was
+     * re-measured on 2026-12-02; keep these capture-time values explicit so the recorded frames keep
+     * their own geometry.
+     */
+    private static final ShooterMount MOUNT_AT_CAPTURE_55_DEG = new ShooterMount(
+            ShootingConfiguration.MOUNT.pivot,
+            new RobotMath.Vec(-99.53073974 / 1000, 0),
+            ShootingConfiguration.MOUNT.muzzle,
+            ShootingConfiguration.MOUNT.zeroYaw,
+            ShootingConfiguration.MOUNT.cameraYaw,
+            Math.toRadians(55),
+            .337,
+            ShootingConfiguration.MOUNT.measured);
+
     private static double height(TagObservation tag) {
-        return ShootingConfiguration.MOUNT.cameraHeight + tag.levelPosition(ShootingConfiguration.MOUNT)[2];
+        return MOUNT_AT_CAPTURE_55_DEG.cameraHeight + tag.levelPosition(MOUNT_AT_CAPTURE_55_DEG)[2];
     }
 
     @Test public void physicalFrameFacesTheCameraOnlyAfterTheConventionConversion() {
@@ -84,7 +100,7 @@ public class PhysicalLimelightFrameTest {
     }
 
     @Test public void invertedMountConversionRecoversTheMeasuredAudienceTagGeometry() {
-        ShooterMount mount = ShootingConfiguration.MOUNT;
+        ShooterMount mount = MOUNT_AT_CAPTURE_55_DEG;
         double nominal = ShootingConfiguration.HIGH_GOAL_TAG_CENTER_HEIGHT_METERS;
         for (double[] r : AUDIENCE_2026_11_13) {
             // Leaving the inverted sensor frame in place reads every tag about 0.15 m too high.
@@ -125,7 +141,7 @@ public class PhysicalLimelightFrameTest {
     }
 
     @Test public void audienceFrameAcquiresAFieldPoseLookingTowardTheHive() {
-        ShooterMount mount = ShootingConfiguration.MOUNT;
+        ShooterMount mount = MOUNT_AT_CAPTURE_55_DEG;
         List<TagObservation> tags = new ArrayList<>();
         for (double[] r : AUDIENCE_2026_11_13) {
             TagObservation tag = converted(r);
@@ -157,7 +173,7 @@ public class PhysicalLimelightFrameTest {
 
     @Test public void reportDownstreamGeometryForThePhysicalFrame() {
         // Diagnostic only: prints what the next checks see.
-        ShooterMount mount = ShootingConfiguration.MOUNT;
+        ShooterMount mount = MOUNT_AT_CAPTURE_55_DEG;
         List<TagObservation> farTags = new ArrayList<>();
         for (double[][] frame : Arrays.asList(RED_FAR_2026_11_05, AUDIENCE_2026_11_13)) {
             for (double[] r : frame) {
