@@ -111,7 +111,7 @@ public class TurretSubsystem {
     // =========================================================================
     // HOOD TRAVEL FROM HOME (PORT 0, 2:1 LINKAGE): 0..30 DEG => LAUNCH +15..-15 DEG
     // =========================================================================
-    // Home includes a 13-degree downward offset from the original 0.5 mechanical reference.
+    // Home includes a 14-degree downward offset from the original 0.5 mechanical reference.
     // Linked 2:1 with turret angle: 1 deg of turret pitch requires 2 deg of Axon MAX+ servo rotation
     // (or set PITCH_SERVO_TO_TURRET_RATIO = 1.0 if measuring servo shaft degrees directly).
     // Increasing PWM moves down. Never command above the new home toward the upper stop.
@@ -120,9 +120,10 @@ public class TurretSubsystem {
     public static final double LAUNCH_HOME_ANGLE_DEG = 15.0;
     public static final double PITCH_HOME_DEG = 0.0;
     public static final double PITCH_SERVO_TO_TURRET_RATIO = 2.0; // 60 deg servo travel = 30 deg hood travel
-    // Measured physical +15-degree hood position (hood command 1.0 with a 12-degree offset; 2.5 deg below the
-    // 10.5-degree-offset home) is the +15 reference (2026-11-20).
-    public static final double PITCH_HOME_OFFSET_DEG = 13.0;
+    // The previous home read one degree high in the field. On 2026-12-06 it was moved down one more
+    // hood degree (13 -> 14 below the original 0.5 reference) so the physical muzzle at home matches
+    // the +15-degree launch reference the code reports. Revalidate the measured shot table.
+    public static final double PITCH_HOME_OFFSET_DEG = 14.0;
     public static final double PITCH_HOME_SERVO_POS = 0.5
             + PITCH_HOME_OFFSET_DEG * PITCH_SERVO_TO_TURRET_RATIO / AXON_MAX_TRAVEL_DEG;
     public static final double PITCH_SERVO_POS_AT_0_DEG = PITCH_HOME_SERVO_POS;

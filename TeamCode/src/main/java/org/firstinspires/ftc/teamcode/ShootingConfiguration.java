@@ -35,7 +35,7 @@ public final class ShootingConfiguration {
     // Legacy diagnostic tag-to-opening transform. SDK cluster coordinates use a different
     // origin/axes from Limelight individual-tag poses; verify that conversion before enabling.
     public static final OpeningGeometry OPENING = new OpeningGeometry("TU06-high-transform-unverified", false, 0, 0);
-    public static final String CALIBRATION_GEOMETRY_ID = "TU06-drawing-midheight-1.51257m-tag1.2676124m-plane60deg-hood-home-offset2deg";
+    public static final String CALIBRATION_GEOMETRY_ID = "TU06-drawing-midheight-1.51257m-tag1.2676124m-plane60deg-hood-home-offset14deg";
     // No measured low-state pose supplied: unsupported low observations remain TRANSITIONING.
     public static final double LOWERED_TAG_HEIGHT_METERS = Double.NaN, LOWERED_TAG_PLANE_DEG = Double.NaN;
     public static final boolean GOAL_OBSERVATION_VALIDATED = false; // Camera settings / pose quality / tolerances await validation.
@@ -45,7 +45,8 @@ public final class ShootingConfiguration {
     // muzzle-to-opening range in inches, flywheel output RPM, and hood command as downward travel from
     // home in degrees. ShotProfile.sample() interpolates RPM and hood linearly between rows. Outside
     // 12-60 in it continues the nearest end segment's line (48-60 in above, 12-24 in below), with hood
-    // clamped to its 0-30 deg travel and RPM to the flywheel target ceiling.
+    // clamped to its 0-30 deg travel and RPM to the flywheel target ceiling. The 2026-12-06 hood-home
+    // correction lowered the physical home by one degree; revalidate these rows on the robot.
     public static final double[][] MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG = {
             {12, 2860, 12},
             {24, 2920, 8},

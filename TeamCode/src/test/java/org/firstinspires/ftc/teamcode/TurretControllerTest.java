@@ -244,9 +244,9 @@ public class TurretControllerTest {
         assertEquals(15, TurretSubsystem.hoodTravelToLaunchAngleDegrees(0), 0);
         assertEquals(0, TurretSubsystem.hoodTravelToLaunchAngleDegrees(15), 0);
         assertEquals(-15, TurretSubsystem.hoodTravelToLaunchAngleDegrees(30), 0);
-        assertEquals(.5 + 26.0 / 355, TurretSubsystem.pitchDegreesToServoPos(0), 1e-9);
-        assertEquals(.5 + 56.0 / 355, TurretSubsystem.pitchDegreesToServoPos(15), 1e-9);
-        assertEquals(.5 + 86.0 / 355, TurretSubsystem.pitchDegreesToServoPos(30), 1e-9);
+        assertEquals(.5 + 28.0 / 355, TurretSubsystem.pitchDegreesToServoPos(0), 1e-9);
+        assertEquals(.5 + 58.0 / 355, TurretSubsystem.pitchDegreesToServoPos(15), 1e-9);
+        assertEquals(.5 + 88.0 / 355, TurretSubsystem.pitchDegreesToServoPos(30), 1e-9);
         assertEquals(TurretSubsystem.pitchDegreesToServoPos(30), TurretSubsystem.pitchDegreesToServoPos(50), 0);
         assertEquals(TurretSubsystem.PITCH_HOME_SERVO_POS, TurretSubsystem.pitchDegreesToServoPos(-10), 1e-9);
         double home = TurretSubsystem.pitchDegreesToServoPos(0);

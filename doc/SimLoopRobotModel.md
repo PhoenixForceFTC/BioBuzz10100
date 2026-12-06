@@ -16,7 +16,7 @@ real mechanisms from simulated speed, current, distances or shot outcomes.
 | Gate | gate_servo; REVERSE; PWM 500–2500 us, logical .5 closed/.2 open | Asserted physical .5/.8 and 1500/2100 us; .10-s competition gate delay (.20-s diagnostic/autonomous default) is code timing, not loaded clearance proof; direct Expansion Hub supply, no 6 V injection; electrical/loaded gate speed not modeled |
 | Depollinator | depollinator; 30/355 home, 165/355 deployed; 500–2500 us | Position/PWM commands checked; linkage collision/travel not modeled |
 | Turret | turret_servo_1/_2; 355-deg span, 1:1; actual encoder 8192 CPR *108/40 =61.44 ticks/deg | Independent physical yaw approaches PWM-derived target at synthetic 180 deg/s; jam freezes physical yaw |
-| Hood | turret_pitch; home .5+16/355; 2:1 servo/hood | Commands bounded by production code; no hood feedback sensor or loaded model |
+| Hood | turret_pitch; home .5+28/355; 2:1 servo/hood | Commands bounded by production code; no hood feedback sensor or loaded model |
 | Flywheel | turret_motor; goBILDA 5203 Yellow Jacket, 28 ticks/rev, 6100 observed motor RPM at 14 V; 1:1 output ratio | Team observation November 20 at 14 V (supersedes 5400 RPM, November 1); upstream response rate remains synthetic, no ball impulse or calibrated drag |
 | Battery | Control Hub FakeVoltageSensor =14 V | Synthetic constant; not a battery-sag/electrical/thermal model |
 | Pinpoint | pinpoint; physical offsets +32,-74 mm, physical pod directions X FORWARD / Y REVERSED (hand-push measured 2026-11-13; earlier both REVERSED was an unmeasured assumption), 2000/(32*pi) ticks/mm | Chassis motion drives fake SDK I2C device; production config/reset/calibration/fault handling executes |

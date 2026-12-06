@@ -174,10 +174,11 @@ reducing the ball feed rate may be necessary; PID gains cannot supply additional
 motor power. RT + LT now follows the competition continuous feed (2026-11-19): after 0.15 s of bench readiness the gate and
 transfer run together until a trigger is released or the flywheel leaves the 133 RPM continuation band.
 
-Hood home is shifted 13 hood degrees down from the original servo position 0.5,
-to approximately 0.573239 (2:1 linkage, 355-degree servo travel). This is the previous
-measured physical +15-degree position (2.5 degrees below the previous 10.5-degree-offset home), now the team's +15-degree home reference.
-The full 30-degree downward range ends near 0.742254. D-pad Up still increases
+Hood home is shifted 14 hood degrees down from the original servo position 0.5,
+to approximately 0.578873 (2:1 linkage, 355-degree servo travel). The 2026-12-06 correction moved it
+one hood degree further down from the previous 13-degree-offset home, so the physical muzzle at home
+now matches the team's +15-degree reference.
+The full 30-degree downward range ends near 0.747887. D-pad Up still increases
 downward travel; Down returns toward home. This is a commanded angle reference,
 not an independent measurement of projectile launch angle. Calibration displays averages without saving files. The unused historical export parser retains version checks for earlier references.
 

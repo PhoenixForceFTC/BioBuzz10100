@@ -124,8 +124,8 @@ class MechanismsSimTest {
         s.run();
         assertTrue(Math.abs(s.trace.at(OpModePhase.ACTIVE, 60).yaw) > 5, s.diagnostic());
         assertTrue(s.trace.at(OpModePhase.ACTIVE, 90).flywheelVelocity > 1000, s.diagnostic());
-        // Installed home is 13 hood degrees below the original reference; held D-pad adds one 0.5-degree step.
-        assertEquals(.5 + (13.0 + .5) * 2 / 355, s.trace.at(OpModePhase.ACTIVE, 40).hood, 1e-8);
+        // Installed home is 14 hood degrees below the original reference; held D-pad adds one 0.5-degree step.
+        assertEquals(.5 + (14.0 + .5) * 2 / 355, s.trace.at(OpModePhase.ACTIVE, 40).hood, 1e-8);
         assertEquals(s.hardware.yaw1.getPosition(), s.hardware.yaw2.getPosition());
         assertEquals(0, s.hardware.flywheel.getPower());
     }

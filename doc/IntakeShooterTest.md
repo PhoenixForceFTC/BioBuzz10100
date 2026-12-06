@@ -210,7 +210,7 @@ while holding a target, the feedforward is too far off to stay inside the band:
 correct `kV` (or `kS`) before raising `kP`.
 
 The installed hood uses increasing PWM to lower away from its upper stop: home
-is 0.559155 and full downward travel is approximately 0.728169. D-pad Up increases
+is 0.578873 and full downward travel is approximately 0.747887. D-pad Up increases
 travel; Down returns toward home and does nothing if already at home. Both angle
 commands and raw servo commands are bounded to the permitted side of home. Verify
 with one Up press and then one Down press before attempting the full range.
