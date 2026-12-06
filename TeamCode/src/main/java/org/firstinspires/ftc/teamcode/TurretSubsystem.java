@@ -151,7 +151,7 @@ public class TurretSubsystem {
     // =========================================================================
     // LIMELIGHT 3A MOUNTING & BIOBUZZ HIVE / APRILTAG FIELD CONSTANTS
     // =========================================================================
-    // Single source: the shooter mount model's camera pitch (the old 30 deg value here was stale).
+    // Single source: the shooter mount model's camera pitch (the old hardcoded value here was stale).
     public static final double LIMELIGHT_MOUNT_ANGLE_DEG = ShootingConfiguration.CAMERA_PITCH_UP_DEG;
     public static final double LIMELIGHT_LENS_HEIGHT_MM = ShootingConfiguration.CAMERA_HEIGHT_MM;
     public static final double LIMELIGHT_LENS_HEIGHT_INCHES = LIMELIGHT_LENS_HEIGHT_MM / 25.4;

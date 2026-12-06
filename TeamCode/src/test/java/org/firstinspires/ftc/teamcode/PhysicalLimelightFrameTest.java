@@ -47,9 +47,9 @@ public class PhysicalLimelightFrameTest {
     }
     /**
      * Historical hardware mount when the 2026-11-05 and 2026-11-13 frames were captured: 55 deg lens
-     * axis, lens 99.53073974 mm behind the pivot and 337 mm above the tiles. The current mount was
-     * re-measured on 2026-12-02; keep these capture-time values explicit so the recorded frames keep
-     * their own geometry.
+     * axis, lens 99.53073974 mm behind the pivot and 337 mm above the tiles. The offset and height were
+     * re-measured on 2026-12-02 and the pitch was lowered to 50 deg that day, then to 45 deg on
+     * 2026-12-03; keep these capture-time values explicit so the recorded frames keep their own geometry.
      */
     private static final ShooterMount MOUNT_AT_CAPTURE_55_DEG = new ShooterMount(
             ShootingConfiguration.MOUNT.pivot,

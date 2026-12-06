@@ -1,182 +1,95 @@
-# AGENTS.md — FTC Robot Code Best Practices & Architecture Guide
+# AGENTS.md — BioBuzz 10100 (V1)
 
-This document defines the software engineering standards, FTC SDK conventions, and modular subsystem architecture for **BioBuzz 10100** (`V1` branch). Both human contributors and AI coding agents should follow these practices whenever adding or modifying code in `TeamCode`.
+FTC Robot Controller SDK 12.0 fork. Team robot code lives in `TeamCode`; treat `FtcRobotController` and `build.common.gradle` as upstream SDK and put team changes in `TeamCode`. The team branch is `V1`; CI runs on pull requests and pushes to `V1`. Commands below are PowerShell on Windows; use `./gradlew` elsewhere.
 
----
+## Build and test
 
-## 1. Core Architecture: Subsystems, Test OpModes, and Combined OpModes
-
-A common beginner mistake in FTC is putting every motor, servo, sensor, and button check into a single giant OpMode file—or writing separate OpMode files for each mechanism and copy-pasting code between them when building the competition TeleOp or Autonomous.
-
-Instead, we split the robot into **three clean layers**:
-
-### Layer 1: Subsystem Classes (Plain Java Classes — No `@TeleOp` or `@Autonomous`)
-Each physical mechanism on the robot gets its own **Subsystem class** (for example: `MecanumDrivetrain`, `PinpointOdometry`, `Intake`, `Shooter`, `Lift`).
-- **What it is**: A regular Java class (does **not** extend `LinearOpMode` or `OpMode`).
-- **What it owns**: Only the hardware devices (`DcMotorEx`, `Servo`, sensors) and constants for that single mechanism.
-- **What it exposes**: Simple, high-level methods like `init(HardwareMap)`, `drive(axial, lateral, yaw)`, `setIntakePower(power)`, `update()`, and `addTelemetry(Telemetry)`.
-- **Rule**: A subsystem should **never** contain `waitForStart()`, `while (opModeIsActive())`, or `sleep()`. That way, the exact same subsystem class works in both TeleOp and Autonomous.
-
-### Layer 2: Standalone Mechanism Test OpModes (`@TeleOp(group = "Test")`)
-Every subsystem should have its own small, dedicated **Test OpMode** file (for example: `DrivetrainTestOpMode.java`, `IntakeTestOpMode.java`, `PinpointTestOpMode.java`).
-- **Why**: If the intake is broken or the shooter isn't wired yet, you can still test the drivetrain by itself on the Driver Station without crashing on missing hardware or risking another mechanism moving unexpectedly.
-- **How**: The Test OpMode simply creates **one** subsystem instance (`MecanumDrivetrain drive = new MecanumDrivetrain(hardwareMap);`) and maps a gamepad to test it in isolation.
-
-### Layer 3: Combined Competition OpModes (`@TeleOp` and `@Autonomous`)
-The main match OpModes (`MecanumTeleOp.java`, `MainAutonomous.java`) combine all the subsystems together in one main loop.
-- **Why**: Because the hardware logic lives inside the Subsystem classes, the main OpMode is short, easy to read, and just coordinates gamepad inputs and autonomous steps.
-
-### Scope of Subsystem and Robot Function Changes
-
-- When a change affects an overall subsystem or robot function, apply it consistently throughout the entire codebase wherever that behavior is implemented or used. Review shared subsystem classes, all affected TeleOp and Autonomous OpModes (including both competition alliance variants), standalone test OpModes, configuration, tests, simulation models, and documentation, and update each where relevant.
-- Implement shared behavior in the subsystem or shared helper whenever possible so all affected OpModes use the same logic and constants.
-- Limit a change to a single OpMode only when the request explicitly says to do so. Otherwise, a request mentioning one OpMode still requires reviewing and updating other affected uses of the same subsystem or robot function.
-
-#### Example: How Subsystems + Test OpModes + Combined OpModes Work Together
-
-```java
-// 1. SUBSYSTEM CLASS (IntakeSubsystem.java) — Plain Java class, reusable everywhere
-public class IntakeSubsystem {
-    private final DcMotorEx motor;
-
-    public IntakeSubsystem(HardwareMap hardwareMap) {
-        motor = hardwareMap.get(DcMotorEx.class, "intake");
-        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-    }
-
-    public void in()  { motor.setPower(1.0); }
-    public void out() { motor.setPower(-1.0); }
-    public void stop(){ motor.setPower(0.0); }
-}
-
-// 2. STANDALONE TEST OPMODE (IntakeTestOpMode.java) — Tests ONLY the intake on the Driver Station
-@TeleOp(name = "Test: Intake Only", group = "Test")
-public class IntakeTestOpMode extends LinearOpMode {
-    @Override
-    public void runOpMode() {
-        IntakeSubsystem intake = new IntakeSubsystem(hardwareMap);
-        waitForStart();
-        while (opModeIsActive()) {
-            if (gamepad1.right_bumper) intake.in();
-            else if (gamepad1.left_bumper) intake.out();
-            else intake.stop();
-        }
-    }
-}
-
-// 3. COMBINED COMPETITION OPMODE (CompetitionTeleOp.java) — Combines all subsystems
-@TeleOp(name = "Competition TeleOp", group = "Competition")
-public class CompetitionTeleOp extends LinearOpMode {
-    @Override
-    public void runOpMode() {
-        MecanumDrivetrain drive = new MecanumDrivetrain(hardwareMap);
-        PinpointOdometry odometry = new PinpointOdometry(hardwareMap);
-        IntakeSubsystem intake = new IntakeSubsystem(hardwareMap);
-
-        waitForStart();
-        while (opModeIsActive()) {
-            odometry.update();
-            drive.driveRobotCentric(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
-
-            if (gamepad1.right_trigger > 0.1) intake.in();
-            else if (gamepad1.left_trigger > 0.1) intake.out();
-            else intake.stop();
-
-            odometry.addTelemetry(telemetry);
-            drive.addTelemetry(telemetry);
-            telemetry.update(); // Call telemetry.update() ONCE per loop at the very end
-        }
-    }
-}
+```powershell
+.\gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug   # CI's Android check
+.\gradlew.bat :TeamCode:testDebugUnitTest --tests "org.firstinspires.ftc.teamcode.ShotPlannerTest"
+.\gradlew.bat :TeamCode:lintDebug
 ```
 
----
+- `.\tools\verify-teleop.ps1` runs the full unit suite, debug APK and lint. Add `-Sim -Scenario Mechanisms` (or `Sensors,Competition`; `-Scenario` requires `-Sim`) or `-FullSim`.
+- One simulation test: `.\gradlew.bat :TeamCode:simTeleOpTest --tests '*GateSimTest'`.
+- Keyboard review: `.\tools\review-teleop.ps1 -OpMode RedMecanumTeleOp`; close it before another Gradle build (Windows locks its jars).
+- JDK 17 or 21 (CI uses 17; 21 is locally verified), Android SDK 30 / NDK 21.3.6528147, Java 8 source/target (no `var`, records, or newer language features). The SDK path comes from `ANDROID_HOME` or the ignored `local.properties`.
 
-## 2. FTC Hardware & Loop Performance Best Practices
+## Autonomous routines (Zenith)
 
-### Initialize All Hardware Before `waitForStart()`
-- Retrieve every `DcMotorEx`, `Servo`, and I2C sensor (`GoBildaPinpointDriver`, `IMU`, etc.) from `hardwareMap` during the `INIT` phase (before `waitForStart()`).
-- **Never** call `hardwareMap.get(...)` inside the `while (opModeIsActive())` loop—initializing I2C devices mid-loop blocks the thread and causes robot lag.
-- Perform IMU calibration (`pinpoint.resetPosAndIMU()`) during `INIT` while the robot is completely stationary on the field.
+Canonical source is `autos/*.json`; `zenith.json` points at it.
 
-### Keep Loop Times Fast (Non-Blocking Code)
-- Control loop frequency directly impacts odometry accuracy, PID stability, and driver responsiveness. Aim for **50–100+ Hz** loop rates.
-- **No `sleep()` in TeleOp**: Never use `sleep()` or nested `while` loops inside a TeleOp control loop. If an action takes time (like moving a servo, waiting 300 ms, then spinning a motor), use an `ElapsedTime` timer and a state variable (`enum State { IDLE, GRABBING, LIFTING }`) so the drivetrain never freezes while a mechanism moves.
-- **Minimize I2C Reads**: Call `pinpoint.update()` **once** per loop iteration at the top of the loop, then read cached values (`getPosition()`, `getVelX()`, `getEncoderX()`, etc.) from that update.
+**Autos-first rule:** before any autonomous work, run the compile pipeline (`npm ci --ignore-scripts` if needed, then `npm run zenith:validate` → `npm run zenith:deploy`) so the current `autos/` sources become generated OpModes and APK assets for the driver hub. Reconcile every validation/deploy/`zenith:check` conflict, stale output, duplicate wrapper, or registry mismatch before editing anything else.
 
-### Motor & Encoder Configuration
-- Use `DcMotorEx` instead of `DcMotor` to access velocity (`getVelocity()`, `setVelocity()`), PIDF coefficients, and current draw.
-- When overriding motor specs (`ticksPerRev`, `maxRPM`, `gearing`), always **clone** the motor configuration first:
-  ```java
-  MotorConfigurationType motorType = motor.getMotorType().clone();
-  motorType.setTicksPerRev(28.0);
-  motorType.setMaxRPM(6000.0);
-  motor.setMotorType(motorType);
-  ```
-  Mutating `motor.getMotorType()` directly without `.clone()` alters the shared SDK singleton for all motors of that type.
-- Explicitly set `motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE)` on drivetrain and lift motors, and `FLOAT` on high-inertia flywheels.
+Run from the repo root (Node >= 22):
 
-### Gamepad Input & Edge Detection
-- **Y-Axis Sign**: Pushing a joystick forward produces a **negative** `left_stick_y` value on FTC gamepads. Always negate it (`double axial = -gamepad1.left_stick_y;`).
-- **Button Edge Detection**: For toggle actions (e.g., resetting odometry pose or toggling slow mode), detect rising edges (`currentButton && !previousButton` or SDK methods like `gamepad1.aWasPressed()`) so holding the button for 10 loops doesn't trigger the action 10 times.
-
-### Telemetry Hygiene
-- Call `telemetry.update()` **only once** at the very end of the main OpMode loop. Subsystems should only call `telemetry.addData(...)` and let the main OpMode flush the telemetry packet.
-- Report units explicitly in telemetry labels (`mm`, `in`, `deg`, `ticks/s`) so drivers and pit crew can diagnose issues quickly.
-
-### Constants & Units
-- Name every physical constant with its unit (`PINPOINT_X_POD_OFFSET_MM`, `BARE_MOTOR_TICKS_PER_REV`, `BARE_MOTOR_MAX_RPM`).
-- Keep hardware map names, pod offsets, and gear ratios in `public static final` constants at the top of the class (or in a shared `RobotConstants` file) rather than scattering magic numbers through the code.
-
----
-
-## 3. Build & Verification Workflow
-
-### Match Verification to the Change
-
-- For small, low-risk edits such as a value adjustment, routine tuning, or a localized function change, use the smallest useful checks: inspect the diff and affected callers, and run a focused test or compile check when relevant.
-- Do not run the entire unit test suite, lint suite, full simulation, or other lengthy verification by default for these changes. Run broader checks when the scope or risk warrants them (for example, shared behavior changes across subsystems, architecture changes, or regressions), when focused checks reveal a wider concern, or when explicitly requested.
-- Documentation-only edits normally need only a diff and formatting check. Report which checks ran and which were omitted; do not claim unrun verification passed.
-- The packaging requirement below still applies before committing or deploying robot code; it does not require running every test and lint task for each small edit.
-
-Before committing or deploying code to the Control Hub, verify that `TeamCode` compiles and packages cleanly from the repository root:
-
-```bash
-./gradlew.bat :TeamCode:assembleDebug
+```powershell
+npm ci --ignore-scripts          # only if node_modules is missing
+npm run zenith:validate
+npm run zenith:test
+npm run zenith:deploy -- --dry-run
+npm run zenith:deploy
+npm run zenith:check             # must report 0 writes, 0 removals
+.\gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
+.\scripts\check-zenith-apk.ps1
 ```
 
-### Optional TeleOp simulation
+- `TeamCode/src/main/assets/autos/` and `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/` are written by `zenith:deploy`. Never edit them by hand; edit `autos/`, re-deploy, and commit the generated outputs with the source. CI runs `zenith:validate`, `zenith:test` and `zenith:check`, so a stale asset or generated stub fails CI.
+- The Zenith editor's native Deploy button is not team deployment; it can create a duplicate pollen wrapper that `zenith:check` rejects. Use `npm run zenith:deploy`.
+- Routine/source names are lowercase kebab-case. `pollen-navigation-test` and its hand-written `PollenAuto` Test wrapper are reserved and retained by deployment.
+- Adding or renaming a named command requires updating both `AutonomousCommands.java` and `autos/robot.json`; `zenith:validate` checks registry parity.
+- To exercise a routine against fake hardware, copy it to `TeamCode/src/test/resources/zenith/` (never `autos/`) and run `AutonomousIntegrationTest`.
+- `PedroConfiguration.java`, `autos/robot.json`, and its deployed asset must agree; `PedroAdapterTest` fails the build otherwise. Keep the strictly pinned Pedro version in `TeamCode/build.gradle` and `autos/robot.json` identical.
+- `PedroConfiguration.TUNING_VERIFIED` is a human decision. It is currently `true` even though the checklist results are not recorded; do not flip it. Zenith and Pollen autos refuse START when it is false.
+- Keep `SLOTH_VERSION` in `TeamCode/build.gradle` matched to the Sloth runtime pulled by `com.pedropathing:tuning` (0.3.2 in this tree).
 
-SimLoop is optional and intended for major feature additions or changes. Minor edits and routine tuning
-do not require it; use proportionate existing tests and physical measurements. For a major change,
-consider an observable scenario against the affected real OpModes and both competition TeleOps when
-shared behavior is involved. If simulation is used, identify the baseline, reproduce the issue where
-applicable, assert the intended behavior, and report results and model limits. Never relax assertions,
-substitute perfect feedback, or change calibration flags to hide a failure. Do not claim unsupported or
-unrun behavior was verified. Preserve existing build requirements and working robot behavior.
+## Architecture
 
-For every major robot behavior change, explicitly record the simulation decision in the implementation
-and final report: relevant scenario(s) run, or why simulation was omitted/unsupported. This is a required
-reporting step, not a requirement to run simulation. Minor edits remain exempt. When adding an OpMode,
-update `simloop/opmode-coverage.json` and its evidence classification; never label a lifecycle smoke test
-as full behavior coverage. When adding a scenario, update `tools/teleop-test-baseline.json` and the matrix.
-Shared behavior changes should consider both actual competition wrappers and an affected isolated test.
-Keep independent physical feedback, deterministic input/environment events and observable assertions.
+- **Subsystems** are plain Java classes (`MecanumDrivetrain`, `PinpointOdometry`, `IntakeSubsystem`, `TransferSubsystem`, `GateSubsystem`, `DepollinatorSubsystem`, `TurretSubsystem`, `LinearSlideSubsystem`, `RobotStatusLights`). They take `HardwareMap` and expose update/command/telemetry methods; they must never contain `waitForStart`, `while (opModeIsActive)`, or `sleep`.
+- **Test OpModes** (`@TeleOp(group = "Test")`) isolate one mechanism or a small bench combination so it can be tested without the rest of the robot. **Competition TeleOps** are `RedMecanumTeleOp` and `BlueMecanumTeleOp`; both extend `MecanumTeleOp`, which owns the shared controls and coordination. Wrappers should only supply alliance/rehome constants.
+- **Autonomous** uses `BioBuzzRobot` (the `ZenithRobot` implementation) through `BioBuzzAutoFromFile`; generated stubs live in `zenith.generated`. `PollenAuto` is the reserved camera-collection Test wrapper; `RawForwardAutonomous` is the no-Pedro fallback.
+- `RobotLoop` owns Lynx bulk caching and loop timing. Call `loop.begin()` once at the top of each loop. Subsystems must not clear the bulk cache or call `telemetry.update()`; the OpMode flushes telemetry once at the end.
+- Team code is one flat package, `org.firstinspires.ftc.teamcode`; tests mirror it and simulation tests live in `...teamcode.sim`.
+- A shared subsystem or behavior change must be applied to both competition wrappers, the isolated test OpMode(s), autonomous commands/configuration, and docs. Don't limit it to one OpMode unless the request explicitly says so.
 
-Use `.\tools\verify-teleop.ps1` when broader verification is warranted; it runs the full ordinary unit
-test suite, debug packaging and lint, so it is not the default for small edits. Add `-Sim -Scenario
-Mechanisms`, `Sensors`, `Competition`, `Gate` or `Drivetrain`; `-FullSim` runs all available automated
-scenarios and checks the OpMode inventory. The opt-in Gradle task is `:TeamCode:simTeleOpTest`.
-For a human review use `.\tools\review-teleop.ps1 -OpMode RedMecanumTeleOp` (or Blue), then retain the
-whole session directory and reviewer notes. Recordings can be replayed headlessly with `-Replay`.
-Do not run another Gradle build while the live reviewer holds its jars open.
+## Mechanism invariants
 
-Read the [integration audit](doc/SimLoopIntegrationAudit.md), [implementation plan](doc/SimLoopTeleOpImplementationPlan.md),
-[verification matrix](doc/TeleOpVerificationMatrix.md), [model provenance](doc/SimLoopRobotModel.md)
-and [local usage](simloop/README.md). In particular, the physical Limelight (frame recorded 2026-11-05) and raw
-SimLoop both report tag +Z into the print; `LimelightObservation` converts it once to the robot's outward +Z.
-The Limelight is mounted upside down and its 3D poses stay in the inverted sensor frame (frame recorded
-2026-11-13); `LimelightObservation` also undoes that once (Rz(pi) about the optical axis), and the SimLoop
-adapter models the same sensor frame.
-Keep that single conversion point and the inverted-camera rejection regression; never silently change robot
-calibration or tag axes to get a green simulation result.
+- The drivetrain intentionally uses left motors `FORWARD` and right motors `REVERSE` (2026-11-05 correction). Verify all six motions before changing any motor direction.
+- The two transfer motors are mechanically linked and must always receive one command. Competition feed is CONTINUOUS only; the staggered mode and its GP2 B toggle were removed. Shared timing values still live in `ShootingConfiguration` and `StaggeredFeedTiming`.
+- The turret rotation servos are a locked pair: same direction, PWM range and position, enforced by `PairedServos`. Never drive one alone or give them different settings.
+- Hardware-map names, wiring and remaining safety details (slide must start fully down, gate direct on Expansion Hub port 3, Limelight/webcam on the powered USB hub) are in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md` and `doc/SoftwareConfiguration.md`. Don't rename devices without updating the Robot Configuration.
+
+## Hardware and control conventions
+
+- Initialize all motors/servos/I2C before `waitForStart`; never call `hardwareMap.get(...)` in the loop. Call `pinpoint.update()` once per loop and read cached values.
+- No `sleep` or nested waits in TeleOp; use `ElapsedTime` and a state machine so the drivetrain never freezes. Aim for 50–100+ Hz; `RobotLoop` reports loop period and work time.
+- Negate `gamepad1.left_stick_y`; use edge detection (`aWasPressed()` or previous-state flags) for toggles.
+- Use `DcMotorEx`; clone `getMotorType()` before overriding ticks/RPM/gearing (mutating it changes the SDK singleton for every motor of that type). Use `BRAKE` for holding mechanisms and `FLOAT` for the flywheel.
+- Name constants with units and keep shared values in the subsystem/config class rather than scattering magic numbers.
+- Units are mixed by layer: Pinpoint pod offsets in mm, `MotionSample`/field geometry in meters, Pedro paths/tuning in inches. Convert explicitly at boundaries (`PedroConfiguration.INCHES_PER_METER`, `MM_PER_INCH`); don't assume one unit system.
+
+## Calibration and vision invariants
+
+- The Limelight is mounted upside down, and physical tag +Z points into the print. `LimelightObservation` is the single conversion point (Rz(pi) about the optical axis, plus the +Z flip). `PhysicalLimelightFrameTest` and the inverted-camera rejection regression protect this. Never change tag axes or robot calibration to make a simulation green.
+- `PedroConfiguration` holds measured Pedro v3 dynamics; `autos/robot.json` carries the same values plus robot geometry. Change Java first, then `autos/robot.json`, then deploy. `ZenithPlannerModelTest` keeps the geometry and planner constants in sync.
+- `BioBuzzRobot` saves its latest field pose for the next TeleOp for 60 s (`AutoPoseHandoff`). After testing an auto, wait out that window, restart the Robot Controller app, or use the TeleOp corner rehome; otherwise auto aim can start from a stale pose.
+- A green desktop test or simulation is not physical acceptance. Do not claim unrun verification or relax calibration/assertions to hide a failure.
+
+## Simulation
+
+- Ordinary `testDebugUnitTest` excludes `**/teamcode/sim/**`; simulation is opt-in (`:TeamCode:simTeleOpTest` or `verify-teleop.ps1 -Sim`). CI deliberately omits it; don't add it or weaken assertions to make CI green.
+- Simulation runs the actual OpModes at 20 ms ticks and is serial; don't run two verification scripts concurrently. Preserve the whole `TeamCode/build/sim/teleop/<session>/` directory when reporting a failure; replay with `.\tools\review-teleop.ps1 -Replay '<session>\gamepads.track'`.
+- New or renamed `@TeleOp` OpMode: add exactly one entry to `simloop/opmode-coverage.json` with `behavior`, `lifecycle`, or `unsupported` (plus a reason). New or renamed simulation test: update `tools/teleop-test-baseline.json` and `doc/TeleOpVerificationMatrix.md`. `-FullSim` checks the OpMode inventory.
+
+## Deploying to the robot
+
+- `.\tools\deploy.ps1` is a Sloth hot reload for existing Java under `TeamCode/src/main/java`.
+- `.\tools\deploy.ps1 -Full` is a full APK install; use it for autos/assets, build files, libraries, `FtcRobotController`, new OpMode classes (hot reload has not been verified to register them), or the first deploy on a robot.
+- Never use Sloth for autos: auto JSON files are APK assets and need a full install. A full install also clears Sloth's reload folder. Sloth 0.3.2 crashes if OnBotJava files or External Libraries are on the hub; delete them on the Program & Manage page.
+- `-Stay` keeps the laptop on robot Wi-Fi; `-Return` rejoins the saved network; `-NoWifiSwitch` never touches Wi-Fi. The default Wi-Fi profile is `10100-RC`; override with `BIOBUZZ_ROBOT_WIFI`.
+- The deploy script joins robot Wi-Fi after building and restores the previous network even on failure. Confirm the robot is clear before installing (it restarts the Robot Controller), and don't commit/push unless asked.
+- For a full update procedure, follow the `update-robot` skill (`.claude/skills/update-robot/SKILL.md`).
+
+## Where to read more
+
+`README.md` (current robot state and controls), `doc/ZenithGuide.md` (routines, actions/conditions, deploy and test ladder), `doc/Autonomous.md` (Pedro/Ivy setup and pose handoff), `doc/CompetitionTeleOp.md` (competition controls and shooting policy), `doc/SoftwareConfiguration.md` (wiring and hardware names), `doc/TuningVerificationChecklist.md` (Pedro checks), and `simloop/README.md` with `doc/TeleOpVerificationMatrix.md` (simulation coverage, evidence and limits).

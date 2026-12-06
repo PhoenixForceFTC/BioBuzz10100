@@ -47,7 +47,7 @@ class SensorsSimTest {
         }
     }
 
-    @Test void bothAllianceCornerRehomesFallBackToCornerWhenRaisedTagsAreBelowTheImage() throws Exception {
+    @Test void bothAllianceCornerRehomesRefineFromRaisedTagsOrFallBackWhenRejected() throws Exception {
         for (String alliance : new String[]{"Red","Blue"}) for (boolean physical : new boolean[]{false,true})
                 for (boolean inInit : new boolean[]{false,true}) {
             BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot().withCamera(BioBuzzSimHardware.raisedCornerRehomeTags(),physical);
@@ -67,10 +67,16 @@ class SensorsSimTest {
             java.util.Optional<TeleOpTrace.Sample> refined = s.trace.samples.stream()
                     .filter(v -> v.phase == OpModePhase.ACTIVE && v.tick > 20
                             && v.telemetry.contains("Field rehome refinement : VISION REFINED")).findFirst();
-            // Updated 50-deg Limelight: from the corner the raised tags sit about 24 deg below the
-            // lens axis, past the ~20.5-deg half image height, so neither convention can refine.
-            assertFalse(refined.isPresent(),s.diagnostic());
-            assertTrue(s.trace.at(OpModePhase.ACTIVE,200).telemetry.contains("CORNER ONLY: Limelight refinement timed out"),s.diagnostic());
+            // 45-deg Limelight: from the corner the same-side raised tags sit about 16-19 deg below the
+            // lens axis, inside the ~20.5-deg half image height, so the physical convention refines.
+            // The test-only inverted target normal is still rejected and times out to CORNER ONLY.
+            assertEquals(physical, refined.isPresent(),s.diagnostic());
+            if (physical) {
+                assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
+                        && v.telemetry.contains("VISION REFINED: 5 fresh frames + corner reference")),s.diagnostic());
+            } else {
+                assertTrue(s.trace.at(OpModePhase.ACTIVE,200).telemetry.contains("CORNER ONLY: Limelight refinement timed out"),s.diagnostic());
+            }
             assertTrue(s.trace.at(OpModePhase.ACTIVE,250).telemetry.contains("Field localization : LOCALIZED"),s.diagnostic());
             assertEquals(0,org.firstinspires.ftc.teamcode.RobotMath.wrap(h.pinpoint.getPosition()
                     .getHeading(org.firstinspires.ftc.robotcore.external.navigation.AngleUnit.RADIANS)-heading),1e-6); // Fake Pinpoint stores float32 radians.
@@ -79,7 +85,7 @@ class SensorsSimTest {
         }
     }
 
-    @Test void syntheticCornerRefinementHoldsAutomaticFeedUntilCornerFallbackCompletes() throws Exception {
+    @Test void syntheticCornerRefinementHoldsAutomaticFeedUntilVisionRefinementCompletes() throws Exception {
         for (String alliance : new String[]{"Red","Blue"}) {
             BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot().withCamera(BioBuzzSimHardware.raisedCornerRehomeTags(),true);
             TeleOpScenario s = new TeleOpScenario(alliance+"-SYNTHETIC-corner-feed","sim.Synthetic"+alliance+"TeleOp",
@@ -96,10 +102,11 @@ class SensorsSimTest {
             h.pinpoint.attachChassisAt(x*1000,y*1000,heading);
             s.run();
             int complete = s.trace.samples.stream().filter(v -> v.phase == OpModePhase.ACTIVE
-                    && v.telemetry.contains("Field rehome refinement : CORNER ONLY: Limelight refinement timed out"))
+                    && v.telemetry.contains("Field rehome refinement : VISION REFINED: 5 fresh frames + corner reference"))
                     .mapToInt(v -> v.tick).findFirst().orElseThrow(() -> new AssertionError(s.diagnostic()));
-            // Tags are below the 50-deg camera's image from the corner; feed waits for the 3-s timeout.
-            assertTrue(complete > 25+140,s.diagnostic());
+            // At 45 degrees the same-side raised tags are inside the corner image, so refinement
+            // completes from vision; automatic feed still waits until the result is applied.
+            assertTrue(complete > 25,s.diagnostic());
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick < complete) {
                 assertEquals(.5,v.gatePosition,s.diagnostic());
                 assertFalse(v.feedingThroughOpenGate(),s.diagnostic());

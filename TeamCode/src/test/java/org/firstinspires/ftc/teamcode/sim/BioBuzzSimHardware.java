@@ -120,8 +120,8 @@ final class BioBuzzSimHardware {
                 .withPinpoint().withCamera(AprilTagLayout.empty());
     }
 
-    /** Raised-tag start Y (in). With the updated 50-deg Limelight (41-deg VFOV) the lower FOV edge
-     * clears the tags at about 65 in horizontal camera distance (~73 in robot |Y|); 40 in keeps them well centered. */
+    /** Raised-tag start Y (in). With the 45-deg Limelight (41-deg VFOV) the lower FOV edge
+     * clears the tags at about 81 in horizontal camera distance; 40 in keeps them well centered. */
     static final double RAISED_TAG_VIEW_Y_INCHES = -40;
 
     /** SimLoop tilt-up of the sticker normal: the underside sticker (30 deg from horizontal)

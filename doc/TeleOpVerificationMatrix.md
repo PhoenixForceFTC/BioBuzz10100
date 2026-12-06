@@ -1,6 +1,8 @@
 # TeleOp verification matrix
 
 > **2026-11-18 transfer change:** `transfer_motor_2` is now mechanically linked to stage 1 (both motors FORWARD, one shared command; the back rollers it used to drive were removed), so there is no separate stage 2. Stage-2 descriptions below are historical; see [TransferAndShooting.md](TransferAndShooting.md) for current behavior.
+>
+> Test names quoted in dated sections are the names at that time and may since have been renamed; `tools/teleop-test-baseline.json` and the newest section hold the current names.
 
 ## November 6, 2026 physical verification status - scope decision
 
@@ -1252,3 +1254,55 @@ Limits: the synthetic camera model now uses the new offset/height; physical fram
 not been captured. Verify with `Test: Limelight Goal State 3D` and confirm computed tag heights/planes
 before driving. No OpMode or scenario was added, so `simloop/opmode-coverage.json` and
 `tools/teleop-test-baseline.json` are unchanged.
+
+## Limelight tilt updated to 45 degrees (2026-12-03)
+
+Change: the team lowered the Limelight mount pitch from **50 to 45 degrees** above horizontal
+(lens axis 45 degrees up, front glass 45 degrees from horizontal / 45 degrees from vertical).
+This is the only Limelight change: pipeline 0, 36h11 tags, 3.25-in. tag size, camera settings,
+lens height (332.539 mm), pivot offset (97.367 mm behind the turret pivot) and yaw (0 from the
+muzzle) are unchanged. `ShootingConfiguration.CAMERA_PITCH_UP_DEG` is now `45` and feeds
+`ShootingConfiguration.MOUNT` (`ShotCoordinator` in `RedMecanumTeleOp`, `BlueMecanumTeleOp`,
+`AutoAimTestOpMode`, `BioBuzzRobot`, `PlannerRobot`), `TurretSubsystem.LIMELIGHT_MOUNT_ANGLE_DEG`,
+`GoalStateObserver` / `GoalStateTestOpMode`, `ShotCalibrationExport`, and `BioBuzzSimHardware`.
+Updated `GeometryAndPoseTest` to 45 degrees. `PhysicalLimelightFrameTest` keeps its explicit
+55-degree capture-time mount for the recorded 2026-11-05 / 2026-11-13 frames.
+
+Updated `autos/robot.json` (`shooter.robotGeometry.limelight.pitchUpDeg = 45.0`) and deployed the
+managed Zenith assets (`TeamCode/src/main/assets/autos/robot.json`, `deployment-manifest.json`),
+and updated `tools/path-planner/biobuzz-path-planner-v4.html` (`pitchUpDeg: 45`). Updated
+documentation in `README.md`, `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md`,
+`simloop/README.md`, `doc/CompetitionTeleOp.md`, `doc/SoftwareConfiguration.md`,
+`doc/LimelightGoalStateDiagnostics.md`, `doc/SimLoopRobotModel.md`, `doc/ZenithIntegrationAudit.md`,
+`doc/HardwareReviewImplementationPlan.md`, `doc/HardwareReviewImplementationStatus.md` and
+`doc/HardwareSoftwareReview.md`.
+
+Physical consequence: lowering the optical axis by 5 degrees moves the lower edge of the 41-degree
+vertical FOV from 29.5 to 24.5 degrees above horizontal, extending the straight-on view to roughly
+81 in horizontally instead of 65 in. From the corner-rehome pose the same-side raised tags now sit
+about 16-19 degrees below the lens axis, inside the ~20.5-degree half image height, so corner
+rehome can report `VISION REFINED` when that cell is raised. `SensorsSimTest` was updated from
+"always CORNER ONLY" to assert VISION REFINED for the physical convention and CORNER ONLY for the
+test-only inverted target normal; the synthetic feed scenario now waits for VISION REFINED. The
+timeout fallback itself remains covered by `TeleOpLocalizationTest` and the inverted-normal case.
+
+Simulation decision: run, because the shared Limelight projection feeds both competition TeleOps,
+`AutoAimTestOpMode`, `GoalStateTestOpMode`, autonomous vision helpers and the SimLoop camera fixture.
+Ran `:TeamCode:testDebugUnitTest` (49 suites, 379 tests, 0 failures/errors/skips),
+`:TeamCode:assembleDebug`, `:TeamCode:lintDebug`, `npm run zenith:validate` (0 errors),
+`npm run zenith:test` (21/21), `npm run zenith:check` (0 writes/removals), and
+`.\scripts\check-zenith-apk.ps1` (9 packaged assets verified). In `:TeamCode:simTeleOpTest`,
+44 of 49 tests passed. `SensorsSimTest` is 9/9 with the updated 45-degree corner expectations;
+`DrivetrainSimTest` 8/8, `GateSimTest` 4/4 and `SimRuntimeTest` 1/1 passed. The same five
+pre-existing failures recorded for the 50-degree change remain: `MechanismsSimTest` (9/11; 2
+documented frictionless-flywheel cases) and `CompetitionSimTest` (13/16;
+`bothAlliancesCornerRehomeDuringInitCalibrationWaitsForSettledPinpoint`,
+`bothAlliancesRegulateTheFlywheelWithBangBangFusion`, and
+`bothAlliancesFieldRehomeInInitAndActiveUsesPressEdgesWithoutCamera` asserting `-1.566319` vs
+`-1.643625` m).
+
+Limits: SimLoop verifies the synthetic 41-degree VFOV camera model at 45 degrees and the nominal
+corner geometry; physical on-robot frames at 45 degrees have not been captured. Verify with
+`Test: Limelight Goal State 3D` and confirm computed tag heights, planes and corner acquisition
+before driving. No OpMode or scenario was added, so `simloop/opmode-coverage.json` is unchanged;
+the two renamed Sensors cases were updated in `tools/teleop-test-baseline.json`.

@@ -17,10 +17,10 @@ public final class ShootingConfiguration {
     public static final double CAMERA_FORWARD_FROM_PIVOT_MM = -97.367;
     public static final double CAMERA_LEFT_FROM_PIVOT_MM = 0;
     public static final double CAMERA_YAW_FROM_MUZZLE_DEG = 0;
-    // Limelight lens axis above horizontal. Updated 2026-12-02 to 50 deg after hardware mount
-    // change (lens axis 50 deg up, front glass/face 40 deg from horizontal / 50 deg from vertical).
-    // Was 55 deg (team-measured 2026-11-05/06; originally 30 deg).
-    public static final double CAMERA_PITCH_UP_DEG = 50;
+    // Limelight lens axis above horizontal. Updated 2026-12-03 to 45 deg after hardware mount
+    // change (lens axis 45 deg up, front glass/face 45 deg from horizontal / 45 deg from vertical).
+    // Was 50 deg (2026-12-02), 55 deg (team-measured 2026-11-05/06; originally 30 deg).
+    public static final double CAMERA_PITCH_UP_DEG = 45;
     // Lens-center height above the tiles, re-measured 2026-12-02 (was 337; earlier 335).
     public static final double CAMERA_HEIGHT_MM = 332.539;
     // Camera/muzzle offsets use turret-local +X along the muzzle and +Y left.

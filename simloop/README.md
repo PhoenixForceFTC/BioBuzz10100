@@ -81,7 +81,7 @@ recorded separately from gamepad input, and have no effect on mechanisms absent 
 
 Competition GP2 Left Arrow requests alliance-corner rehome and a three-second
 Limelight refinement; the turret points toward its hive. Keep the chassis still
-until telemetry reports VISION REFINED or CORNER ONLY (with the 50-degree camera the corner still cannot see the raised tags at ~24 deg below the lens axis, so the Sensors corner scenarios assert CORNER ONLY). Five fresh compatible
+until telemetry reports VISION REFINED or CORNER ONLY (with the 45-degree camera the same-side raised tags are just inside the image at about 16-19 deg below the lens axis, so the Sensors physical corner scenarios assert VISION REFINED; the test-only inverted-normal fixture still asserts CORNER ONLY). Five fresh compatible
 frames after measured turret settling refine position with the corner prior.
 GP2 yaw input or turret home cancels refinement; automatic feed waits while
 pending. The built-in raised-audience profile has no red-far raised tags; use
@@ -96,7 +96,7 @@ Profiles:
 Both profiles report poses in the inverted sensor frame of the upside-down Limelight (Rz(pi) about the optical
 axis), as the physical camera does; SimLoop's upright stickers already match how the robot sees the field's.
 
-Raised profiles start at alliance X = +/-12.75 in, Y = -40 in (`RAISED_TAG_VIEW_Y_INCHES`; the 50-degree camera's lower 41-deg VFOV edge reaches roughly 65 in horizontally from the lens), heading = pi, with audience cells raised.
+Raised profiles start at alliance X = +/-12.75 in, Y = -40 in (`RAISED_TAG_VIEW_Y_INCHES`; the 45-degree camera's lower 41-deg VFOV edge reaches roughly 81 in horizontally from the lens), heading = pi, with audience cells raised.
 They require a camera-equipped fixture. The robot is not handed this field pose: it must acquire a
 reference from camera observations. Camera settings, visibility, latency and finite turret response
 remain simulated. Neither profile invents measured shot rows or scores real balls.
