@@ -1,0 +1,48 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "new-auto",
+  "title": "new-auto",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -9,
+      "yIn": -64.71,
+      "headingRad": 1.5708,
+      "provenance": "MEASURED 2026-11-29: facing +Y with the rear face on the audience wall (y = -72 in), the Pinpoint/chassis-square centre sits 185.175 mm (7.290 in) ahead of it, so y = -64.71. x is still a draft; the left and right extents are 160.35 mm each (right set symmetric 2026-11-30)."
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "path1",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -54,
+              "yIn": -28.5,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -61.5,
+            "yIn": 24.5,
+            "headingRad": 1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.5708,
+        "toRad": 1.5708
+      }
+    }
+  ]
+}

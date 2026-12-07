@@ -4,11 +4,18 @@ import com.pedropathing.tuning.autotune.*;
 import com.pedropathing.tuning.autotune.Display.FourWheelBot.Wheel;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+import org.firstinspires.ftc.teamcode.MecanumDrivetrain;
+
 enum Direction {
     @DisplayName("Forward") FORWARD,
     @DisplayName("Reversed") REVERSE
 }
 
+/**
+ * Pedro's mecanum direction procedure, adapted to V1: it defaults to MecanumDrivetrain's motor
+ * names and reports MecanumDrivetrain's one-direction-per-side constants. Raise the wheels
+ * off the floor; each motor spins at half power with the SDK's default FORWARD direction.
+ */
 public class MecanumTuner extends Procedure {
     public MecanumTuner() {
         super("Mecanum Tuner", "A procedure to find the directions of mecanum wheels.");
@@ -17,10 +24,10 @@ public class MecanumTuner extends Procedure {
     @Override
     public void run() throws InterruptedException {
         Inputs motorNames = inputs("Mecanum Motor Names", "Enter the names in HardwareMap of your drivetrain motors.");
-        Inputs.Field<String> frontLeftName = motorNames.s("Front Left Name");
-        Inputs.Field<String> frontRightName = motorNames.s("Front Right Name");
-        Inputs.Field<String> backLeftName = motorNames.s("Back Left Name");
-        Inputs.Field<String> backRightName = motorNames.s("Back Right Name");
+        Inputs.Field<String> frontLeftName = motorNames.s("Front Left Name").withDefault("leftfront");
+        Inputs.Field<String> frontRightName = motorNames.s("Front Right Name").withDefault("rightfront");
+        Inputs.Field<String> backLeftName = motorNames.s("Back Left Name").withDefault("leftback");
+        Inputs.Field<String> backRightName = motorNames.s("Back Right Name").withDefault("rightback");
         awaitInputs(motorNames);
 
         confirmation("Motor Directions", "Each drivetrain motor will spin, one at a time. After each one, you will enter whether it spun forward or reversed. You may use the interactive diagram to see which wheel should be spinning and which direction is forward.");
@@ -30,25 +37,23 @@ public class MecanumTuner extends Procedure {
         Direction backLeftDirection = testMotor(Wheel.BACK_LEFT, "Back Left", backLeftName.get());
         Direction backRightDirection = testMotor(Wheel.BACK_RIGHT, "Back Right", backRightName.get());
 
-        result("frontLeftName", frontLeftName.get());
-        result("frontRightName", frontRightName.get());
-        result("backLeftName", backLeftName.get());
-        result("backRightName", backRightName.get());
+        if (frontLeftDirection != backLeftDirection || frontRightDirection != backRightDirection)
+            abort("MecanumDrivetrain uses one direction per side, but front and back disagree (left: "
+                    + frontLeftDirection + "/" + backLeftDirection + ", right: " + frontRightDirection + "/"
+                    + backRightDirection + "). Check motor ports, wiring and configuration names, then try again.");
+
         result("frontLeftDirection", frontLeftDirection);
         result("frontRightDirection", frontRightDirection);
         result("backLeftDirection", backLeftDirection);
         result("backRightDirection", backRightDirection);
+        result("LEFT_MOTOR_DIRECTION (installed)", MecanumDrivetrain.LEFT_MOTOR_DIRECTION);
+        result("RIGHT_MOTOR_DIRECTION (installed)", MecanumDrivetrain.RIGHT_MOTOR_DIRECTION);
+        result("Matches installed", frontLeftDirection.name().equals(MecanumDrivetrain.LEFT_MOTOR_DIRECTION.name())
+                && frontRightDirection.name().equals(MecanumDrivetrain.RIGHT_MOTOR_DIRECTION.name()));
 
-        code(Language.JAVA, "public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {\n" +
-                "    c.frontLeftName.set(\"" + frontLeftName.get() + "\");\n" +
-                "    c.frontRightName.set(\"" + frontRightName.get() + "\");\n" +
-                "    c.backLeftName.set(\"" + backLeftName.get() + "\");\n" +
-                "    c.backRightName.set(\"" + backRightName.get() + "\");\n" +
-                "    c.frontLeftDirection.set(DcMotorSimple.Direction." + frontLeftDirection + ");\n" +
-                "    c.frontRightDirection.set(DcMotorSimple.Direction." + frontRightDirection + ");\n" +
-                "    c.backLeftDirection.set(DcMotorSimple.Direction." + backLeftDirection + ");\n" +
-                "    c.backRightDirection.set(DcMotorSimple.Direction." + backRightDirection + ");\n" +
-                "});");
+        code(Language.JAVA, "// MecanumDrivetrain.java\n" +
+                "public static final DcMotor.Direction LEFT_MOTOR_DIRECTION = DcMotor.Direction." + frontLeftDirection + ";\n" +
+                "public static final DcMotor.Direction RIGHT_MOTOR_DIRECTION = DcMotor.Direction." + frontRightDirection + ";");
     }
 
     private Direction testMotor(Wheel wheel, String displayName, String hardwareName) throws InterruptedException {
@@ -82,13 +87,13 @@ class SpinMotor extends TuningOpMode<Void> {
         this.name = hardwareName;
     }
 
-    @SuppressWarnings("StatementWithEmptyBody")
     @Override
     protected Void runTuningOpMode() {
         DcMotor motor = hardwareMap.dcMotor.get(name);
         waitForStart();
         motor.setPower(0.5);
         while (opModeIsActive()) {
+            idle();
         }
         motor.setPower(0);
         return null;

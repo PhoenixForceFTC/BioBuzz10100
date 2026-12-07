@@ -1,3 +1,111 @@
+# BioBuzz 10100 — V1 Codebase Overview
+
+November 5 drive-direction correction: shared drivetrain motor directions are left
+FORWARD and right REVERSE, correcting all translation and rotation in both alliance
+TeleOps, standalone drive tests and autonomous. See [drive configuration](doc/Drivetrain.md).
+
+November 4 software integration: [final TeleOp audit](doc/TeleOpConsistencyChecklist.md) records collection while aiming, GP2 auto offsets, independent status lights and the retained current controls. Bench tuning/interlocks remain explicitly documented diagnostic policies.
+
+Optional laptop TeleOp simulation is available through `.\tools\verify-teleop.ps1 -Sim`;
+the default `.\tools\verify-teleop.ps1` runs ordinary tests, APK packaging and lint only.
+Coverage now includes actual mechanism tests, both competition TeleOps, and recorded keyboard review.
+See the [integration audit and physical-validation limits](doc/SimLoopIntegrationAudit.md). See
+[local simulation usage](simloop/README.md) and the [coverage/evidence matrix](doc/TeleOpVerificationMatrix.md).
+
+Current shooter uses a goBILDA 5203 Yellow Jacket 6000 RPM motor with 1:1 motor-to-flywheel drive: configured motor and flywheel free-speed estimate 6000 RPM, target cap 6000 RPM. Shooter controls and profiles use flywheel output RPM: competition idles at 3000 RPM; the combined bench test has no idle. Turret PWM direction follows the reported mounting. Competition enables bounded encoder corrections above 3 degrees and stops adjusting below 1.5 degrees; diagnostic defaults remain OFF. See [current competition decisions](doc/CompetitionTeleOp.md). See [bench controls and verification](doc/IntakeShooterTest.md).
+
+The October 23 hardware-review implementation and calibration boundaries are recorded in [HardwareReviewImplementationStatus.md](doc/HardwareReviewImplementationStatus.md). New diagnostics include `Test: Limelight Goal State 3D`; shot calibration displays session averages on the Driver Station without saving files. Automatic firing and pollen autonomous remain inhibited by the documented unvalidated calibration defaults.
+
+Robot controls and calibration dependencies are documented in [SoftwareConfiguration.md](doc/SoftwareConfiguration.md). All autonomous programs use **Pedro Pathing v3 + Ivy through Zenith**; see [autonomous setup and named commands](doc/Autonomous.md). The pollen navigator is a Test-group experiment. Match routes still need to be authored, and physical Pedro/shooting/camera calibration remains required. Build and test with `.\gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug`.
+
+Autonomous coders: start with the [Zenith guide](doc/ZenithGuide.md): the robot's features, all **52 actions and 28 conditions**, examples, testing and deployment. The [integration audit](doc/ZenithIntegrationAudit.md) compares the implementation with the plan and official runtime; the [verification record](doc/ZenithVerification.md) separates passing software checks from pending UI and physical acceptance. Edit canonical `autos/` files and run `npm run zenith:deploy` before packaging.
+
+
+This branch (`V1`) is a clean fork of the official **FTC Robot Controller SDK v12.0** (`20260907-090034`) with our team's drivetrain and odometry code in `TeamCode`.
+
+Confirmed servo supply: [goBILDA 6V Servo Power Injector 3125-0001-0001](https://www.gobilda.com/6v-servo-power-injector-6-channel-8-15v-input/), providing regulated 6 V across six channels. Pinpoint is on **Control Hub I2C port 0**, configured as `pinpoint`.
+
+- **Coding Standards & Subsystem Architecture**: See [AGENTS.md](AGENTS.md) for FTC robot code best practices, including how to split mechanisms into reusable **Subsystem classes**, standalone **Test OpModes**, and **Combined Competition OpModes**.
+- **TeamCode Reference**: See [TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md) for detailed hardware documentation.
+
+### Deploying to the robot (Sloth + automatic Wi-Fi switching)
+
+In Android Studio pick a configuration from the **Robot** folder of the run menu (shared from `.run/`).
+`.\tools\deploy.ps1` runs the same Gradle tasks (defined in `tools/robot-deploy.gradle`) from a terminal.
+
+| Run configuration | Command line | Use it for |
+| --- | --- | --- |
+| Robot - Sloth Deploy | `.\tools\deploy.ps1` | Code changes in `org.firstinspires.ftc.teamcode`: ~200 KB hot reload, no app restart; applies once no OpMode is running |
+| Robot - Sloth Deploy (stay on robot Wi-Fi) | `.\tools\deploy.ps1 -Stay` | Repeated reloads without hopping networks each time |
+| Robot - Full Install | `.\tools\deploy.ps1 -Full` | First deploy on a robot, or after changing libraries, any `build.gradle`, `FtcRobotController`, assets or `@Pinned` classes |
+| Robot - Return to home Wi-Fi | `.\tools\deploy.ps1 -Return` | Going back after a "stay" deploy |
+
+- **Wi-Fi switching** (`tools/robot-wifi.ps1`): the build runs first, while you still have internet. With the
+  hub on USB-C, Wi-Fi is left alone. Otherwise it joins the saved Windows Wi-Fi profile `10100-RC` (connect once
+  by hand so Windows stores the password; set `BIOBUZZ_ROBOT_WIFI` for another robot), deploys over adb at
+  `192.168.43.1:5555`, then rejoins your previous network, even if the deploy failed. `-NoWifiSwitch`
+  (`-Probot.noWifi`) never touches Wi-Fi. This replaces [Pusher](https://github.com/PzmuV1517/Pusher), whose
+  unsigned exe Windows Smart App Control blocks.
+- Full Install runs `installDebug`, which first clears Sloth's reload folder `/sdcard/FIRST/dairy/sloth` so an
+  older reload cannot shadow the new APK, then starts the Robot Controller app. Android Studio's normal Run
+  (the `TeamCode` app configuration) also clears it, but does not switch Wi-Fi.
+- Sloth 0.3.2 crashes if OnBotJava files or External Libraries are on the hub; delete them on the
+  Program & Manage page. `SLOTH_VERSION` in `TeamCode/build.gradle` must match the Sloth runtime that
+  `com.pedropathing:tuning` pulls in. Dashboard is Slothboard (FTC Dashboard 0.6.0 patched for reloads).
+
+Turret rotation, hood, and depollinator servos are **Axon MAX+**; the gate is a **goBILDA 2000 Series Dual Mode Super Speed (2000-0025-0004)** in positional mode. References to Axon MAX mean MAX+. The rated maximum speed at **6.0 V is 0.115 s/60°** (about **521.74°/s** at the shaft; **260.87°/s** at the hood through its 2:1 linkage), per the [manufacturer specification](https://docs.axon-robotics.com/archive/max). `AxonMaxPlus` centralizes this rating and the robot's programmed 355° / 500–2500 us settings. Travel estimates are not physical position feedback; verify programmed range and loaded timing on the robot. The gate uses 300° travel over 500–2500 us: closed `0.5`, open `0.2` (90° CW viewed from the output shaft with REVERSE direction). Its [manufacturer specification](https://www.gobilda.com/2000-series-dual-mode-servo-25-4-super-speed/) rates 0.043 s/60° at 6.0 V (0.0645 s for 90°); the competition staggered delay is 0.10 s (diagnostic/autonomous default 0.20 s). The gate servo is wired directly to Expansion Hub servo port 3, bypassing the 6 V power injector. It receives immediate full-position targets without software ramping for maximum available speed. The 0.043 s/60-degree rating at 6 V is catalog reference only; actual direct-hub loaded speed is unmeasured.
+
+## Current State of the Code (`V1`)
+
+Both final alliance TeleOps use either controller's RB to force intake and stage-1
+loading forward past full, LB to reverse only intake and pause loading, and both
+bumpers to stop collection. Release restores automatic collection. Shooting and
+gate behavior retain priority. See [competition controls](doc/CompetitionTeleOp.md).
+
+Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the full-power transfer command (both linked transfer motors) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.10 s, and closes the gate after the shared 0.20 s feed (0.30 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the shared 0.10 s delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged.
+
+The transfer is a single stage since 2026-11-18: `transfer_motor_2` is mechanically linked to `transfer_motor_1` (the back rollers it used to drive were removed), both are FORWARD and always share one command. The bench retains its 0.10 s gate / 0.40 s feed / 0.50 s open window. See [transfer sequence, settings and test controls](doc/TransferAndShooting.md).
+
+The codebase follows the 3-layer modular architecture described in [AGENTS.md](AGENTS.md):
+
+1. **Layer 1 — Subsystem Classes (Plain Java Classes)**:
+   - **[MecanumDrivetrain.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/MecanumDrivetrain.java)**: Four **goBILDA 5000-0002-4008 bare motors** with 20T:80T gears and coaxial 30T:91T belt drive: **12.133333:1 motor-to-wheel reduction**. Motor settings are `28 ticks/rev`, `5800 RPM` catalog-tested no-load at 12 V, internal gearing `1:1`, `RUN_USING_ENCODER` and `BRAKE`; the 104-mm goBILDA mecanum wheels with 30A rollers have `339.733333 motor ticks/rev` and a `478.02 RPM` no-load estimate. Retains `1.1x` lateral strafe compensation. See [hardware, units and calibration](doc/Drivetrain.md).
+   - **[PinpointOdometry.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PinpointOdometry.java)**: Encapsulates the **goBILDA Pinpoint Odometry Computer** (`"pinpoint"`) paired with two **goBILDA 4-Bar Odometry Pods** (`3110-0001-0002`, 32 mm wheel, 2000 CPR $\approx 19.8944\text{ ticks/mm}$):
+     - **Forward/Backward (X) Pod**: $24.80\text{ mm} + \frac{14.40\text{ mm}}{2} = +32.00\text{ mm}$ left of center (`xOffset = +32.00 mm`), and $72.20\text{ mm}$ back of center.
+     - **Left/Right Strafe (Y) Pod**: $81.20\text{ mm} - \frac{14.40\text{ mm}}{2} = 74.00\text{ mm}$ behind center (`yOffset = -74.00 mm`), and $33.80\text{ mm}$ right of center.
+     - **Pod Encoder Directions**: X pod `EncoderDirection.FORWARD`, Y pod `EncoderDirection.REVERSED` (hand-push measured 2026-11-13: forward = +X, left = +Y). A reversed pod mirrors that axis and makes auto aim turn the wrong way.
+   - **[TurretSubsystem.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/TurretSubsystem.java)**: Encapsulates the turret rotation servos, REV Through-Bore Encoder V1, pitch/hood servo, 6000 RPM shooter flywheel motor, and Limelight 3A goal tracking:
+     - **Turret Rotation Servos (`"turret_servo_1"`, `"turret_servo_2"`)**: Two Axon MAX+ servos in Servo Mode (`500–2500 us` PWM, `355°` range) on Expansion Hub Servo Ports 1 & 2 (powered via goBILDA 6V Servo Power Injector), geared `1:1` with turret rotation. Home (`0.5`) points robot-right at heading `90°`. Robot headings increase clockwise: front `0°`, right `90°`, back `180°`, left `270°`; headings between `265°` and `275°` are excluded. Internal servo-relative yaw remains `-175°..+175°`, counterclockwise from right-facing home.
+     - **Turret Rotation Encoder**: REV Through-Bore Encoder V1 (`8192 CPR`) on Expansion Hub Quadrature Port 1, read through `intake_motor` (`turret_encoder` is a standalone configuration alias). Geared `108T Turret : 40T Encoder` (`2.7x` faster = `22,118.4 ticks/turret rev`, `61.44 ticks/deg`). Homing captures a software zero without resetting the shared channel. The intake has no encoder; transfer stage 1's own motor encoder uses port 2 for speed telemetry (stage 1 runs full power).
+     - **Turret Pitch / Hood Servo (`"turret_pitch"`)**: Axon MAX+ servo in Servo Mode on Expansion Hub Servo Port 0, linked `2:1` with turret pitch angle. Home position `0.573239` (13 hood degrees below the original servo 0.5 reference; the measured physical +15° position) is the new +15° command reference. Increasing PWM lowers elevation to -15° over 30° of hood travel (60° shaft travel, servo position approximately `0.742254`).
+     - **Turret Shooter / Flywheel Motor (`"turret_motor"`)**: 6000 RPM goBILDA 5203 Yellow Jacket motor on Expansion Hub Motor & Quadrature Port 0 (`28.0 ticks/rev`, `6000.0 configured RPM`, `RUN_USING_ENCODER`, `FLOAT`, 1:1 motor-to-flywheel drive).
+     - **Limelight 3A (`"limelight"`)**: Connected via powered USB hub to Control Hub USB 3.0 port, mounted `30.0°` up from horizontal toward the goal (per-tag metric 3D poses supply observed height and range, rotating camera transforms, pose history and the shared compensated shot planner).
+   - **[LinearSlideSubsystem.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/LinearSlideSubsystem.java)**: Side linear slide on a single Axon MAX+ in continuous mode (`"slide_servo"`, Expansion Hub Servo Port 5) with analog feedback (`"slide_encoder"`, Control Hub Analog Port 1: the white wire of the 0-1 connector). The shot blocker is permanently attached; there is no claw. Competition: GP2 right-stick click extends the slide and GP2 left-stick click homes it. The slide must start fully down; fully up is 700 degrees (about 1.94 turns) counterclockwise (viewed from the servo face) from the INIT angle.
+2. **Layer 2 — Standalone Mechanism Test OpModes (`@TeleOp(group = "Test")`)**:
+   - **[LinearSlideTestOpMode.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/LinearSlideTestOpMode.java)** (`"Test: Linear Slide"`): Slide only, with the competition toggle plus GP2 left-stick Y manual slide power and GP2 Back re-zero for measuring travel.
+   - **[IntakeShooterTestOpMode.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/IntakeShooterTestOpMode.java)** (`"Test: Intake + Index + Shooter"`): Combined bench test for the assembled intake, index, gate and turret. Shooting follows the competition TeleOp: hold RT to spin, RT + LT for an automatic shot once ready (continuous feed; bench-only, the transfer starts 0.10 s after the gate-open command), GP1 B or GP2 RT manual feed, GP2 LT inhibit, GP1 Back stop. The flywheel runs only while RT is held (no idle); Y/A change the RT RPM by 100 and D-pad Right/Left by 10. Motors start idle; B stops motor commands and closes the gate. No drivetrain, odometry or camera is required. See [controls and test sequence](doc/IntakeShooterTest.md).
+   - **[DrivetrainTestOpMode.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/DrivetrainTestOpMode.java)** (`"Test: Drivetrain Only"`): Tests `MecanumDrivetrain` by itself (normal joystick driving, `RB + X/Y/A/B` single-wheel 25% power tests, and `X/Y/A/B` alone for a fixed 30% drive: Y forward, A backward, X strafe left, B strafe right) without requiring the Pinpoint to be wired.
+   - **[PinpointTestOpMode.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PinpointTestOpMode.java)** (`"Test: Pinpoint Odometry Only"`): Tests `PinpointOdometry` by itself with motors unpowered so you can push the robot by hand and verify X, Y, Heading, and raw 4-bar pod counts.
+   - **[ServoZeroCalibrationOpMode.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/ServoZeroCalibrationOpMode.java)** (`Calibrate: DISCONNECTED Servo RAW`, group `Calibration`): Select ONE mechanically disconnected servo with D-pad Left/Right. After START, both bumpers toggle arming; hold RT plus A/X/Y for midpoint/0/1. No command is sent at INIT or START. Installed turret/hood, gate and depollinator use their bounded subsystem tests; coupled turret servos are tested together.
+   - **[TurretTestOpMode.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/TurretTestOpMode.java)** (`"Test: Turret"`): Manual turret mechanism test (rotation, `0°–30°` downward hood travel (+15° to -15° launch elevation) stepping from `0.573239`, flywheel, homing, and Through-Bore Encoder verification). Limelight and odometry are not initialized; no automatic aiming is performed.
+   - **[AutoAimTestOpMode.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/AutoAimTestOpMode.java)** (`"Test: Auto Aim"`): Tests the shared competition aiming coordinator using Limelight, Pinpoint odometry, and the turret. Hold GP1 `RT` to aim; additionally hold `RB` to spin the flywheel. `A` rehomes the turret, `B`/`X` selects Red/Blue, and odometry selects the nearest alliance cell. RS-X manually scans with RT released. Push the chassis by hand; drivetrain, intake, transfer, and gate are not initialized, and feeding is inhibited. Uses competition `TELEOP_ODOMETRY` localization and encoder correction. Mapped raised tags establish the field reference; unmeasured defaults block calibrated hood/RPM and automatic firing while field-referenced yaw remains available.
+3. **Layer 3 — Combined TeleOp (`@TeleOp(group = "Competition")`)**:
+   - **[MecanumTeleOp.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/MecanumTeleOp.java)** (shared base for `Mecanum TeleOp - Red` and `Mecanum TeleOp - Blue`): Combines `MecanumDrivetrain`, `PinpointOdometry`, and `TurretSubsystem` on **Controller 1 (`gamepad1`)** and **Controller 2 (`gamepad2`)**.
+   Competition field rehome: press GP2 D-pad Left while seated rear/side against
+   the corner opposite your pollen depot, front inward. Blue: audience-right,
+   180 degrees; Red: far-left, 0 degrees. Works in INIT/ACTIVE once per press;
+   Keep still while the turret aims the Limelight and refines the position from
+   five fresh frames; telemetry reports VISION REFINED or CORNER ONLY after a
+   three-second timeout. With the measured 55-degree Limelight the raised tags
+   are below the image from the corner, so expect CORNER ONLY.
+   GP2 X remains turret home.
+   See [placement and coordinates](doc/CompetitionTeleOp.md).
+
+4. **Autonomous pollen collection**:
+   - **[PollenAuto.java](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenAuto.java)** (`Test: Pollen Navigation (Pedro + Ivy)`, group `Test`): Diagnostic C270 collection using Pedro paths/holds scheduled by Ivy through Zenith. Retains close-frame confirmation, bounded blind pickup, target-loss stopping and time/travel/full-queue limits. Requires Pedro and camera calibration. This is separate from the real match routines. See [camera setup and tuning](doc/PollenAuto.md).
+
+---
+
 ## NOTICE
 
 This repository contains the public FTC SDK for the BIOBUZZ (2026-2027) competition season.
