@@ -10,7 +10,6 @@ import com.pedropathing.tuning.autotune.Procedure;
 import com.pedropathing.tuning.autotune.TuningOpMode;
 import com.pedropathing.utils.Angle;
 import com.pedropathing.utils.Utils;
-import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -20,19 +19,6 @@ import java.util.function.Function;
 import static com.pedropathing.utils.Utils.linearFit;
 import static com.pedropathing.utils.Utils.quadraticFit;
 
-/**
- * Pedro's Foresight tuner (from the Pedro quickstart via master), adapted to V1:
- * <ul>
- *   <li>Hardware comes from PedroTuningHardware: V1's open-loop MecanumDrivetrain at full power
- *       and PinpointOdometry, the same subsystems PedroDrive uses for autonomous.</li>
- *   <li>V1 keeps BRAKE at zero power (Pedro's revhub Mecanum floats), so its coasting stop
- *       {@code stop(false)} is V1's {@code stop()}. Natural deceleration is therefore measured
- *       as V1 autonomous actually slows.</li>
- *   <li>Every measurement loop ends on Driver Station STOP, stops the wheels and reports nothing.</li>
- *   <li>The generated code targets PedroConfiguration and autos/robot.json.</li>
- * </ul>
- * Measurement maths and procedure order are unchanged.
- */
 public class ForesightTuner extends Procedure {
     Function<HardwareMap, Localizer> localizerFunction;
     Function<HardwareMap, Drivetrain> drivetrainFunction;
@@ -107,64 +93,32 @@ public class ForesightTuner extends Procedure {
         result("coast kV", coast);
         result("brake kV", brake);
 
-        // V1: these replace PedroConfiguration's examples and must be mirrored in autos/robot.json.
-        // Primary gains apply at or above 2.5 in of error, secondary gains below it.
         code(Language.JAVA,
-                "// PedroConfiguration.java constants\n" +
-                "public static final double MAX_FORWARD_VELOCITY_IN_PER_SEC = " + forwardVelocity + ";\n" +
-                "public static final double MAX_STRAFE_VELOCITY_IN_PER_SEC = " + strafeVelocity + ";\n" +
-                "public static final double FORWARD_DECELERATION_IN_PER_SEC_SQUARED = " + forwardDeceleration + ";\n" +
-                "public static final double STRAFE_DECELERATION_IN_PER_SEC_SQUARED = " + strafeDeceleration + ";\n" +
-                "public static final double FORWARD_LINEAR_BRAKE_SECONDS = " + forwardLinear + ";\n" +
-                "public static final double STRAFE_LINEAR_BRAKE_SECONDS = " + strafeLinear + ";\n" +
-                "public static final double FORWARD_QUADRATIC_BRAKE_SEC_SQUARED_PER_IN = " + forwardQuadratic + ";\n" +
-                "public static final double STRAFE_QUADRATIC_BRAKE_SEC_SQUARED_PER_IN = " + strafeQuadratic + ";\n" +
+        "public static ForesightConfig foresightConfig = new ForesightConfig(\n" +
+                "            c -> {\n" +
+                "                Controller primaryTranslationalForward = Controller.proportional("+forwardTranslationalPrimary+");\n" +
+                "                Controller secondaryTranslationalForward = Controller.proportional("+forwardTranslationalSecondary+");\n" +
+                "                Controller primaryTranslationalLateral = Controller.proportional("+strafeTranslationalPrimary+");\n" +
+                "                Controller secondaryTranslationalLateral = Controller.proportional("+strafeTranslationalSecondary+");\n" +
                 "\n" +
-                "// PedroConfiguration.create(), inside the ForesightConfig lambda\n" +
-                "c.forwardTranslational.set(Controller.piecewise(Controller.proportional(" + forwardTranslationalSecondary + "))\n" +
-                "        .put(2.5, Controller.proportional(" + forwardTranslationalPrimary + ")));\n" +
-                "c.strafeTranslational.set(Controller.piecewise(Controller.proportional(" + strafeTranslationalSecondary + "))\n" +
-                "        .put(2.5, Controller.proportional(" + strafeTranslationalPrimary + ")));\n" +
-                "c.coast.set(Controller.proportionalFeedforward(" + coast + "));\n" +
-                "c.brake.set(Controller.proportionalFeedforward(" + brake + "));\n" +
-                "c.headingFeedback.set(Controller.proportional(" + heading + "));\n" +
-                "c.headingBrakeCoefficients.set(Vector2D.cartesian(" + headingLinear + ", " + headingQuadratic + "));");
-
-        String gainNote = "; near-path gain (below 2.5 in): Zenith models one translational gain";
-        code(Language.JSON,
-                "// autos/robot.json \"kinematics\" values (copy to TeamCode/src/main/assets/autos/robot.json too)\n" +
-                "\"maxForwardVelInPerS\": " + measured(forwardVelocity, "") + ",\n" +
-                "\"maxStrafeVelInPerS\": " + measured(strafeVelocity, "") + ",\n" +
-                "\"forwardDecelInPerS2\": " + measured(forwardDeceleration, "") + ",\n" +
-                "\"strafeDecelInPerS2\": " + measured(strafeDeceleration, "") + ",\n" +
-                "// \"follower\" values\n" +
-                "\"brakeLinearForwardS\": " + measured(forwardLinear, "") + ",\n" +
-                "\"brakeLinearStrafeS\": " + measured(strafeLinear, "") + ",\n" +
-                "\"brakeQuadraticForwardS2PerIn\": " + measured(forwardQuadratic, "") + ",\n" +
-                "\"brakeQuadraticStrafeS2PerIn\": " + measured(strafeQuadratic, "") + ",\n" +
-                "\"headingBrakeLinearS\": " + measured(headingLinear, "") + ",\n" +
-                "\"headingBrakeQuadraticS2PerRad\": " + measured(headingQuadratic, "") + ",\n" +
-                "\"forwardTranslationalPowerPerIn\": " + measured(forwardTranslationalSecondary, gainNote) + ",\n" +
-                "\"strafeTranslationalPowerPerIn\": " + measured(strafeTranslationalSecondary, gainNote) + ",\n" +
-                "\"headingPowerPerRad\": " + measured(heading, "") + ",\n" +
-                "\"coastPowerPerInPerS\": " + measured(0, "; coast is feedforward-only") + ",\n" +
-                "\"coastFeedforwardPowerPerInPerS\": " + measured(coast, "") + ",\n" +
-                "\"brakeFeedforwardPowerPerInPerS\": " + measured(brake, ""));
-    }
-
-    private static String measured(double value, String note) {
-        return "{\"value\": " + value + ", \"provenance\": \"MEASURED: V1 Pedro Foresight tuner" + note + "\"}";
-    }
-}
-
-/** V1: a measurement ended by Driver Station STOP stops the wheels and reports nothing. */
-final class Stopped {
-    private Stopped() {}
-
-    static void check(LinearOpMode opMode, Drivetrain drivetrain) throws InterruptedException {
-        if (!opMode.isStopRequested()) return;
-        drivetrain.stop();
-        throw new InterruptedException("Stopped before the measurement finished");
+                "                c.forwardTranslational.set(Controller.piecewise(secondaryTranslationalForward).put(2.5, primaryTranslationalForward));\n" +
+                "                c.strafeTranslational.set(Controller.piecewise(secondaryTranslationalLateral).put(2.5, primaryTranslationalLateral));\n" +
+                "\n" +
+                "                c.coast.set(Controller.proportionalFeedforward("+coast+"));\n" +
+                "                c.brake.set(Controller.proportionalFeedforward("+brake+"));\n" +
+                "\n" +
+                "                c.headingFeedback.set(Controller.proportional("+heading+"));\n" +
+                "                c.headingBrakeCoefficients.set(Vector2D.cartesian("+headingLinear+", "+headingQuadratic+"));\n" +
+                "\n" +
+                "                c.linearBrakeCoefficients.set(Matrix.diag("+forwardLinear+", "+strafeLinear+"));\n" +
+                "                c.quadraticBrakeCoefficients.set(Matrix.diag("+forwardQuadratic+", "+strafeQuadratic+"));\n" +
+                "\n" +
+                "                c.maxAchievableForwardVelocity.set("+forwardVelocity+");\n" +
+                "                c.maxAchievableStrafeVelocity.set("+strafeVelocity+");\n" +
+                "                c.naturalForwardDeceleration.set("+forwardDeceleration+");\n" +
+                "                c.naturalStrafeDeceleration.set("+strafeDeceleration+");\n" +
+                "            }\n" +
+                "    );");
     }
 }
 
@@ -203,7 +157,7 @@ class ForwardVelocity extends TuningOpMode<Double> {
         localizer.setPose(Pose.zero());
         localizer.update();
 
-        while (!end && !isStopRequested()) {
+        while (!end) {
             localizer.update();
             if (Math.abs(localizer.pose().x()) > distance) {
                 end = true;
@@ -216,7 +170,6 @@ class ForwardVelocity extends TuningOpMode<Double> {
             }
         }
 
-        Stopped.check(this, drivetrain);
         drivetrain.stop();
         double average = 0;
         for (double velocity : velocities) {
@@ -262,7 +215,7 @@ class StrafeVelocity extends TuningOpMode<Double> {
         localizer.setPose(Pose.zero());
         localizer.update();
 
-        while (!end && !isStopRequested()) {
+        while (!end) {
             localizer.update();
             if (Math.abs(localizer.pose().y()) > distance) {
                 end = true;
@@ -275,7 +228,6 @@ class StrafeVelocity extends TuningOpMode<Double> {
             }
         }
 
-        Stopped.check(this, drivetrain);
         drivetrain.stop();
         double average = 0;
         for (double velocity : velocities) {
@@ -326,7 +278,7 @@ class ForwardDeceleration extends TuningOpMode<Double> {
 
         drivetrain.drive(power, false);
 
-        while (!stopping && !isStopRequested()) {
+        while (!stopping) {
             localizer.update();
             double currentVelocity = localizer.twist().toVector2D().x();
             if (Math.abs(currentVelocity) > velocity) {
@@ -334,13 +286,13 @@ class ForwardDeceleration extends TuningOpMode<Double> {
                 previousTimeNano = System.nanoTime();
 
                 stopping = true;
-                drivetrain.stop();
+                drivetrain.stop(false);
             }
         }
 
         boolean end = false;
 
-        while (!end && !isStopRequested()) {
+        while (!end) {
             localizer.update();
             double currentVelocity = localizer.twist().toVector2D().x();
             long currentTimeNano = System.nanoTime();
@@ -359,8 +311,7 @@ class ForwardDeceleration extends TuningOpMode<Double> {
             }
         }
 
-        Stopped.check(this, drivetrain);
-        drivetrain.stop();
+        drivetrain.stop(false);
 
         double average = 0;
 
@@ -418,7 +369,7 @@ class StrafeDeceleration extends TuningOpMode<Double> {
 
         drivetrain.drive(power, false);
 
-        while (!stopping && !isStopRequested()) {
+        while (!stopping) {
             localizer.update();
             double currentVelocity = localizer.twist().toVector2D().y();
             if (Math.abs(currentVelocity) > velocity) {
@@ -426,13 +377,13 @@ class StrafeDeceleration extends TuningOpMode<Double> {
                 previousTimeNano = System.nanoTime();
 
                 stopping = true;
-                drivetrain.stop();
+                drivetrain.stop(false);
             }
         }
 
         boolean end = false;
 
-        while (!end && !isStopRequested()) {
+        while (!end) {
             localizer.update();
             double currentVelocity = localizer.twist().toVector2D().y();
             long currentTimeNano = System.nanoTime();
@@ -451,8 +402,7 @@ class StrafeDeceleration extends TuningOpMode<Double> {
             }
         }
 
-        Stopped.check(this, drivetrain);
-        drivetrain.stop();
+        drivetrain.stop(false);
 
         double average = 0;
 
@@ -583,7 +533,7 @@ class HeadingBraking extends TuningOpMode<List<Double>> {
             }
         }
 
-        Stopped.check(this, drivetrain);
+
         return coefficients;
     }
 
@@ -687,7 +637,6 @@ class HeadingTuner extends TuningOpMode<Double> {
             }
         }
 
-        Stopped.check(this, drivetrain);
         drivetrain.drive(new DrivePowers(0.0, 0.0, 0.0), true);
         return calculatekP(ALPHA);
     }
@@ -825,7 +774,6 @@ class ForwardBraking extends TuningOpMode<List<Double>> {
             }
         }
 
-        Stopped.check(this, drivetrain);
         if (state == State.DONE) {
             double[] c = quadraticFit(velocityToBrakingDistance);
             coefficients = List.of(c[0], c[1]);
@@ -995,7 +943,6 @@ class StrafeBraking extends TuningOpMode<List<Double>> {
             }
         }
 
-        Stopped.check(this, drivetrain);
         if (state == State.DONE) {
             double[] c = quadraticFit(velocityToBrakingDistance);
             coefficients = List.of(c[0], c[1]);
@@ -1141,7 +1088,6 @@ class ForwardTranslational extends TuningOpMode<List<Double>> {
             }
         }
 
-        Stopped.check(this, drivetrain);
         drivetrain.drive(new DrivePowers(0.0, 0.0, 0.0), true);
 
         double kP_large = calculatekP(ALPHA_LARGE);
@@ -1260,7 +1206,6 @@ class StrafeTranslational extends TuningOpMode<List<Double>> {
             }
         }
 
-        Stopped.check(this, drivetrain);
         drivetrain.drive(new DrivePowers(0.0, 0.0, 0.0), true);
 
         double kP_large = calculatekP(ALPHA_LARGE);

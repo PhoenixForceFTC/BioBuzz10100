@@ -1,20 +1,4 @@
-// Sloth hot reload (https://github.com/Dairy-Foundation/Sloth). Keep SLOTH_VERSION matched with
-// the Sloth runtime that com.pedropathing:tuning brings in (0.3.2 today).
-buildscript {
-    ext.SLOTH_VERSION = '0.3.2'
-    repositories {
-        mavenCentral()
-        google()
-        maven { url = 'https://repo.dairy.foundation/releases' }
-    }
-    dependencies {
-        classpath "dev.frozenmilk:Load:${SLOTH_VERSION}"
-    }
-}
-
 apply plugin: 'com.android.application'
-// Adds deploySloth / removeSlothRemote, and runs removeSlothRemote before every installDebug.
-apply plugin: 'dev.frozenmilk.sinister.sloth.load'
 
 //
 // build.gradle in TeamCode
@@ -40,36 +24,6 @@ android {
     }
 }
 
-repositories {
-    maven { url = 'https://maven.brott.dev/' }
-    maven { url = 'https://central.sonatype.com/repository/maven-snapshots' }
-    maven { url = 'https://jitpack.io' }
-    maven { url = 'https://repo.dairy.foundation/releases/' } // Sinister/Sloth for Pedro's web tuner
-}
-
 dependencies {
     implementation project(':FtcRobotController')
-    // Sloth runtime, pinned explicitly so it no longer depends on what Pedro's tuner happens to pull.
-    implementation "dev.frozenmilk.sinister:Sloth:${SLOTH_VERSION}"
-    // Slothboard is FTC Dashboard 0.6.0 patched so @Config values follow Sloth reloads.
-    implementation("com.acmerobotics.slothboard:dashboard:${SLOTH_VERSION}+0.6.0") {
-        // The robot project owns the FTC SDK version (12.0.0).
-        exclude group: 'org.firstinspires.ftc'
-    }
-    // Match Zenith v0.1.2's tested Pedro v3 API; keep autos/robot.json in sync.
-    implementation('com.pedropathing:core:3.0.0-20260828.185437-17') {
-        version { strictly '3.0.0-20260828.185437-17' }
-    }
-    implementation 'com.pedropathing.ivy:pedro:1.1.1'
-    // Pedro's web tuner (http://192.168.43.1:10158). The library itself uses no Pedro core;
-    // revhub is excluded so the strictly pinned core above stays the only Pedro core.
-    implementation('com.pedropathing:tuning:1.0.1') {
-        exclude group: 'com.pedropathing', module: 'revhub'
-    }
-    implementation 'com.github.Horizon-36596:zenith:v0.1.2'
-    testImplementation 'junit:junit:4.13.2'
 }
-
-apply from: "$rootDir/simloop/simloop.gradle"
-// robotSloth / robotInstall: deploys with automatic robot Wi-Fi switching (Android Studio .run/ configs).
-apply from: "$rootDir/tools/robot-deploy.gradle"
