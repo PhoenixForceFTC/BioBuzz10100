@@ -1,0 +1,39 @@
+Controls:
+
+Gamepad1:
+left/right stick: mecanum drive
+left/right bumper: intake control (fwd/bkwd)
+Y: intake stop
+left/right trigger: transfer control (fwd/stop)
+dpad_left: toggle auto-aim
+dpad_right: shoot
+b: toggle descorer
+
+Gampad2:
+left/right trigger: transfer fwd/bkwd
+y: stop transfer
+left_stick: manual aim
+dpad up/down: manual speed
+right_stick: manual hood
+
+Hardware Config:
+mecanum
+
+V1
+
+drivebase type: mecanum (parallel drive)
+
+turret:
+not reversed motor
+
+Hood:
+What is the rotation range?
+Where is it fully down?
+Where is it fully up?
+
+Aiming:
+How many servos? 2 servos used to aim turret
+How does aiming work? TBD
+Where are the deadzones?
+Where does the turret home?
+Any other information? Hardware Limitations?
