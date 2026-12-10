@@ -17,13 +17,17 @@ class CompetitionSimTest {
                 b.left_trigger = active && t >= 105 && t < 120 ? 1 : 0;
             });
             s.observer = v -> {
-                if (v.phase == OpModePhase.ACTIVE && v.tick == 20) {
+                if (v.phase != OpModePhase.ACTIVE) return;
+                if (v.tick == 20) {
                     assertEquals(2400, h.ledIntake.getPulseWidth(), 1); // 0 balls: WHITE, not a direction color.
-                    assertEquals(1300, h.ledShooter.getPulseWidth(), 1);
+                    assertEquals(1300, h.ledShooter.getPulseWidth(), 1); // Preparing/aiming.
                     assertEquals(1200, h.ledStatus.getPulseWidth(), 1); // Homed, no field reference.
                 }
-                if (v.phase == OpModePhase.ACTIVE && v.tick == 110)
+                // GP2 LT at tick 110 inhibits the feed: the shooter light is red; the intake light is empty.
+                if (v.tick == 110) {
+                    assertEquals(2400, h.ledIntake.getPulseWidth(), 1);
                     assertEquals(1100, h.ledShooter.getPulseWidth(), 1);
+                }
             };
             s.run();
             for (int tick : new int[]{20, 70, 125}) {
@@ -418,7 +422,11 @@ class CompetitionSimTest {
             assertEquals(1500, intakeLight.get(95), 1, s.diagnostic());
             assertEquals(1500, intakeLight.get(130), 1, s.diagnostic());
             assertEquals(1100, intakeLight.get(150), 1, s.diagnostic()); // full cleared with LOW: the one blip remains
-            assertEquals(2400, intakeLight.get(200), 1, s.diagnostic()); // manual feed reset to 0 balls
+            // Manual feed (160-260) resets the estimate to 0 and the intake light blinks WHITE/OFF. The blink phase
+            // follows real time in the simulation, so accept either state.
+            assertTrue(intakeLight.get(200) == 2400 || intakeLight.get(200) == 600, s.diagnostic());
+            // GP2 LT inhibits the feed at tick 260: the count is 0, so the intake light is solid WHITE.
+            assertEquals(2400, intakeLight.get(270), 1, s.diagnostic());
             // Shooter light: red while GP2 LT inhibits the held manual feed.
             assertEquals(1100, shooterLight.get(270), 1, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 55).transfer1Power, s.diagnostic());

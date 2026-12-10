@@ -6,10 +6,12 @@ November 4 software integration: [final TeleOp audit](TeleOpConsistencyChecklist
 
 Select **Test: Intake + Index + Shooter** in the Driver Station's Test group.
 It initializes the intake, both transfer motors, full sensor, gate, turret servos,
-turret encoder and flywheel. It does not initialize the drivetrain, Pinpoint,
-Limelight or depollinator. Use Gamepad 1; Gamepad 2 has the competition manual
-feed (RT), inhibit (LT) and bumpers plus the flywheel tuning controls. The status
-lights are optional and only reported when missing.
+turret encoder, flywheel and the turret Limelight, plus the Pinpoint when one is
+configured. It does not initialize the drivetrain or depollinator. Use Gamepad 1;
+Gamepad 2 has the competition manual feed (RT), inhibit (LT) and bumpers plus the
+flywheel tuning controls and the hive selector. The status lights and the Pinpoint
+are optional and only reported when missing; without them the bench still runs, it
+just cannot localize.
 
 The turret homes during INIT to robot-right (90 degrees), with the hood at its
 highest launch elevation (+15 degrees). Clear its travel before INIT. After START,
@@ -54,9 +56,10 @@ ready) and the shooter/intake status lights also follow competition. Bench-only
 safeguards remain: release-to-arm after START, and GP1 Back stops and disarms (it was
 B until GP1 B became a bench-only manual feed).
 
-**Intake ball-count light and tuning (December 1, 2026).** `led_intake` shows the estimated
-ball count (WHITE 0, RED 1, ORANGE 2, YELLOW 3, GREEN 4), shared with competition TeleOp and
-autonomous. On the bench, the Dashboard exposes `BALL_SPIKE_DELTA_AMPS` and
+**Intake ball-count light and tuning (December 1, 2026; white blink while feeding added December 7).**
+`led_intake` shows the estimated ball count (WHITE 0, RED 1, ORANGE 2, YELLOW 3, GREEN 4),
+shared with competition TeleOp and autonomous; it blinks WHITE while a shot actually feeds,
+then returns to the 0-ball WHITE. On the bench, the Dashboard exposes `BALL_SPIKE_DELTA_AMPS` and
 `BALL_SPIKE_MIN_AMPS`; the detailed telemetry shows the learned free-run current, the
 sensor/current counts and the last event. Raise the threshold if free-run noise counts a
 ball; lower it if a ball entry is missed. The sensor blip is the primary signal and the
@@ -65,6 +68,49 @@ bump can be missed; the sensor and the confirmed full state still cap the count 
 The counter needs no intake encoder: the encoder input for `intake_motor` (Expansion Hub port 1)
 carries the turret Through-Bore encoder, so re-plugging an intake encoder there would remove
 turret yaw feedback unless the turret encoder moved to another port and its aliases changed.
+
+**Hive localization and the range line (December 6, 2026).** With a Pinpoint and the
+turret Limelight connected, the bench localizes the robot on the field and reports the
+perceived distance to a hive opening: the same shot-table range the competition TeleOp
+would look up (`ShotPlanner.launchRangeMeters`, the turret-pivot distance with the muzzle
+offsets applied; the muzzle is at the pivot today, so it is the plain pivot range). GP2's
+left stick picks the hive (left/right = RED/BLUE, up/down = FAR/AUDIENCE, one step per
+press); the Dashboard `HIVE_BLUE` and `HIVE_AUDIENCE` fields select the same thing and are
+read every loop. The turret stays manual.
+
+- **HIVE RANGE** shows the selected hive and the range in metres/inches, or
+  `unknown (not localized)` until the camera has localized the robot.
+- **Hive localization** shows `LOCALIZED`, `ODOMETRY ONLY`, `NOT LOCALIZED` or
+  `OFFLINE: Pinpoint MISSING / Limelight MISSING`, the age of the last accepted camera
+  frame and the decision (acquiring, checking odometry against the camera, drift
+  corrected, re-localized, or the rejection reason).
+- **Hive pose (field)** shows the localized x/y/heading.
+
+The camera may localize from any mapped raised hive tag in view (IDs 30-45, either
+alliance, either cell); the selected hive only chooses the opening the range is measured
+to, so the operator can watch the range to one hive while the camera sees another. This
+is the same `PoseHistory` acquisition/drift/re-localization path the competition TeleOp
+uses, so the bench pose and range are what competition aim would see, without adding a
+second firing coordinator to the bench.
+
+`led_status` (the third light) shows localization: GREEN = localized and the camera
+confirmed the pose within the last 2 s, ORANGE = field pose known but the camera has not
+confirmed recently (turret moving, hive out of view, or a hive just selected), YELLOW =
+turret homing, RED = homing fault. INIT localizes too, but camera frames only count after
+the turret is homed, because the encoder zero defines the capture-time yaw.
+
+Bench notes:
+
+- Moving the robot by hand is tracked by Pinpoint. Pushing it while the camera sees a hive
+  keeps the pose honest; carrying it or spinning it out of view leaves odometry alone and
+  the light turns ORANGE.
+- Localization needs `ShootingConfiguration.FIELD_RELOCALIZATION_ENABLED` (true) and the
+  measured camera mount; otherwise the status line says why instead of guessing.
+- A large disagreement is corrected only after 10 consistent multi-tag frames, and the
+  status line reports the count. That rejects a bad tag read, but a robot carried to a new
+  spot needs about half a second of steady view to catch up.
+- The range is a turret-pivot distance to the opening aim point, not a launch solution:
+  hood and RPM stay manual in this test, and no camera input drives the turret.
 
 **Bench-only differences (later November 19, 2026, by request; this test only).**
 There is no flywheel idle: the 3000 RPM idle is a competition-TeleOp-only change, so
@@ -92,6 +138,8 @@ band and made continuous fire feel staggered.
 | Tap D-pad right / left | Increase / decrease flywheel output RPM by 10 (fine); all RPM steps clamp to 0..6000 RPM; starts at 3000 RPM |
 | D-pad up / down | Lower / raise launch elevation by 0.5 degrees per press |
 | Right stick X | Rotate turret; release holds its target |
+| Tap GP2 left stick left / right | Select the **RED** / **BLUE** hive for the range line (one step per press) |
+| Tap GP2 left stick up / down | Select the **FAR** / **AUDIENCE** cell for the range line (one step per press) |
 | X | Rehome yaw and hood when bumpers and triggers are released |
 | GP1 Back | Stop intake, transfer and flywheel and close gate; release Back, B, bumpers and triggers to resume |
 | Press GP1 left stick | Toggle **open-loop max**: RT then runs the flywheel at full power (full battery voltage, `RUN_WITHOUT_ENCODER`, no velocity loop); press again to return to the selected controller. Toggling stops the flywheel and closes the gate like a controller switch |
@@ -111,8 +159,9 @@ while the competition's looser continuation check holds: yaw error within 3 degr
 hood settled and flywheel within 133 output RPM of the target. If that is lost the
 gate closes, the coordinator records RECOVERY, and the shot requalifies the full
 0.15 s before reopening. Releasing either trigger, pressing B, losing home or GP2 LT
-stops feeding. The competition auto-aim's odometry/camera solution is not available
-on the bench, so bench readiness stands in for it. Software counts feed starts, not
+stops feeding. Bench readiness does not include an aim solution: the turret is manual and
+the optional camera localization only reports the hive range (see above), so bench
+readiness stands in for the competition aim check. Software counts feed starts, not
 launched balls.
 
 **Manual feed (GP1 B or GP2 RT)** opens the gate and runs the transfer at
@@ -188,9 +237,12 @@ loop, including recovery, using one cached velocity sample per loop:
   `12 V / battery`. `kS` overcomes static friction, `kV` holds the target speed and
   `kP` is a small correction for the remaining error.
 
-Starting values are the team-tuned gains from November 20, 2026 (about 14 V): `kS` 0.04,
-`kV` 0.00038404662763466 and `kP` 0.0021 (motor power at 12 V; `kV` and `kP` per motor
-tick/s). The competition TeleOps use the same values. Edit
+Starting values: `kS` 0.04 and `kP` 0.0021 are the team-tuned gains from November 20, 2026
+(about 14 V); `kV` is 0.000378, refit December 7, 2026 from the free speed (5430-5464 RPM at
+12 V) and a 3000 RPM hold (`Fusion power` 0.499 at 13.7 V = 0.570 at 12 V). The November 20
+kV was 0.00038404662763466; an earlier 0.000366 omitted the kS offset at the hold and
+commanded 0.552 at 3000 RPM. These are motor power at
+12 V; `kV` and `kP` are per motor tick/s. The competition TeleOps use the same values. Edit
 `FUSION_KS`, `FUSION_KV` and `FUSION_KP` live in Dashboard. Releasing RT or stopping
 commands zero power and coasts in FLOAT. The command never opposes the spin
 direction, so lowering the target by 200 RPM or more simply coasts down to the
@@ -289,5 +341,17 @@ placement and that this delay does not cause a jam. Full does not prevent shooti
 B removes motor commands; the flywheel coasts and a ball already in the shooter
 can still exit. Stop the OpMode and wait for motion to stop before clearing jams.
 STOP or a loop exception attempts to stop every motor and close the gate.
+
+Verification of the hive range line (December 6, 2026): `:TeamCode:testDebugUnitTest`
+and `:TeamCode:assembleDebug` pass, including the new `HiveLocalizerTest` (acquisition from
+the visible hive, range to a different selected hive, hive change without losing the field
+pose, camera loss keeping odometry but dropping the green light, and no localization before
+the turret is homed). `MechanismsSimTest` was run with the bench fixture still lacking a
+Pinpoint and camera: 9 of 11 passed, including the bench start/stop and manual feed/inhibit
+scenarios, so the OpMode still runs and reports localization OFFLINE. The two failures
+(`bench-transfer-cycle` and `bench-fusion`) reproduce byte-for-byte on the unmodified tree,
+so they are pre-existing and unrelated to this change. No robot deployment
+or physical localization accuracy was verified; the camera mount, tag geometry and Pinpoint
+placement still need the physical checks in [the tuning checklist](TuningVerificationChecklist.md).
 
 See [shared motor baseline, PIDF tuning and hood reference](ShooterVelocityTuning.md) for the 6000 RPM target cap, GP2 live tuning controls, and calibration compatibility.

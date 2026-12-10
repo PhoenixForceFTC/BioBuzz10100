@@ -208,7 +208,7 @@ Both competition TeleOps show a short driver view by default, most important fir
 | Line | Meaning |
 |------|---------|
 | Shot | OFF, AIMING (hold LT to fire), WAITING FOR AIM / HOOD / RPM, READY, MANUAL FEED or BLOCKED (GP2 LT), plus the firing state; a FAULT or INHIBITED state also shows its reason |
-| Flywheel (RPM) | Measured / target output RPM and OFF, SPINNING UP or READY. With RT released the target is the manual RPM. Regulated by bang-bang + feedforward fusion with the team-tuned gains of 2026-11-20 (see ShooterVelocityTuning.md) |
+| Flywheel (RPM) | Measured / target output RPM and OFF, SPINNING UP or READY. With RT released the target is the manual RPM. Regulated by bang-bang + feedforward fusion with the 2026-11-20 team-tuned kS/kP and the 2026-12-07 kV refit (see ShooterVelocityTuning.md) |
 | Launch elevation (deg) | Commanded launch angle above horizontal |
 | Turret | HOMED with measured heading, or the homing state and reason |
 | Battery (V) | Shooter-hub battery voltage |
@@ -224,10 +224,15 @@ Both competition TeleOps show a short driver view by default, most important fir
 | Slide (GP2 RS/LS) | DOWN, MOVING_UP, UP or MOVING_DOWN with position / target (deg), or FAULT with the reason and the direction the next press moves; UNAVAILABLE if not configured |
 | Loop (Hz) | Control loop rate |
 
-### Status lights: estimated intake ball count (December 1, 2026)
+### Status lights: intake ball count, white blink while feeding (December 7, 2026)
 
-The intake light (`led_intake`) shows the estimated number of balls in the robot, not the
-intake direction:
+The intake light (`led_intake`) shows the estimated number of balls in the robot, not the intake
+direction. While a shot is actually feeding, it blinks WHITE (0.25 s on / off,
+`RobotStatusLights.BLINK_HALF_PERIOD_SECONDS`); because any real feed resets the estimate to zero,
+it returns to the 0-ball color (solid WHITE) when the feed ends. The shooter light (`led_shooter`)
+keeps its readiness/state colors: yellow standby/preparation/recovery, green automatic tracking
+checks pass, violet gate opening/feeding, blinking violet manual bypass, red inhibit/fault. The
+third light (`led_status`) still shows turret home and field-reference availability.
 
 | Balls | Color |
 | --- | --- |

@@ -596,7 +596,7 @@ public final class PlannerRobot {
         if (now < lightsUntil) {
             if (!lights.isFaultAlerting()) for (int i = 0; i < 3; i++) lights.set(i, lightsColor);
         } else {
-            lights.showIntake(ballCounter.count());
+            lights.showIntake(now, ballCounter.count(), firing.feeding());
             lights.showShooter(now, firing.state(), request.manualFeed, pipeline.shotReady(), turret.getTargetShooterRpm() > 0);
             showReference(now);
         }

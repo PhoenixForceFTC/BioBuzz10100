@@ -61,8 +61,8 @@ excluded so the project retains SDK 12.0.0. See the official
    Config view, expand **IntakeShooterTestOpMode**. Editable fields are `P`, `I`, `D`,
    `F_SCALE` and `TARGET_RPM` (flywheel output RPM, not motor RPM), plus the fusion
    controller's `FUSION_KS`, `FUSION_KV` and `FUSION_KP`.
-3. Start, then release the bumpers/triggers to arm; the flywheel idles at 3000 RPM. Hold GP1 RT for the
-   selected RPM. GP1 Y/A (+/-100) and D-pad Right/Left (+/-10) adjust the same target as Dashboard. Hold
+3. Start, then release the bumpers/triggers to arm; the flywheel runs only while GP1 RT is held
+   (no idle), at the selected RPM (3000 at start). GP1 Y/A (+/-100) and D-pad Right/Left (+/-10) adjust the same target as Dashboard. Hold
    RT + LT for the competition continuous feed once ready; GP1 B or GP2 RT feeds manually; GP1 Back stops
    motors and closes the gate.
 4. Apply one field change at a time in Config. Gains are read each active loop and
@@ -125,12 +125,21 @@ loop's cached encoder sample; the hub PIDF loop is not active in that mode.
 - The command never opposes the spin direction. A zero target (spin released,
   STOP, controller switch) is zero power and a FLOAT coast.
 
-Default values in `ShooterVelocityTuning`, team-tuned on the robot in the bench test on
-November 20, 2026 at about 14 V: `INITIAL_FUSION_KS` 0.04, `INITIAL_FUSION_KV`
-0.00038404662763466 and `INITIAL_FUSION_KP` 0.0021 (about 0.17 power at the 80 ticks/s
-edge). Both competition TeleOps and the bench test start from these. The earlier
-starting estimates were kS 0.05, kV solved from 6100 RPM at 14 V (about 0.000392) and
-kP 0.001. To retune, the suggested order is:
+Default values in `ShooterVelocityTuning`: `INITIAL_FUSION_KS` 0.04 and
+`INITIAL_FUSION_KP` 0.0021 are team-tuned on the robot in the bench test on
+November 20, 2026 at about 14 V (about 0.17 power at the 80 ticks/s edge).
+`INITIAL_FUSION_KV` is 0.000378, refit on December 7, 2026 from the free speed and a
+3000 RPM hold. The law's free-speed fit is `kV = (1 - kS) / v_free`: with kS 0.04 and the
+measured 5430-5464 RPM at 12 V (2534-2550 ticks/s) that is 0.000376-0.000379, i.e.
+0.566-0.571 power at 1400 ticks/s. The hold read `Fusion power` 0.499 at 13.7 V while
+spinning, i.e. 0.570 at 12 V, bracketed by that range; the implied free speed is about 5440 RPM.
+It replaces 0.00038404662763466 (fitted from 6100 RPM at 14 V) and an earlier 0.000366
+that came from `1/v_free - kS/T`, which omits the kS offset at the hold, so it commanded
+0.552 at 3000 RPM and implies 5621 RPM free at 12 V, above the measured ceiling. The
+older starting estimates were kS 0.05, kV about 0.000392 and
+kP 0.001. The new fit is unloaded: loaded sag and recovery still need the bench trials
+below. Both competition TeleOps and the bench test start from these. To retune, the
+suggested order is:
 set kP to 0 and adjust kV until an unloaded mid-range target holds steady, check a
 low and a high target and move kS if the bias differs between them, then restore
 and raise kP in small steps for loaded recovery. If the zone alternates between
@@ -182,6 +191,120 @@ The full 30-degree downward range ends near 0.747887. D-pad Up still increases
 downward travel; Down returns toward home. This is a commanded angle reference,
 not an independent measurement of projectile launch angle. Calibration displays averages without saving files. The unused historical export parser retains version checks for earlier references.
 
+## Manual kP-first pass (alternative order)
+
+Some flywheel guides tune the other way round: zero the feedforward, raise kP until the wheel
+settles, then add kS until the steady error is gone. On this law that needs two changes. The
+wheel runs only while GP1 RT is held (no idle), so hold RT through each pass and set
+`TARGET_RPM` in Dashboard. kS is clipped to 0..0.3 (`MAX_FUSION_KS`) while a 12 V hold at
+3000 RPM needs 0.569, so with kV at zero kS alone can only null the error below about
+1630 RPM (about 1470 if kV is left at 0.000378); run this pass at 1200. And outside the
++/-80 ticks/s band the law is bang-bang, so with kS = kV = 0 a pure-P
+loop holds only when kP is at least the holding power divided by 80 (0.0032 at 1200 RPM), and
+then sits below the target by that power divided by kP. Stable here means the zone stops
+flapping, not that the error reaches zero; the droop is what kS fills. Use the kV-first
+order above when free speed is measurable; use this pass when the wheel or motor changed, or
+free speed is not available.
+
+Bench pass, in order:
+
+1. kP only at 1200 RPM, kV 0 and kS 0. Raise kP from 0.001 in 0.001 steps. The zone flaps
+   through 0.003, which is expected with the feedforward zeroed; the "fix kV/kS first" rule
+   in `doc/IntakeShooterTest.md` applies once the feedforward is in, not here. The first step
+   that holds is 0.004 (the floor is the holding power over 80, 0.0032); at 0.005 it should
+   hold near 1090 RPM, about 110 low, with a steady `Fusion power`. Note the smallest kP that
+   holds, for comparison with the loaded value in step 4.
+2. kS fill, same target, kV still 0. Raise kS in 0.05 steps. At kP 0.005 each step adds about
+   21 RPM; the 1200 RPM hold needs 0.252 at 12 V, so 0.25 lands almost exactly (`Fusion power`
+   shows the 12/V-scaled command, about 0.220 on a 13.7 V pack). If the error is still positive
+   at 0.29 the target is too high for this stage: drop to 1000 RPM, which needs 0.216, and
+   repeat.
+3. Split the constant. The 0.25 found in step 2 is kS + kV * 1200 RPM, not kS. Move to 3000
+   RPM with a provisional kS 0.04 and put kP back at 0.0021 first: step 1's 0.005 was sized to
+   hold with no feedforward, so it would hide a kV error by 2.4x and make the corrected loop
+   hunt. Then raise kV from 0.0003 in 0.00002 steps (about 29 RPM per step at kP 0.0021; use
+   0.00001 for the final null) until `Error ticks/s` is about zero: (0.569 - 0.04) / 1400 =
+   0.000378. Split the step-2 number with that slope to confirm kS: 0.252 - 0.000378 * 560 =
+   0.040, which is what stays in Dashboard.
+4. Loaded pass, in the RT + LT trials above: hold through a volley and watch `Lowest flywheel
+   RPM in last/current feed` and `Last return to RPM tolerance (s)`. Raise kP by 0.001 for slow
+   recovery and stop one step before the hold hunts; `MAX_FUSION_KP` is the hard bound, not the
+   step-1 gain. Accept when the volley keeps feeding (dip inside the +/-133 RPM continuation
+   band) and the wheel is back inside +/-100 RPM before the next ball, with the return time
+   steady shot to shot.
+
+With a wheel that matches the free-speed fit this reproduces the shipped 0.04 and 0.000378.
+This walkthrough has not been run on the robot.
+
+## Rapid-fire 4-ball pass (bench)
+
+The loaded trials above judge one ball's dip and recovery. Rapid fire is a different
+test: four balls (the queue capacity) must leave in one continuous feed, with the gate
+never closing. The pass/fail is `Feed starts (shot attempts)` +1 for the whole volley and
+`Feeding (0/1)` unbroken, not the size of the RPM dip.
+
+The gate's keep-feeding band is +/-133 RPM (about +/-62 ticks/s), tighter than the
++/-80 ticks/s bang-bang band, so `Fusion bang-bang` can read 0 while the gate is closed.
+Use `Feeding`, `Feed state` and `Feed starts`, not the bang-bang line.
+
+1. Set `FUSION_KS` 0.04, `FUSION_KV` 0.000378, `FUSION_KP` 0.0021 and `TARGET_RPM` 3000
+   in Dashboard; `Flywheel regulation` must read `BANG_BANG_FUSION`. Type the gains
+   explicitly if the installed build predates them, and re-type after GP2 X.
+2. Hold RT at 3000 for 3 s. `Error ticks/s` within +/-10 and `Fusion power` about
+   0.570 * 12 / battery V (0.499 at 13.7 V). A steady positive error (wheel slow) means
+   kV is low: raise it about 0.00001 per 10 ticks/s. Negative means lower it. Do not
+   use kP for a steady bias.
+3. Baseline the supply with GP1 LS (open-loop max), release all controls to re-arm, and
+   hold RT + LT through four balls. The RPM gate is bypassed. If this groups or pauses,
+   the transfer, not the fusion controller, limits rapid fire; hold RB to keep the
+   intake running and see doc/TransferVolleyDiagnosis.md. If it is continuous, go on.
+4. Reset the min-feed metric with GP2 B twice (fusion -> PIDF -> fusion) and re-arm.
+   Load four. Hold RT, wait for `At speed` and the 0.15 s stable window, then add LT and
+   hold both until the last ball leaves.
+5. Record `Feed starts` delta (must be 1), `Feeding` (one block), `Feed state` (no
+   RECOVERY), `Lowest flywheel RPM` (gate at 2867; aim for 2920+), `Battery V` start/end
+   (recharge below 12.0 V) and the `Measured RPM` graph for the true dip. Repeat three
+   times; the worst volley is the result.
+6. Raise `FUSION_KP` in 0.0005 steps for a sag past target - 133; lower it a step for an
+   overshoot past target + 133 (the gate is two-sided) or for a hunting hold. Stop one
+   step before the hold hunts; most tunes land at 0.0021-0.004.
+7. Repeat at the highest rapid-fire target (3220 RPM in the shot table). If it cannot
+   pass, keep 3000/3010 for rapid fire and 3220 for single shots; do not widen the
+   +/-100 or +/-133 tolerances or narrow the 80 ticks/s band.
+8. Re-check one passing volley on a partly discharged pack (12.3-12.5 V). Save the
+   winning kP in `ShooterVelocityTuning.INITIAL_FUSION_KP`, update
+   `ShooterVelocityTuningTest` and the default paragraphs, rebuild and deploy.
+
+`Lowest flywheel RPM` is a running minimum since the last controller or open-loop
+toggle, not a per-volley value, and it stops updating when the gate closes; the
+`Measured RPM` graph shows the actual dip. `Last return to RPM tolerance (s)` includes
+spin-up and is overwritten by the last event, so it is not a per-ball metric.
+
+## December 7, 2026: fusion feedforward fitted to free speed and a 3000 RPM hold
+
+Three bench measurements fit one line. Free speed is 6154 RPM at 13.6 V while spinning
+(6129-6179; 13.75 V resting) and 5350 RPM at 11.75 V, i.e. 5430-5464 RPM at the 12 V
+reference. The 3000 RPM hold read `Fusion power` 0.499 at 13.7 V while spinning
+(13.85 V stopped), which is 0.570 at the 12 V reference. That figure assumes
+`Error ticks/s` was near zero at the hold; a steady error would mean kP supplied part
+of the command and the feedforward was smaller. The free-speed fit
+`kV = (1 - kS) / v_free` gives 0.000376-0.000379 across that spread, i.e. 0.566-0.571 at
+1400 motor ticks/s, bracketing the measured 0.570, so the hold confirms `kV = 0.000378`
+with kS 0.04; the implied free
+speed is about 5440 RPM at 12 V. The two-point fit puts kS at 0.038-0.046, so the shipped
+0.04 sits inside the free-speed spread. The earlier free-speed-only 0.000366 came from
+`1/v_free - kS/T`, which omits the kS offset at the hold: it commanded 0.552 at 3000 RPM
+and implies 5621 RPM free at 12 V, above the measured ceiling. kS and kP are otherwise
+unchanged. This is an unloaded
+fit only: loaded sag, overshoot and recovery still require the RT + LT trials above.
+Two free-speed fits now coexist by design: `REPORTED_MAX_OBSERVED_RPM` (6100 RPM at
+14 V, 5229 RPM at 12 V) still drives the PIDF F coefficient and the `Shooter speed
+headroom estimate`, so that line reads about 101% at a 6000 RPM target on a 13.6 V pack
+even though the wheel reaches about 6154 RPM there; the fusion fit uses about 5440 RPM at
+12 V. The bench, both competition TeleOps and autonomous share the new default.
+Verification: 390 unit tests pass; the two simulation suites keep their five documented
+pre-existing failures; no robot run.
+
 ## November 20 maximum-speed observation: 6100 RPM at 14 V
 
 The team measured the installed flywheel at 6100 RPM maximum at full power and 14 V,
@@ -194,7 +317,8 @@ is consistent with the fusion controller holding about 150 RPM above operating t
 need the unloaded and loaded tuning passes on the robot.
 
 The same day the team tuned the fusion gains on the robot: kS 0.04, kV 0.00038404662763466,
-kP 0.0021. These are now the defaults; see the controller section above.
+kP 0.0021. kS and kP are still the defaults; kV was refit on December 7, 2026 from the free
+speed and a 3000 RPM hold (see the controller section above).
 
 Simulation decision: none run for this constant change. The sim flywheel fixture was moved to
 6100 RPM at 14 V to match the observation; focused unit tests cover the derived gains.

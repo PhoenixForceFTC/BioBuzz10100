@@ -1306,3 +1306,70 @@ corner geometry; physical on-robot frames at 45 degrees have not been captured. 
 `Test: Limelight Goal State 3D` and confirm computed tag heights, planes and corner acquisition
 before driving. No OpMode or scenario was added, so `simloop/opmode-coverage.json` is unchanged;
 the two renamed Sensors cases were updated in `tools/teleop-test-baseline.json`.
+
+## Fusion feedforward fitted to free speed and a 3000 RPM hold (2026-12-07)
+
+Change: `ShooterVelocityTuning.INITIAL_FUSION_KV` 0.00038404662763466 -> 0.000378;
+kS 0.04 is unchanged. Three bench measurements fit one line: free speed 6154 RPM at
+13.6 V while spinning (6129-6179; 13.75 V resting) and 5350 RPM at 11.75 V, i.e.
+5430-5464 RPM at the 12 V reference; and a 3000 RPM hold reading `Fusion power` 0.499
+at 13.7 V while spinning (13.85 V stopped) = 0.570 at the 12 V reference. The free-speed
+fit `kV = (1 - kS) / v_free` gives 0.000376-0.000379 across that spread, i.e. 0.566-0.571
+at 1400 motor ticks/s, bracketing the measured 0.570, so the hold confirms `kV = 0.000378`
+with kS 0.04; the implied free speed is about 5440 RPM at 12 V, and the two-point fit
+puts kS at
+0.038-0.046 (0.04 is inside). An earlier 0.000366 came from `1/v_free - kS/T`, which
+omits the kS offset at the hold: it commanded 0.552 at 3000 RPM and implies 5621 RPM
+free at 12 V, above the measured ceiling. kP 0.0021 is unchanged, and the bench's
+GP2 X reset restores the new value. `REPORTED_MAX_OBSERVED_RPM`, the PIDF F coefficient
+and every non-fusion default are unchanged.
+
+Simulation decision: run, because the default is shared by both competition TeleOps, the
+bench test, `PlannerRobot` and `BioBuzzRobot`. Ran `:TeamCode:testDebugUnitTest`
+(50 suites, 390 tests, 0 failures/errors/skips) and `:TeamCode:simTeleOpTest` for the two
+affected suites. `MechanismsSimTest` 9/11: the same two documented frictionless-flywheel
+failures remain (`benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`, and
+`benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode`, which still reports
+1281.47 vs 1400 ticks/s). `CompetitionSimTest` 13/16: the same three pre-existing
+failures remain (`bothAlliancesCornerRehomeDuringInitCalibrationWaitsForSettledPinpoint`,
+`bothAlliancesRegulateTheFlywheelWithBangBangFusion`,
+`bothAlliancesFieldRehomeInInitAndActiveUsesPressEdgesWithoutCamera`).
+
+Limits: the fit comes from unloaded spins and one steady hold. The hold reading recorded
+power and pack voltage, not the actual RPM error, and loaded sag, overshoot and volley
+recovery are still unmeasured; confirm that 3000 RPM holds within a few RPM and that
+RT + LT volleys behave in `Test: Intake + Index + Shooter` before trusting the value in a
+match. If the wheel was about 18 RPM slow at the 0.499 reading, the kP term supplied most
+of that difference and the feedforward itself was 0.552; that would put kV back near
+0.000366, but 0.000366 implies a 5621 RPM free speed at 12 V, above the measured
+5430-5464 RPM ceiling. Read `Error ticks/s` at the same instant to settle it; the
+free-speed data favours 0.000378. `REPORTED_MAX_OBSERVED_RPM` and the
+`Shooter speed headroom estimate` still use the 2026-11-20 6100 RPM-at-14 V fit (5229 RPM
+at 12 V), so headroom reads about 101% at a 6000 RPM target on a 13.6 V pack even though
+the wheel reaches about 6154 RPM; that is step 2 and is intentionally unchanged. Test
+names are unchanged, so `tools/teleop-test-baseline.json` and
+`simloop/opmode-coverage.json` are unchanged.
+
+## Intake light blinks WHITE while feeding (2026-12-07)
+
+Change: `led_intake` keeps the estimated ball count (0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN)
+and now blinks WHITE while `FiringCoordinator.feeding()` is true. Any real feed resets the count, so
+the light returns to the 0-ball color (solid WHITE) when the feed ends. `led_shooter` keeps its
+readiness/state colors (yellow standby/preparation/recovery, green ready, violet gate/feed,
+blinking violet manual bypass, red inhibit/fault), and the fault blink still wins over both. The
+change is applied to competition TeleOp, the bench test, `PlannerRobot` and `BioBuzzRobot`, so all
+four keep the same light rules.
+
+Simulation decision: run, because the intake light output is shared by both competition wrappers,
+the bench OpMode and autonomous. `CompetitionSimTest#bothAlliancesLoadWhileAimingPauseForFireAndReportIndependentLights`
+and `bothAlliancesManualDriveQueueFeedAndInhibit` keep the shooter-light assertions (yellow while
+preparing, red during GP2 LT inhibit) and now cover the intake light's solid WHITE after a feed;
+during a feed the simulation accepts either WHITE or OFF because the blink phase follows real time.
+`TeleOpIntegrationPolicyTest` covers the count palette and WHITE blink phases. Verification:
+`:TeamCode:testDebugUnitTest` 50 suites / 390 tests passed and `:TeamCode:assembleDebug` passed.
+`simTeleOpTest --tests '*CompetitionSimTest'`: 16 tests, 13 passed, with the same three pre-existing
+failures listed in the 2026-12-07 flywheel section (corner rehome at INIT, fusion flywheel RPM,
+field rehome); no light assertion failed.
+
+Limits: these are PWM-command checks. The installed light color, blink visibility and whether the
+blink is noticeable from the drivers' positions have not been checked on the robot.

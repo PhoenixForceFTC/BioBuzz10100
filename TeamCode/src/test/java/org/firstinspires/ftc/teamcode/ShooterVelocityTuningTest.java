@@ -61,9 +61,10 @@ public class ShooterVelocityTuningTest {
         }
     }
     @Test public void defaultFusionGainsAreTheTeamTunedValuesWithinTheirLimits() {
-        // Team-tuned on the robot, November 20, 2026 (about 14 V).
+        // kS/kP team-tuned on the robot, November 20, 2026 (about 14 V); kV refit
+        // December 7, 2026 from free speed plus the 3000 RPM hold (0.499 at 13.7 V = 0.570 at 12 V).
         assertEquals(0.04, ShooterVelocityTuning.INITIAL_FUSION_KS, 0);
-        assertEquals(0.00038404662763466, ShooterVelocityTuning.INITIAL_FUSION_KV, 0);
+        assertEquals(0.000378, ShooterVelocityTuning.INITIAL_FUSION_KV, 0);
         assertEquals(0.0021, ShooterVelocityTuning.INITIAL_FUSION_KP, 0);
         assertTrue(ShooterVelocityTuning.INITIAL_FUSION_KS <= ShooterVelocityTuning.MAX_FUSION_KS);
         assertTrue(ShooterVelocityTuning.INITIAL_FUSION_KV <= ShooterVelocityTuning.MAX_FUSION_KV);

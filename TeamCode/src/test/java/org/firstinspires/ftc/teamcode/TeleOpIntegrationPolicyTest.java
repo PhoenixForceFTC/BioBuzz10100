@@ -110,6 +110,11 @@ public class TeleOpIntegrationPolicyTest {
         assertEquals(GREEN, RobotStatusLights.intakeColor(4));
         assertEquals(GREEN, RobotStatusLights.intakeColor(9));
         assertEquals(WHITE, RobotStatusLights.intakeColor(-1));
+        // Intake light: count, or a WHITE blink while the shot feeds.
+        assertEquals(GREEN, RobotStatusLights.intakeLightColor(0, 4, false));
+        assertEquals(WHITE, RobotStatusLights.intakeLightColor(0, 0, false));
+        assertEquals(WHITE, RobotStatusLights.intakeLightColor(.1, 4, true));
+        assertEquals(OFF, RobotStatusLights.intakeLightColor(.3, 4, true));
     }
     @Test public void anyNewFaultAlertsForTwoSecondsAndEachNewFaultRestartsIt() {
         RobotStatusLights.FaultAlert alert = new RobotStatusLights.FaultAlert();

@@ -9,6 +9,9 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * Three independent goBILDA 3118-0808-0002 PWM indicators on Control Hub servo ports 3 (led_intake),
  * 4 (led_shooter) and 5 (led_status); missing lights are reported, optional hardware.
  *
+ * <p>The intake light shows the estimated ball count and blinks WHITE while a shot actually
+ * feeds; the shooter light keeps the shooter readiness/state colors.
+ *
  * <p>Fault alert: when {@link #showFaultAlert} sees a fault input turn on, all three lights blink red for
  * {@link #FAULT_ALERT_SECONDS}, then return to their normal colors (shown meanwhile by the show* calls).
  */
@@ -85,9 +88,16 @@ public final class RobotStatusLights {
         normal[index] = color;
         if (!alerting) set(index, color);
     }
-    /** Intake light is the estimated ball count, not the intake direction (the driver can see that). */
-    public void showIntake(int balls) {
-        show(0, intakeColor(balls));
+    /**
+     * Intake light: the estimated ball count, not the intake direction (the driver can see that), blinking
+     * WHITE while a shot actually feeds, then the 0-ball color (solid WHITE) once the feed ends.
+     */
+    public void showIntake(double now, int balls, boolean feeding) {
+        show(0, intakeLightColor(now, balls, feeding));
+    }
+    /** Count colors, or a WHITE blink while a shot feeds. */
+    public static Color intakeLightColor(double now, int balls, boolean feeding) {
+        return feeding ? blink(now, Color.WHITE) : intakeColor(balls);
     }
     /** 0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN; out-of-range values clamp to the queue capacity. */
     public static Color intakeColor(int balls) {

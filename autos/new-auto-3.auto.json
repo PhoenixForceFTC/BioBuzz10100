@@ -1,0 +1,358 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "new-auto-3",
+  "title": "new-auto-3",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -31,
+      "yIn": -65.687,
+      "headingRad": 3.1416,
+      "provenance": "SET FROM EDITOR"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "volley",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "FIELD",
+        "seconds": 1,
+        "readyTimeoutSeconds": 1.5,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "intakeOn",
+      "kind": "command",
+      "name": "intakeOn",
+      "notes": "Intake runs through the drive so the garden line is swept as the robot passes it, not after."
+    },
+    {
+      "id": "loadOn",
+      "kind": "command",
+      "name": "loadOn"
+    },
+    {
+      "id": "path1",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -61.09,
+            "yIn": -64.687,
+            "headingRad": 3.1416,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 3.1416,
+        "toRad": 3.1416
+      },
+      "speedFraction": 0.3
+    },
+    {
+      "id": "loadUntilFull",
+      "kind": "command",
+      "name": "loadUntilFull",
+      "args": {
+        "seconds": 3
+      },
+      "notes": "Bounded settle after the garden pass; ends early on a confirmed full queue."
+    },
+    {
+      "id": "transfer-garden",
+      "kind": "transfer",
+      "from": "gardenRed",
+      "to": "robot",
+      "expectedCount": 4
+    },
+    {
+      "id": "path2",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -32,
+              "yIn": 49.5,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -24,
+            "yIn": 48,
+            "headingRad": 3.1416,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "piecewise",
+        "ranges": [
+          {
+            "startT": 0,
+            "endT": 0.25,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 3.1416,
+              "toRad": 1.2217
+            }
+          },
+          {
+            "startT": 0.25,
+            "endT": 0.8,
+            "heading": {
+              "mode": "tangent"
+            }
+          },
+          {
+            "startT": 0.8,
+            "endT": 1,
+            "heading": {
+              "mode": "facePoint",
+              "xIn": -24,
+              "yIn": 69
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "volley-2",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "FIELD",
+        "seconds": 1,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "depollinatorDeploy",
+      "kind": "command",
+      "name": "depollinatorDeploy"
+    },
+    {
+      "id": "wait",
+      "kind": "wait",
+      "seconds": 0.5
+    },
+    {
+      "id": "intakeOn-2",
+      "kind": "command",
+      "name": "intakeOn",
+      "notes": "Runs through the flower approach; the depollinator stays deployed until the load is done."
+    },
+    {
+      "id": "loadOn-2",
+      "kind": "command",
+      "name": "loadOn"
+    },
+    {
+      "id": "path3",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -24,
+            "yIn": 57,
+            "headingRad": 1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.5708,
+        "toRad": 1.5708
+      },
+      "speedFraction": 0.3
+    },
+    {
+      "id": "loadUntilFull-2",
+      "kind": "command",
+      "name": "loadUntilFull",
+      "args": {
+        "seconds": 4
+      },
+      "notes": "At flower1, depollinator still deployed; homed in the next step."
+    },
+    {
+      "id": "transfer-flower1",
+      "kind": "transfer",
+      "from": "flower1",
+      "to": "robot",
+      "expectedCount": 4
+    },
+    {
+      "id": "depollinatorHome",
+      "kind": "command",
+      "name": "depollinatorHome"
+    },
+    {
+      "id": "volley-3",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "FIELD",
+        "seconds": 1,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "path4",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -33,
+              "yIn": 14,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -61.09,
+            "yIn": 16.5,
+            "headingRad": 1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.5708,
+        "toRad": 3.1416
+      }
+    },
+    {
+      "id": "wait-2",
+      "kind": "wait",
+      "seconds": 2
+    },
+    {
+      "id": "intakeOn-3",
+      "kind": "command",
+      "name": "intakeOn",
+      "notes": "Sweeps the red garden-side floor, where volley-1 and volley-3 dumped the hive's cells."
+    },
+    {
+      "id": "loadOn-3",
+      "kind": "command",
+      "name": "loadOn"
+    },
+    {
+      "id": "path5",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -42.5,
+              "yIn": -33,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -12.5,
+            "yIn": -42.5,
+            "headingRad": -3.1416,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "piecewise",
+        "ranges": [
+          {
+            "startT": 0,
+            "endT": 0.2,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 3.1416,
+              "toRad": 2.0071
+            }
+          },
+          {
+            "startT": 0.2,
+            "endT": 1,
+            "heading": {
+              "mode": "tangentReversed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "loadUntilFull-3",
+      "kind": "command",
+      "name": "loadUntilFull",
+      "args": {
+        "seconds": 6
+      },
+      "notes": "Bounded pickup of the dumped pollen; ends early on a confirmed full queue."
+    },
+    {
+      "id": "transfer-floor",
+      "kind": "transfer",
+      "from": "floorRedGardenSide",
+      "to": "robot",
+      "expectedCount": 4
+    },
+    {
+      "id": "volley-4",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "FIELD",
+        "seconds": 1,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    }
+  ]
+}

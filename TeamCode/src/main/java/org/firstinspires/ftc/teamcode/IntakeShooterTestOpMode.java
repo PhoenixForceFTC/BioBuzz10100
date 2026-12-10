@@ -7,12 +7,20 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 /**
- * Combined intake/index/shooter bench test with no drive, odometry, camera or depollinator.
+ * Combined intake/index/shooter bench test with no drive or depollinator.
  * Shooting follows the competition TeleOp (see {@link IntakeShooterTestController}): continuous feed, RT + LT
  * automatic shots once ready, GP2 RT manual feed, GP2 LT inhibit, fusion flywheel regulation, GP1 rumble and the
  * shooter/intake status lights, with the competition firing coordinator (gate and transfer start together) and
  * yaw readiness. Bench-only: no flywheel idle (it runs only while RT is held), GP1 B also feeds manually and GP1
  * Back is the stop.
+ *
+ * <p>Optional hive localization (2026-12-06): with the Pinpoint and Limelight connected, the camera localizes the
+ * robot on the field from any mapped raised hive tag while Pinpoint odometry tracks it between frames (see
+ * {@link HiveLocalizer}). The operator selects the hive whose range is reported (GP2 left stick or Dashboard);
+ * the turret stays manual. The third status light (led_status) shows localization: green = localized and the
+ * camera confirmed the pose within {@link HiveLocalizer#CAMERA_CONFIRM_SECONDS}, orange = field pose held on
+ * odometry only, yellow = turret homing, red = turret fault. Missing Pinpoint or camera only disables this
+ * telemetry; the shooting bench still runs.
  */
 @TeleOp(name = "Test: Intake + Index + Shooter", group = "Test")
 @Config
@@ -26,15 +34,24 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
     public static volatile double TARGET_RPM = MecanumTeleOp.FLYWHEEL_IDLE_RPM;
     // Fusion controller (competition default; GP2 B toggles PIDF): beyond 80 ticks/s error, full power when slow
     // and coast when fast; inside that band, kS + kV * target + kP * error.
-    // Motor power at 12 V; kV and kP are per motor tick/s. Defaults are the team-tuned gains (2026-11-20).
+    // Motor power at 12 V; kV and kP are per motor tick/s. Defaults: kS/kP team-tuned 2026-11-20, kV refit 2026-12-07.
     public static volatile double FUSION_KS = ShooterVelocityTuning.INITIAL_FUSION_KS;
     public static volatile double FUSION_KV = ShooterVelocityTuning.INITIAL_FUSION_KV;
     public static volatile double FUSION_KP = ShooterVelocityTuning.INITIAL_FUSION_KP;
     /** Intake ball-counter current threshold: bump above learned free-run and absolute minimum (A). */
     public static volatile double BALL_SPIKE_DELTA_AMPS = BallCounter.SPIKE_DELTA_AMPS;
     public static volatile double BALL_SPIKE_MIN_AMPS = BallCounter.SPIKE_MIN_AMPS;
+    /**
+     * Hive whose opening the bench range is measured to. GP2 left stick left/right picks RED/BLUE and up/down
+     * picks FAR/AUDIENCE; Dashboard edits are applied on the next loop. Localization itself uses every visible
+     * mapped hive tag, not only this one.
+     */
+    public static volatile boolean HIVE_BLUE = false;
+    public static volatile boolean HIVE_AUDIENCE = false;
     private static final double PITCH_STEP_DEG = 0.5;
     private static final double TRIGGER_DEADBAND = GateSubsystem.TRIGGER_DEADBAND;
+    /** GP2 left-stick press threshold for one hive-selection step. */
+    private static final double HIVE_STICK_THRESHOLD = .5;
     private static final double MAX_LOOP_DT_SECONDS = 0.1;
     private static final int DASHBOARD_INTERVAL_MS = 50;
 
@@ -49,30 +66,57 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
         TransferSubsystem transfer = null;
         TurretSubsystem turret = null;
         RobotStatusLights lights = null;
+        PinpointOdometry odometry = null;
         try {
             if (dashboard != null) dashboard.setTelemetryTransmissionInterval(DASHBOARD_INTERVAL_MS);
             gate = new GateSubsystem(hardwareMap, CompetitionFeedController.GATE_TO_FEED_DELAY_SECONDS);
             intake = new IntakeSubsystem(hardwareMap);
             transfer = new TransferSubsystem(hardwareMap);
-            turret = new TurretSubsystem(hardwareMap, false);
+            // Vision enabled: the hive localization reads the turret-mounted Limelight. A missing camera is reported.
+            turret = new TurretSubsystem(hardwareMap, true);
             turret.setShooterController(MecanumTeleOp.FLYWHEEL_CONTROLLER);
             lights = new RobotStatusLights(hardwareMap); // Optional: missing lights are only reported.
+            // Optional like the lights: a missing Pinpoint only disables hive localization.
+            if (PinpointOdometry.configured(hardwareMap)) odometry = new PinpointOdometry(hardwareMap);
+            HiveLocalizer localizer = new HiveLocalizer(
+                    TeleOpFieldReference.target(hiveAlliance(), hiveSide()), ShootingConfiguration.MOUNT);
             BallCounter ballCounter = new BallCounter();
             IntakeShooterTestController controls = new IntakeShooterTestController();
             double selectedRpm = IntakeShooterTestController.stepRpm(TARGET_RPM, false, false, false, false);
             boolean previousHome = false;
+            boolean previousAllianceLeft = false, previousAllianceRight = false;
+            boolean previousSideFar = false, previousSideAudience = false;
 
             while (opModeInInit()) {
                 loop.begin();
+                // GP2 left stick: left/right = RED/BLUE, up/down = FAR/AUDIENCE, one step per press.
+                boolean allianceLeft = gamepad2.left_stick_x < -HIVE_STICK_THRESHOLD;
+                boolean allianceRight = gamepad2.left_stick_x > HIVE_STICK_THRESHOLD;
+                boolean sideFar = gamepad2.left_stick_y < -HIVE_STICK_THRESHOLD;
+                boolean sideAudience = gamepad2.left_stick_y > HIVE_STICK_THRESHOLD;
+                if (allianceLeft && !previousAllianceLeft) HIVE_BLUE = false;
+                if (allianceRight && !previousAllianceRight) HIVE_BLUE = true;
+                if (sideFar && !previousSideFar) HIVE_AUDIENCE = false;
+                if (sideAudience && !previousSideAudience) HIVE_AUDIENCE = true;
+                previousAllianceLeft = allianceLeft; previousAllianceRight = allianceRight;
+                previousSideFar = sideFar; previousSideAudience = sideAudience;
+                applyHiveSelection(turret, localizer);
                 if (gamepad1.x && !previousHome) turret.setAllServosToZeroPosition();
                 previousHome = gamepad1.x;
+                if (odometry != null) odometry.update();
                 turret.update();
+                double now = System.nanoTime() * 1e-9;
+                localizer.update(now, odometry == null ? null : odometry.getSample(),
+                        turret.getEncoderAngleDegrees(), turret.getVisionObservation(),
+                        turret.isHomed(), turret.getHomingStatus());
                 turret.applyYawCommand();
-                lights.showFaultAlert(System.nanoTime() * 1e-9, turret.hasHomingFault());
+                lights.showFaultAlert(now, turret.hasHomingFault());
+                lights.showReference(!turret.hasHomingFault(), turret.isHomed(), localizer.cameraConfirmed(now));
                 addControlsTelemetry();
                 telemetry.addLine("Turret homes during INIT: home points robot-right (90 deg).");
                 telemetry.addLine("After START, release Back, B, bumpers and triggers to enable motor controls.");
                 telemetry.addLine("The flywheel stays off until RT is held (no idle in this test).");
+                addHiveTelemetry(localizer, now, turret, odometry);
                 turret.addTelemetry(telemetry);
                 gate.addTelemetry(telemetry);
                 lights.addWarningTelemetry(telemetry);
@@ -108,6 +152,17 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 previousControllerToggle = gamepad2.b;
                 boolean openLoopChanged = gamepad1.left_stick_button && !previousOpenLoopToggle;
                 previousOpenLoopToggle = gamepad1.left_stick_button;
+                // GP2 left stick: left/right = RED/BLUE, up/down = FAR/AUDIENCE, one step per press.
+                boolean allianceLeft = gamepad2.left_stick_x < -HIVE_STICK_THRESHOLD;
+                boolean allianceRight = gamepad2.left_stick_x > HIVE_STICK_THRESHOLD;
+                boolean sideFar = gamepad2.left_stick_y < -HIVE_STICK_THRESHOLD;
+                boolean sideAudience = gamepad2.left_stick_y > HIVE_STICK_THRESHOLD;
+                if (allianceLeft && !previousAllianceLeft) HIVE_BLUE = false;
+                if (allianceRight && !previousAllianceRight) HIVE_BLUE = true;
+                if (sideFar && !previousSideFar) HIVE_AUDIENCE = false;
+                if (sideAudience && !previousSideAudience) HIVE_AUDIENCE = true;
+                previousAllianceLeft = allianceLeft; previousAllianceRight = allianceRight;
+                previousSideFar = sideFar; previousSideAudience = sideAudience;
                 if (openLoopChanged) {
                     openLoopMax = !openLoopMax;
                     turret.stopShooter();
@@ -190,7 +245,14 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 previousHoodUp = gamepad1.dpad_up;
                 previousHoodDown = gamepad1.dpad_down;
 
+                applyHiveSelection(turret, localizer);
+                if (odometry != null) odometry.update();
                 turret.update();
+                // Taken after the hardware reads so the camera capture time and Pinpoint sample are not "in the future".
+                double cameraNow = System.nanoTime() * 1e-9;
+                localizer.update(cameraNow, odometry == null ? null : odometry.getSample(),
+                        turret.getEncoderAngleDegrees(), turret.getVisionObservation(),
+                        turret.isHomed(), turret.getHomingStatus());
                 if (!stop) turret.updateManualYaw(gamepad1.right_stick_x, dt, false);
                 turret.applyYawCommand();
                 boolean yawInput = Math.abs(gamepad1.right_stick_x) > TurretControl.MANUAL_STICK_DEADBAND;
@@ -231,9 +293,10 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 ballCounter.update(now, transfer.isSensorHigh(), transfer.isFull(), firing.feeding(),
                         intake.getCommandedPower(), intake.getCurrentAmps());
                 lights.showFaultAlert(now, turret.hasHomingFault(), firing.state() == FiringCoordinator.State.FAULT);
-                lights.showIntake(ballCounter.count());
+                lights.showIntake(now, ballCounter.count(), firing.feeding());
                 lights.showShooter(now, firing.state(), controls.manualFeedRequested(), controls.autoShotReady(),
                         turret.getTargetShooterRpm() > 0);
+                lights.showReference(!turret.hasHomingFault(), turret.isHomed(), localizer.cameraConfirmed(cameraNow));
                 rumble.update(now, transfer.isFull(), spin, controls.autoShotReady(), gamepad1);
 
                 // Put the exact blocker first so it remains visible above the hardware diagnostics.
@@ -260,6 +323,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 else feedStatus = firing.reason();
                 transfer.addStatusTelemetry(telemetry);
                 telemetry.addData("FEED STATUS", feedStatus);
+                addHiveTelemetry(localizer, cameraNow, turret, odometry);
                 telemetry.addData("Shooting mode", "CONTINUOUS (competition policy) | ready delay %.2f s | gate + stage 1 together",
                         firing.stableSeconds);
                 telemetry.addData("GP1 triggers / bumpers", "RT %.2f | LT %.2f | RB %s | LB %s",
@@ -323,6 +387,9 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                     packet.put("Fusion kP", turret.getShooterFusionKp());
                     packet.put("Feeding (0/1)", feeding ? 1 : 0);
                     packet.put("At speed (0/1)", atSpeed ? 1 : 0);
+                    double hiveRange = localizer.hiveRangeMeters(cameraNow);
+                    if (Double.isFinite(hiveRange)) packet.put("Hive range m", hiveRange);
+                    packet.put("Hive localized (0/1)", localizer.localized(cameraNow) ? 1 : 0);
                     if (Double.isFinite(minimumFeedRpm)) packet.put("Minimum feed RPM", minimumFeedRpm);
                     if (Double.isFinite(lastRecoverySeconds)) packet.put("Last return to tolerance s", lastRecoverySeconds);
                     packet.put("Controller", openLoopMax ? "OPEN_LOOP_MAX" : turret.getShooterController().name());
@@ -364,6 +431,61 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
         return Double.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
     }
 
+    private static TurretSubsystem.Alliance hiveAlliance() {
+        return HIVE_BLUE ? TurretSubsystem.Alliance.BLUE : TurretSubsystem.Alliance.RED;
+    }
+
+    private static TurretSubsystem.HiveSide hiveSide() {
+        return HIVE_AUDIENCE ? TurretSubsystem.HiveSide.AUDIENCE : TurretSubsystem.HiveSide.FAR;
+    }
+
+    /**
+     * Pushes the Dashboard/gamepad hive choice to the turret's tag selection and the range target. Rebuilds the
+     * field target only when the selection actually changed, so the loop stays allocation-free while parked.
+     */
+    private static void applyHiveSelection(TurretSubsystem turret, HiveLocalizer localizer) {
+        turret.setTargetHiveCell(hiveAlliance(), hiveSide());
+        GoalTarget selected = localizer.target();
+        if (selected.alliance != hiveAlliance() || selected.side != hiveSide())
+            localizer.select(TeleOpFieldReference.target(hiveAlliance(), hiveSide()));
+    }
+
+    /**
+     * The bench's headline line: the perceived shot-table range to the selected hive's opening, plus why it is
+     * or is not localized. The value is {@link ShotPlanner#launchRangeMeters} from the camera-corrected Pinpoint
+     * pose (the turret-pivot distance with the muzzle offsets applied; the muzzle is at the pivot today), so it is
+     * exactly what the competition shot table would be indexed by. It reads "unknown" until the camera has
+     * localized the robot.
+     */
+    private void addHiveTelemetry(HiveLocalizer localizer, double now, TurretSubsystem turret,
+                                  PinpointOdometry odometry) {
+        GoalTarget hive = localizer.target();
+        double range = localizer.hiveRangeMeters(now);
+        String rangeText = Double.isFinite(range)
+                ? String.format(java.util.Locale.US, "%.2f m (%.1f in)", range, range / .0254)
+                : "unknown (not localized)";
+        telemetry.addData("HIVE RANGE", "%s | %s %s", rangeText, hive.alliance, hive.side);
+        String camera = odometry == null ? "Pinpoint MISSING"
+                : !turret.hasLimelight() ? "Limelight MISSING" : null;
+        if (camera != null) {
+            telemetry.addData("Hive localization", "OFFLINE: " + camera);
+            return;
+        }
+        telemetry.addData("Hive localization", "%s | camera %s | %s",
+                localizer.cameraConfirmed(now) ? "LOCALIZED (light GREEN)"
+                        : localizer.localized(now) ? "ODOMETRY ONLY (light ORANGE)" : "NOT LOCALIZED",
+                cameraAgeText(localizer.cameraAge(now)), localizer.status());
+        MotionSample pose = localizer.pose();
+        if (pose != null && pose.fieldReferenced)
+            telemetry.addData("Hive pose (field)", "x %.2f m | y %.2f m | heading %.0f deg",
+                    pose.x, pose.y, Math.toDegrees(pose.heading));
+    }
+
+    private static String cameraAgeText(double ageSeconds) {
+        if (!Double.isFinite(ageSeconds)) return "never";
+        return String.format(java.util.Locale.US, "%.1f s ago", ageSeconds);
+    }
+
     private void addControlsTelemetry() {
         telemetry.addLine("Dashboard: 192.168.43.1:8080/dash | Config: IntakeShooterTestOpMode");
         telemetry.addLine("Live P/I/D/F_SCALE/TARGET_RPM and FUSION_KS/KV/KP; applied gains shown below; GP2 X resets all gains");
@@ -375,6 +497,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
         telemetry.addLine("GP2 PID tuning (PIDF only): Dpad U/D = P +/-1 | R/L = F scale +/-0.05 | Y/A = I +/-0.05 | X = Reset All Gains");
         telemetry.addLine("GP2 B = Toggle Fusion (default) / PIDF; release GP1/GP2 motor controls to re-arm");
         telemetry.addLine("GP1 LS press = Toggle OPEN-LOOP MAX: RT runs the flywheel at full voltage (no encoder loop)");
+        telemetry.addLine("GP2 LS = hive for the range line: L/R = RED/BLUE | U/D = FAR/AUDIENCE (Dashboard HIVE_BLUE / HIVE_AUDIENCE)");
         telemetry.addLine("Y/A = RPM +/-100 | Dpad R/L = RPM +/-10 | Dpad Up = Lower Hood, Down = Raise Hood (0.5 deg) | RS-X = Turret");
         telemetry.addLine("Back = Stop Motors + Close Gate (release controls to resume) | X = Rehome with motor controls released");
     }

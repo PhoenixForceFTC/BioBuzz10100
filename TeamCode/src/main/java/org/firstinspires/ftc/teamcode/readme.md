@@ -77,7 +77,7 @@ Both the Limelight (`limelight`) and USB webcam (`webcam_1`) connect to the **sa
 
 | Control Hub servo port | Configuration name | Role |
 | --- | --- | --- |
-| 3 | `led_intake` | Estimated ball count (0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN) |
+| 3 | `led_intake` | Estimated ball count (0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN); blinks WHITE while a shot feeds |
 | 4 | `led_shooter` | Preparation/readiness/feeding/inhibit |
 | 5 | `led_status` | Turret home and field-reference availability |
 
@@ -105,6 +105,7 @@ Tag assignments follow [FIRST's BIOBUZZ manual, AprilTags section](https://ftc-r
    - **[PinpointOdometry.java](PinpointOdometry.java)**: Plain Java subsystem for the **goBILDA Pinpoint Odometry Computer** and two **4-Bar Odometry Pods** (`goBILDA_4_BAR_POD`, `19.8944 ticks/mm`, X pod `EncoderDirection.FORWARD` and Y pod `EncoderDirection.REVERSED`, hand-push measured 2026-11-13):
      - Forward/Backward (X) pod: `24.80 + 14.40/2 = +32.00 mm` left of center (`xOffset = +32.00 mm`), `72.20 mm` back of center.
      - Left/Right Strafe (Y) pod: `81.20 - 14.40/2 = 74.00 mm` behind center (`yOffset = -74.00 mm`), `33.80 mm` right of center.
+     - A non-READY bulk read never replaces the cached pose: one dropped I2C read is reported as `NOT_READY`/`FAULT_BAD_READ` for a cycle (a zeroed buffer would read as the origin), so the last good sample is kept and stamped not ready, and every freshness gate rejects it.
    - **[TurretSubsystem.java](TurretSubsystem.java)**: Plain Java subsystem for the Turret & Limelight 3A assembly:
      - **Rotation Servos (`"turret_servo_1"`, `"turret_servo_2"`)**: 2x Axon MAX+ in Servo Mode (`500–2500 us`), Expansion Hub Servo Ports 1 & 2 (via goBILDA 6V Servo Power Injector), `1:1` with turret rotation. Home (`0.5`) = robot heading `90°` (right). Headings increase clockwise: front `0°`, right `90°`, back `180°`, left `270°`; the left `265°..275°` zone is excluded. Internal servo-relative yaw is counterclockwise, `-175°..+175°` from home.
      - **Through-Bore Encoder**: REV Through-Bore Encoder V1 (`8192 CPR`) on Expansion Hub Quadrature Port 1, read through `intake_motor` (`turret_encoder` is a standalone configuration alias). The `108T Turret : 40T Encoder` gearing gives `2.7x` faster rotation, `22,118.4 ticks/turret rev` and `61.44 ticks/deg`. Homing captures a software zero without resetting the shared channel; feedback supplies measured angle/rate and bounded encoder correction.

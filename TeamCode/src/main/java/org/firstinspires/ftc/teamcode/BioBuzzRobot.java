@@ -47,6 +47,10 @@ public final class BioBuzzRobot implements ZenithRobot {
     long started;
     String collectionStatus = "Idle";
     private String activeStep = "INIT", outcome = "NONE", outcomeReason = "No bounded action completed", outcomeStep = "INIT";
+    /** Localization gaps absorbed by {@link PedroDrive#LOCALIZATION_GRACE_SECONDS}; reported in telemetry. */
+    private int localizationGaps;
+    private String localizationGapNote = "";
+    private boolean inLocalizationGap;
     private double outcomeAt;
     private boolean terminalOutcome;
     private final Map<String, String> conditionWaits = new HashMap<>();
@@ -229,12 +233,24 @@ public final class BioBuzzRobot implements ZenithRobot {
     @Override public void periodic(AutoFromFile opMode) {
         readSensors();
         if (!drive.ready(now())) {
+            String problem = drive.localizationProblem(now());
+            if (drive.localizationRecovering(now())) {
+                // One discarded Pinpoint read (the driver reports NOT_READY / FAULT_BAD_READ for a cycle and
+                // keeps its last good values) must not end the run. Hold the wheels, skip this loop's follower
+                // update, and resume on the next READY sample. A gap counts once however many loops it spans;
+                // a real dropout still faults below.
+                if (!inLocalizationGap) localizationGaps++;
+                inLocalizationGap = true; localizationGapNote = problem;
+                drive.brakeInPlace();
+                return;
+            }
             AutoPoseHandoff.clear(); // A pose from before a localization fault is not trustworthy for TeleOp.
-            terminalOutcome("FAULT", "Pinpoint localization unavailable or stale");
+            terminalOutcome("FAULT", "Pinpoint localization unavailable or stale (" + problem + ")");
             IllegalStateException failure = new IllegalStateException(outcomeReason);
             try { stopOutputs(); } catch (RuntimeException cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
         }
+        inLocalizationGap = false;
         // Field-referenced routes only (a cleared-area local start is ignored); TeleOp may start from it.
         AutoPoseHandoff.save(alliance, drive.sample());
         if (remainingSeconds() <= 0) { terminalOutcome("TIMEOUT", "Global autonomous deadline"); finish(opMode); return; }
@@ -251,6 +267,8 @@ public final class BioBuzzRobot implements ZenithRobot {
         opMode.telemetry.addData("Routine / profile", "%s | %s", opMode.spec().name, profile);
         opMode.telemetry.addData("Autonomous step / remaining (s)", "%s | %.2f", activeStep, remainingSeconds());
         opMode.telemetry.addData("Last bounded action", "%s | %s | %s | %.3f s", outcomeStep, outcome, outcomeReason, outcomeAt);
+        if (localizationGaps > 0) opMode.telemetry.addData("Localization gaps",
+                "%d | last: %s", localizationGaps, localizationGapNote);
         opMode.telemetry.addData("Output modes yaw / hood / flywheel", "%s / %s / %s", outputs.yawMode(), outputs.hoodMode(), outputs.flywheelMode());
         opMode.telemetry.addData("Feed inhibited", outputs.inhibited());
         if (turret != null) opMode.telemetry.addData("Targets yaw / hood / flywheel (deg, deg down, RPM)",
@@ -319,7 +337,7 @@ public final class BioBuzzRobot implements ZenithRobot {
             return;
         }
         if (hasStarted) {
-            lights.showIntake(ballCounter.count());
+            lights.showIntake(now, ballCounter.count(), firing.feeding());
             lights.showShooter(now, firing.state(), outputs.manualFeed(),
                     shots != null && outputs.aiming() && shots.automaticTrackingReady(),
                     turret != null && turret.getTargetShooterRpm() > 0);

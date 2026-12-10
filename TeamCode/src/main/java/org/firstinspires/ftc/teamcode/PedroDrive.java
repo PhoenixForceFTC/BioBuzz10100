@@ -11,6 +11,14 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 /** Autonomous drivetrain subsystem. Only readSensors() performs the single Pinpoint I2C read. */
 public final class PedroDrive {
     public static final double MAX_POSE_AGE_SECONDS = .1;
+    /**
+     * A discarded Pinpoint bulk read is not a localization fault: the goBILDA driver reports NOT_READY /
+     * FAULT_BAD_READ for one cycle and keeps its last good values. A path holds still this long and resumes;
+     * only a dropout longer than this is a localization fault. Deliberate tradeoff: a bus that alternates good
+     * and bad reads every loop resumes each time (one braked loop per gap) instead of stopping the run; the
+     * auto's "Localization gaps" telemetry makes that visible.
+     */
+    public static final double LOCALIZATION_GRACE_SECONDS = .25;
     private final MecanumDrivetrain motors;
     private final PinpointOdometry odometry;
     private final PedroMecanumAdapter drivetrain;
@@ -20,6 +28,8 @@ public final class PedroDrive {
     private boolean referencePending;
     private boolean localReference, poseInitialized;
     private double updatePoseAgeSeconds = Double.NaN;
+    /** Time of the last sample that passed {@link #ready(double)}; the start of a bounded dropout. */
+    private double lastReadyAt = Double.NaN;
 
     public PedroDrive(HardwareMap map) {
         this(map, true);
@@ -65,6 +75,7 @@ public final class PedroDrive {
             follower.setPose(pendingStart); pendingStart = null; poseInitialized = true; referencePending = true;
         }
         follower.localizer.update(); // Cached sample only, no I2C.
+        if (ready(sample().time)) lastReadyAt = sample().time;
     }
     public boolean ready(double now) {
         MotionSample s = sample();
@@ -72,6 +83,30 @@ public final class PedroDrive {
                 && now >= s.time && now - s.time <= MAX_POSE_AGE_SECONDS
                 && RobotMath.finite(s.x, s.y, s.heading, s.vx, s.vy, s.omega);
     }
+    /**
+     * Not ready now, but a usable pose was read within {@link #LOCALIZATION_GRACE_SECONDS}: a discarded read
+     * or two. Hold the wheels and retry instead of declaring a localization fault.
+     */
+    public boolean localizationRecovering(double now) {
+        return !ready(now) && Double.isFinite(lastReadyAt) && now >= lastReadyAt
+                && now - lastReadyAt <= LOCALIZATION_GRACE_SECONDS;
+    }
+    /** Why {@link #ready(double)} is false, for the Driver Station fault text and auto telemetry. */
+    public String localizationProblem(double now) {
+        MotionSample s = sample();
+        if (pendingStart != null || referencePending) return "a pose write has not been sampled yet";
+        if (!s.ready) return s.time > 0
+                ? "status " + s.status + ", no READY sample for " + seconds(now - s.time) + " s"
+                : "never READY (status " + s.status + ")";
+        if (localReference ? !poseInitialized : !s.fieldReferenced) return "the pose has no field reference";
+        if (!RobotMath.finite(s.x, s.y, s.heading, s.vx, s.vy, s.omega)) return "the sample is not finite";
+        return "the pose is " + seconds(now - s.time) + " s old (limit " + seconds(MAX_POSE_AGE_SECONDS) + " s)";
+    }
+    private static String seconds(double value) {
+        return String.format(java.util.Locale.US, "%.2f", Math.max(0, value));
+    }
+    /** Hold the wheels without ending the follower's path (a transient localization gap must not cancel it). */
+    public void brakeInPlace() { drivetrain.stop(); }
     /** Pedro follow / hold step. Uses the Pinpoint sample from this loop's {@link #readSensors()} (no I2C). */
     public void update() {
         updatePoseAgeSeconds = System.nanoTime() * 1e-9 - sample().time;

@@ -74,6 +74,27 @@ public class PedroTuningHardwareTest {
         assertEquals(before, pinpoint.busReadCount()); // Seeding is a write, not an extra read.
     }
 
+    /** A driver-flagged corrupt bulk read must not publish its pose; it closes the freshness gate instead. */
+    @Test public void aCorruptBulkReadKeepsTheLastGoodPoseAndIsNotReady() {
+        PinpointOdometry odometry = new PinpointOdometry(map);
+        pinpoint.update(1); // Let the fake settle after the constructor's IMU reset.
+        odometry.update();
+        odometry.setPoseInches(30, 18, 90);
+        odometry.update();
+        MotionSample good = odometry.getSample();
+        assertTrue(good.ready);
+        pinpoint.corruptNextBulkRead();
+        odometry.update();
+        MotionSample held = odometry.getSample();
+        assertFalse("a corrupt read is not a pose", held.ready);
+        assertEquals("the last good timestamp is kept", good.time, held.time, 0);
+        assertEquals("x", good.x, held.x, 0);
+        assertEquals("y", good.y, held.y, 0);
+        assertTrue(held.status, held.status.contains("FAULT_BAD_READ"));
+        odometry.update();
+        assertTrue("the next clean read recovers", odometry.getSample().ready);
+    }
+
     /** Mirrors the web tuner's TunerScanner rules so a bad registration fails here, not on the robot. */
     @Test public void everyTunerIsAStaticNoArgumentProcedureFactory() throws Exception {
         List<String> names = new ArrayList<>();

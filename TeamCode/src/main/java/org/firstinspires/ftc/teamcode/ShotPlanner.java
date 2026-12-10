@@ -50,6 +50,22 @@ public final class ShotPlanner {
         this.mount = mount; this.leadSeconds = leadSeconds;
     }
     public double leadSeconds() { return leadSeconds; }
+    /**
+     * The range the shot table is indexed by: the pivot-to-target distance corrected for the muzzle's forward and
+     * lateral offsets. NaN when the geometry is degenerate, so callers must check before sampling a profile.
+     */
+    public static double launchRangeMeters(MotionSample pose, GoalTarget target, ShooterMount mount) {
+        if (pose == null || target == null || mount == null) return Double.NaN;
+        Vec pivot = new Vec(pose.x, pose.y).plus(mount.pivot.rotate(pose.heading));
+        return launchRangeMeters(new Vec(target.x, target.y).minus(pivot).norm(), mount);
+    }
+    /** Same value from an already computed pivot-to-target distance. */
+    public static double launchRangeMeters(double pivotDistance, ShooterMount mount) {
+        if (mount == null || !(pivotDistance > Math.abs(mount.muzzle.y)) || pivotDistance < MIN_RANGE_METERS)
+            return Double.NaN;
+        double range = Math.sqrt(pivotDistance * pivotDistance - mount.muzzle.y * mount.muzzle.y) - mount.muzzle.x;
+        return range >= MIN_RANGE_METERS ? range : Double.NaN;
+    }
     public Solution solve(double now, MotionSample pose, GoalTarget target, ShotProfile profile) {
         if (pose == null || !pose.fresh(now, MAX_SAMPLE_AGE_SECONDS)) return Solution.invalid("Stale / invalid pose");
         if (!pose.fieldReferenced && (target == null || target.frame == GoalTarget.Frame.FIELD))
@@ -65,8 +81,8 @@ public final class ShotPlanner {
             return Solution.invalid("Degenerate launch direction");
         // Exact planar mount geometry, including a possible lateral muzzle offset.
         double azimuth = direction.angle() - Math.asin(mount.muzzle.y / distance);
-        double range = Math.sqrt(distance * distance - mount.muzzle.y * mount.muzzle.y) - mount.muzzle.x;
-        if (range < MIN_RANGE_METERS) return Solution.invalid("Degenerate launch range");
+        double range = launchRangeMeters(distance, mount);
+        if (!(range >= MIN_RANGE_METERS)) return Solution.invalid("Degenerate launch range");
         ShotProfile.Row row = profile.sample(range);
         if (row == null) return Solution.invalid("Outside calibrated range");
         double yaw = RobotMath.wrap(azimuth - pose.heading - mount.zeroYaw);

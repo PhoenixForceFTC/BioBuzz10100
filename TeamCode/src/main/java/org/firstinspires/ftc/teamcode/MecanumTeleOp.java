@@ -54,6 +54,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  *         rumble while RT is held until the shot is ready</li>
  *     <li><b>Match clock rumble</b> ({@link MatchClockRumble}): both gamepads blip twice at 20 s left and rumble
  *         1 s at 5 s left (clock from TeleOp START)</li>
+ *     <li><b>Intake light</b>: estimated ball count (0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN),
+ *         blinking WHITE while a shot feeds</li>
  *     <li><b>Fault lights</b>: a new turret homing, slide, Pinpoint or firing fault blinks all three status
  *         lights red for {@link RobotStatusLights#FAULT_ALERT_SECONDS} s</li>
  * </ul>
@@ -77,7 +79,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
     private static final double TRIGGER_DEADBAND = 0.1;
     /** Manual/idle flywheel speed from START (3000 since 2026-11-19, was 3500); GP2 Y/A adjusts it. */
     public static final double FLYWHEEL_IDLE_RPM = CompetitionShotPipeline.FLYWHEEL_IDLE_RPM;
-    /** Both competition TeleOps regulate the flywheel with bang-bang + feedforward fusion (team-tuned gains, 2026-11-20). */
+    /** Both competition TeleOps regulate the flywheel with bang-bang + feedforward fusion (kS/kP tuned 2026-11-20, kV refit 2026-12-07). */
     public static final TurretSubsystem.ShooterController FLYWHEEL_CONTROLLER =
             CompetitionShotPipeline.FLYWHEEL_CONTROLLER;
 
@@ -343,7 +345,8 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 ballCounter.update(now, transfer.isSensorHigh(), transfer.isFull(), firing.feeding(),
                         intake.getCommandedPower(), intake.getCurrentAmps());
                 showFaultAlert(lights, now, turret, slide, odometry, firing);
-                lights.showIntake(ballCounter.count());
+                // Intake light: ball count, blinking WHITE while the shot feeds, then 0 balls (solid WHITE).
+                lights.showIntake(now, ballCounter.count(), firing.feeding());
                 lights.showShooter(now, firing.state(), manualFeedHeld, autoShotReady,
                         turret != null && turret.getTargetShooterRpm() > 0);
                 MotionSample aimingPose = shots == null ? null : shots.pose();

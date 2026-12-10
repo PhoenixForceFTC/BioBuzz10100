@@ -71,10 +71,23 @@ public class PinpointOdometry {
     public MotionSample getSample() { return sample; }
     public boolean hasFieldReference() { return fieldReferenced; }
 
+    /** Robot Configuration names this driver accepts, in priority order. */
+    public static final String[] HW_NAMES = {"pinpoint", "odo", "odometry"};
+
+    /**
+     * True when a Pinpoint is configured. Optional callers (bench OpModes, simulation) use this to skip
+     * construction instead of catching the missing-device exception from {@link HardwareMap#get}.
+     */
+    public static boolean configured(HardwareMap hardwareMap) {
+        if (hardwareMap == null) return false;
+        for (String name : HW_NAMES) if (hardwareMap.tryGet(GoBildaPinpointDriver.class, name) != null) return true;
+        return false;
+    }
+
     public PinpointOdometry(HardwareMap hardwareMap) {
         // Active Robot Configuration: Control Hub I2C port 0, named "pinpoint".
         // The SDK resolves the configured bus from the name; Java does not assign the port.
-        pinpoint = getPinpoint(hardwareMap, "pinpoint", "odo", "odometry");
+        pinpoint = getPinpoint(hardwareMap, HW_NAMES);
         configure();
     }
 
@@ -98,10 +111,22 @@ public class PinpointOdometry {
     public void update() {
         pinpoint.update();
         double now = System.nanoTime() * 1e-9;
-        cachedPose = pinpoint.getPosition();
         cachedStatus = pinpoint.getDeviceStatus();
-        if (cachedStatus != GoBildaPinpointDriver.DeviceStatus.READY) readySince = Double.NaN;
-        else if (Double.isNaN(readySince)) readySince = now;
+        if (cachedStatus != GoBildaPinpointDriver.DeviceStatus.READY) {
+            readySince = Double.NaN;
+            // A bulk read that is not READY carries no trustworthy pose. One dropped I2C read is reported as
+            // NOT_READY (a zeroed buffer reads as status 0) or FAULT_BAD_READ for a single cycle, and its
+            // position can snap to the origin. Keep the last good sample, stamped with its own time, and mark
+            // it not ready so every freshness gate rejects it until the next READY read.
+            MotionSample last = sample;
+            sample = new MotionSample(last.time, last.x, last.y, last.heading, last.vx, last.vy, last.omega,
+                    last.acceleration, last.angularAcceleration,
+                    fieldReferenced ? STARTING_POSE_UNCERTAINTY_METERS : 1,
+                    false, fieldReferenced, String.valueOf(cachedStatus)).withReference(referenceId);
+            return;
+        }
+        cachedPose = pinpoint.getPosition();
+        if (Double.isNaN(readySince)) readySince = now;
         // Pinpoint fixed/global X/Y velocity: same axes as its reported X/Y position.
         // setPosition establishes our team field frame; do not rotate global velocities again.
         double vx = pinpoint.getVelX(DistanceUnit.METER), vy = pinpoint.getVelY(DistanceUnit.METER);

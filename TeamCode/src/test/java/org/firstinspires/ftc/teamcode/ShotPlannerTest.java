@@ -40,6 +40,21 @@ public class ShotPlannerTest {
         assertEquals(2,muzzleX+s.effectiveRange*Math.cos(azimuth),1e-9);
         assertEquals(.3,muzzleY+s.effectiveRange*Math.sin(azimuth),1e-9);
     }
+    @Test public void tableRangeIsThePivotDistanceCorrectedForTheMuzzle() {
+        ShooterMount m = new ShooterMount(new Vec(.12,-.08),new Vec(.06,.03),new Vec(.16,.02),0,.1,.2,.3,true);
+        MotionSample sample = pose(1,.2,-.1,.2,.4,.3,.5);
+        GoalTarget target = goal(2,.3);
+        Vec pivot = new Vec(sample.x,sample.y).plus(m.pivot.rotate(sample.heading));
+        double pivotDistance = new Vec(target.x,target.y).minus(pivot).norm();
+        double expected = Math.sqrt(pivotDistance*pivotDistance-m.muzzle.y*m.muzzle.y)-m.muzzle.x;
+        assertEquals(expected,ShotPlanner.launchRangeMeters(sample,target,m),1e-9);
+        ShotPlanner.Solution s = planner(m).solve(1,sample,target,profile());
+        assertTrue(s.reason,s.valid);
+        assertEquals(s.effectiveRange,ShotPlanner.launchRangeMeters(sample,target,m),1e-9);
+        // Degenerate geometry reports NaN instead of a negative range the table could sample.
+        assertTrue(Double.isNaN(ShotPlanner.launchRangeMeters(Math.abs(m.muzzle.y)*.5,m)));
+        assertTrue(Double.isNaN(ShotPlanner.launchRangeMeters(null,target,m)));
+    }
     @Test public void staleAndUnreferencedPosesRejectButUncertaintyIsInformational() {
         ShotPlanner p=planner(mount());
         assertFalse(p.solve(2,pose(1,0,0,0,0,0,0),goal(2,0),profile()).valid);

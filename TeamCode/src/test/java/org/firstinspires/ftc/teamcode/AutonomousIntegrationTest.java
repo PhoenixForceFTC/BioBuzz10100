@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.pedropathing.api.Paths;
 import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.CommandBuilder;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.ivy.behaviors.EndCondition;
 import com.pedropathing.math.Pose;
@@ -569,8 +571,100 @@ public class AutonomousIntegrationTest {
         Harness op=new Harness(); op.hardwareMap=map; robot.init(op);
         assertFalse(AutoPoseHandoff.take(TurretSubsystem.Alliance.RED, System.nanoTime() * 1e-9).pending());
         AutoPoseHandoff.save(TurretSubsystem.Alliance.RED, earlier);
-        assertThrows(IllegalStateException.class,()->robot.periodic(op)); // Pinpoint has no field reference.
+        IllegalStateException failure=assertThrows(IllegalStateException.class,()->robot.periodic(op));
+        assertTrue(failure.getMessage(),failure.getMessage().contains("never READY"));
         assertFalse(AutoPoseHandoff.take(TurretSubsystem.Alliance.RED, System.nanoTime() * 1e-9).pending());
+    }
+    /** The Pinpoint read stamps the real clock; keep the injected one just ahead so ready() sees a fresh sample. */
+    private void aheadOfTheRealClock() { now = Math.max(now, System.nanoTime() + 20_000_000); }
+    private static final String[] WHEELS={"leftfront","rightfront","leftback","rightback"};
+    /** INIT-like pin: a READY Pinpoint, a field pose written, and a post-write sample with no pending reference. */
+    private FakeGoBildaPinpoint seedFieldPose(Harness op) {
+        op.hardwareMap=map; robot.init(op);
+        FakeGoBildaPinpoint pinpoint=map.get(FakeGoBildaPinpoint.class,"pinpoint");
+        pinpoint.update(1);
+        robot.drive.readSensors(); robot.drive.setFieldPose(new Pose(0,0,0)); robot.drive.readSensors();
+        return pinpoint;
+    }
+    /**
+     * One dropped Pinpoint bulk read is reported NOT_READY / FAULT_BAD_READ for a single cycle (the driver keeps
+     * its last good values). That must hold the wheels for the loop and leave the routine running, not end the auto.
+     */
+    @Test public void oneDiscardedPinpointReadHoldsStillAndResumes() {
+        Harness op=new Harness(); FakeGoBildaPinpoint pinpoint=seedFieldPose(op);
+        aheadOfTheRealClock(); map.updateAll(.02);
+        robot.periodic(op);
+        assertTrue("a healthy loop is ready",robot.drive.ready(robot.now()));
+        for (String name:WHEELS) map.get(com.qualcomm.robotcore.hardware.DcMotorEx.class,name).setPower(.3);
+        pinpoint.corruptNextBulkRead(); // The driver flags this read FAULT_BAD_READ and its data is unusable.
+        aheadOfTheRealClock(); map.updateAll(.02);
+        robot.periodic(op); // One discarded read: no exception, and the wheels are held.
+        assertTrue("the corrupt read reached the grace path",robot.drive.localizationRecovering(robot.now()));
+        for (String name:WHEELS) assertEquals(name,0,power(name),0);
+        pinpoint.clearFault();
+        aheadOfTheRealClock(); map.updateAll(.02);
+        robot.periodic(op);
+        assertTrue("the routine resumed on the next READY sample",robot.drive.ready(robot.now()));
+    }
+    /** The same dropout held beyond the grace is still terminal, and the message names the failing status. */
+    @Test public void aSustainedPinpointDropoutStillStopsTheRoutineWithItsReason() {
+        Harness op=new Harness(); FakeGoBildaPinpoint pinpoint=seedFieldPose(op);
+        aheadOfTheRealClock(); map.updateAll(.02);
+        robot.periodic(op);
+        pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.NOT_READY);
+        now+=20_000_000; map.updateAll(.02);
+        robot.periodic(op); // Inside the grace window: absorbed.
+        assertTrue(robot.drive.localizationRecovering(robot.now()));
+        now+=400_000_000; map.updateAll(.4);
+        IllegalStateException failure=assertThrows(IllegalStateException.class,()->robot.periodic(op));
+        assertTrue(failure.getMessage(),failure.getMessage().contains("NOT_READY"));
+        assertEquals("FAULT",robot.lastOutcome());
+    }
+    /**
+     * The loop as the runtime runs it (periodic, then the scheduled command, then the output step): a discarded
+     * read on a live routine must not throw, must brake the wheels for that loop, and the routine must finish.
+     */
+    @Test public void aDiscardedPinpointReadKeepsALiveRoutineRunning() {
+        Harness op=new Harness(); FakeGoBildaPinpoint pinpoint=seedFieldPose(op);
+        aheadOfTheRealClock(); map.updateAll(.02); robot.drive.readSensors(); robot.onStart(op);
+        int[] ticks={0};
+        Command routine=new CommandBuilder().setExecute(() -> ticks[0]++).setDone(() -> ticks[0]>=12);
+        Scheduler.schedule(routine);
+        for (int i=0;i<25 && Scheduler.isScheduled(routine);i++) {
+            aheadOfTheRealClock(); map.updateAll(.02);
+            if (i==5) {
+                for (String name:WHEELS) map.get(com.qualcomm.robotcore.hardware.DcMotorEx.class,name).setPower(.3);
+                pinpoint.corruptNextBulkRead();
+            }
+            robot.periodic(op);
+            if (i==5) {
+                assertTrue("the corrupt read reached the grace path",robot.drive.localizationRecovering(robot.now()));
+                for (String name:WHEELS) assertEquals("the gap brakes "+name,0,power(name),0);
+            }
+            Scheduler.execute();
+            // afterLoop's output line, including the null pose the grace path produces.
+            robot.outputs.apply(now*1e-9,robot.drive.ready(robot.now()) ? robot.drive.sample() : null,
+                    robot.turret,robot.shots,robot.firing,robot.gate,robot.transfer,robot.intake);
+        }
+        assertFalse("the routine finished",Scheduler.isScheduled(routine));
+        assertFalse("a discarded read is not a fault","FAULT".equals(robot.lastOutcome()));
+        assertTrue(robot.drive.ready(robot.now()));
+    }
+    /** The grace brakes with the drivetrain only: Pedro's path must still be running afterwards. */
+    @Test public void aLocalizationGapBrakesWithoutCancelingTheFollowerPath() {
+        Harness op=new Harness(); FakeGoBildaPinpoint pinpoint=seedFieldPose(op);
+        aheadOfTheRealClock(); map.updateAll(.02); robot.drive.readSensors();
+        robot.drive.follower().follow(robot.drive.atSpeed(Paths.line(new Pose(0,0,0),new Pose(24,0,0)).constant(0),.3));
+        for (int i=0;i<4;i++) { aheadOfTheRealClock(); map.updateAll(.02); robot.drive.readSensors(); robot.drive.update(); }
+        assertFalse("the path is running",robot.drive.idle());
+        pinpoint.corruptNextBulkRead();
+        aheadOfTheRealClock(); map.updateAll(.02);
+        robot.periodic(op); // Brakes in place and skips this loop's follower update.
+        assertTrue("the gap did not cancel the path",robot.drive.follower().following());
+        assertFalse(robot.drive.idle());
+        aheadOfTheRealClock(); map.updateAll(.02);
+        robot.periodic(op);
+        assertTrue("the path resumes",robot.drive.follower().following());
     }
     @Test public void actualZenithUiSavedRoutineRunsThroughNativeFactoriesAndStops() throws Exception {
         AutoFile file=AutoFile.load(AutoSource.directory(new File("src/test/resources/zenith")),"new-auto");

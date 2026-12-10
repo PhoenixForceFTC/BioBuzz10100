@@ -48,7 +48,7 @@ The pinned Pedro snapshot normalizes a zero displacement inside ForesightV3's ho
 
 Open the repository's zenith.json in Zenith. It selects Ivy and `org.firstinspires.ftc.teamcode.BioBuzzRobot`. The project includes Zenith's BIOBUZZ field model, attributed below. Verify field geometry and robot dimensions against the actual setup before planning paths.
 
-On 2026-11-23 every autonomous except **00 Raw Forward 13 in (no Pedro)** and **Test: Pollen Navigation (Pedro + Ivy)** was deleted, including the draft match routes, the blue wrappers, the integration example, the `TEST:` routines and the legacy Route Required wrappers; they can be recovered from git history (last present in commit `9394a02`). `autos/` now holds only `pollen-navigation-test`. New authored match files each generate their own full-robot entry.
+On 2026-11-23 every autonomous except **00 Raw Forward 13 in (no Pedro)** and **Test: Pollen Navigation (Pedro + Ivy)** was deleted, including the draft match routes, the blue wrappers, the integration example, the `TEST:` routines and the legacy Route Required wrappers; they can be recovered from git history (last present in commit `9394a02`). `autos/` held only `pollen-navigation-test` at that point; `new-auto`, `new-auto-2` and `new-auto-3` have since been added. New authored match files each generate their own full-robot entry.
 
 1. Create routes in Zenith under autos/. The file's name must match its stem, such as `red-match`. Use explicit, measured start poses and waypoints in inches, field center origin, +x audience right, +y away from the audience, CCW radians.
 2. Compose paths with the named commands below. Zenith's runtime preserves supported curves, heading modes, distance markers, sequences, parallel all/race/deadline groups, branches, waits, and current-pose starts. It validates names and file versions during INIT.
@@ -68,6 +68,10 @@ The former **Auto: Red/Blue Fallback (Shoot + Leave)** OpModes and their `Fallba
 ## Pose handoff to TeleOp
 
 While a field-referenced routine runs, `BioBuzzRobot` saves the latest READY Pinpoint pose in `AutoPoseHandoff` each loop; autonomous INIT and a Pinpoint localization fault clear it. The next competition TeleOp of the same alliance applies it during INIT if it is at most 60 s old, so auto aim is localized from the first TeleOp loop. Cleared-area local starts (the pollen test) are never saved. See [competition TeleOp](CompetitionTeleOp.md) for the TeleOp side and the practice caveat.
+
+## Pinpoint dropout policy
+
+The goBILDA driver answers a dropped I2C bulk read with `NOT_READY` / `FAULT_BAD_READ` for one cycle and keeps its last good values. `PinpointOdometry` never publishes a non-READY read's pose (a zeroed buffer would otherwise snap the pose to the origin): it keeps the last good sample, stamped with its own time, so every freshness check rejects it. `BioBuzzRobot` treats a gap shorter than `PedroDrive.LOCALIZATION_GRACE_SECONDS` (0.25 s) as recoverable: it brakes the wheels for those loops, keeps the follower's path and the running step, and resumes on the next READY sample. A longer gap is still terminal (`FAULT`, pose cleared so TeleOp cannot inherit it), and the message names the failing check (*status …*, *never READY*, or *the pose is X s old*). *Localization gaps* counts each absorbed gap once; a bus that alternates good and bad reads resumes one braked loop at a time, which is deliberate rather than a reason to stop a scoring run.
 
 ## Named command contract
 

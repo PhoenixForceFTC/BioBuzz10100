@@ -608,7 +608,7 @@ The full measuring list is in the [parity audit §12](ZenithParityAudit.md#12-st
 
 | Light | Colors |
 | --- | --- |
-| 1 Intake | Estimated balls in the robot: 0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN (confirmed full is 4) |
+| 1 Intake | Estimated balls in the robot: 0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN (confirmed full is 4); blinks WHITE while a shot feeds |
 | 2 Shooter | YELLOW spinning or preparing, GREEN ready, VIOLET feeding (blinking = manual feed), RED inhibited or fault |
 | 3 Reference | RED turret missing or faulted, YELLOW not homed, ORANGE homed but no fresh field pose, GREEN ready to aim |
 | All three blink RED | A new fault: turret homing, slide, Pinpoint or firing |
@@ -647,7 +647,7 @@ A `lightsShow` color replaces all three for its `seconds`.
 | `zenith:validate`: *Java/robot.json registry names disagree* | A command exists in only one of the two (or its Java registration was split across lines; section 16). |
 | `zenith:check`: *Zenith outputs are stale/duplicated* | Run `npm run zenith:deploy` (and don't use the editor's Deploy button). |
 | Editor `TIMEOUT_TIGHT` | A `timeoutS` is shorter than the estimate. Raise it, or accept a cut-off on a slow run. |
-| Outcome `FAULT`: *Pinpoint localization unavailable or stale* | Odometry dropped mid-run. Check the cable and pod directions. |
+| Outcome `FAULT`: *Pinpoint localization unavailable or stale (status …)* | A Pinpoint dropout outlasted the 0.25 s grace. The parentheses name the failing check (device status, pose age, missing field reference). Check the I2C cable, power and both pod connectors. A single discarded read is absorbed: the wheels brake, then the routine and its path resume on the next READY sample, and *Localization gaps* counts it in telemetry. |
 | Outcome `TIMEOUT`: *Global autonomous deadline* | Hit 29 s. Shorten waits and volley timeouts. |
 | Volley `TIMEOUT` "Fed before READY" | Not ready in time: flywheel slow, robot still moving, pose off, or range outside 12–60 in. Pre-aim during the drive; raise `readyTimeoutSeconds`. |
 | Volley `TIMEOUT` "SKIPPED: turret not homed" | Turret never homed; check its encoder and INIT telemetry. |
