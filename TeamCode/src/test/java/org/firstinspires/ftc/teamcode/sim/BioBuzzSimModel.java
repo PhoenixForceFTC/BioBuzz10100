@@ -22,7 +22,7 @@ final class BioBuzzSimModel implements DrivetrainSimConfig {
             + "SYNTHETIC: track=14 in,wheelbase=14 in,"
             + "strafe ratio=0.85,lag=0.1 s; mounting signs=+1,-1,+1,-1 (team reversal report 2026-11-05); "
             + "flywheel=5203 Yellow Jacket,observed 6100 RPM at 14 V,28 ticks/rev,1:1 output; "
-            + "turret=355 deg/servo span,8192 CPR*108/40,synthetic slew=180 deg/s; "
+            + "turret=108:20 compound 25:122,355 deg/servo span,8192 CPR*122/40,synthetic slew=180 deg/s; "
             + "Pinpoint=32,-74 mm,reversed pods,2000/(32pi) ticks/mm; "
             + "camera=synthetic FOV54x41,30Hz,35ms latency; "
             + "SYNTHETIC slide=CR power*521.74 deg/s shaft (rated Axon MAX+ 6 V),no load/lag,+power raises,45.6 deg raw down,angle falls going up,0 V before first tick; "
@@ -44,10 +44,11 @@ final class BioBuzzSimModel implements DrivetrainSimConfig {
         // OpModeRunner already steps every fake device once before calling this method.
         if (drive != null) drive.update(seconds);
         if (hardware.yaw1 != null) {
-            double target = (.5 - hardware.yaw1.getScaledPosition()) * 355;
+            double target = (.5 - hardware.yaw1.getScaledPosition()) * 355 * (108.0 / 20.0) * (25.0 / 122.0);
             double delta = jamTurret ? 0 : Math.max(-180 * seconds, Math.min(180 * seconds, target - yawDegrees));
             yawDegrees += delta; yawVelocity = delta / seconds;
-            hardware.encoder.setEncoderMeasuringAnotherMechanism(yawDegrees * 61.44, yawVelocity * 61.44);
+            hardware.encoder.setEncoderMeasuringAnotherMechanism(
+                    yawDegrees * 8192 * 122.0 / 40.0 / 360.0, yawVelocity * 8192 * 122.0 / 40.0 / 360.0);
         }
         if (hardware.slideServo != null) {
             // On the robot, physical +power raises this slide: slideShaftDeg is upward travel.

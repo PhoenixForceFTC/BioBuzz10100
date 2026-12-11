@@ -82,12 +82,14 @@ public final class AutonomousCommands {
                 lease -> { if (out.owns(lease,"turretYaw") && !robot.turret.isHomed()) robot.turret.holdYaw(); },
                 true, "turretYaw","gate","transfer"));
         command("turretSetYaw", "turretYaw", "yawDeg", (a,c) -> {
-            double yaw = number(a,"yawDeg",null,-175,175);
+            double yaw = number(a,"yawDeg",null,TurretSubsystem.ROTATION_MIN_ANGLE_DEG,TurretSubsystem.ROTATION_MAX_ANGLE_DEG);
             return instant(() -> yaw(yaw), "turretYaw");
         });
         command("turretAdjustYaw", "turretYaw", "deltaDeg", (a,c) -> {
-            double delta = number(a,"deltaDeg",null,-350,350);
-            return instant(() -> yaw(range("adjusted yawDeg",robot.turret.getTargetYawDegrees()+delta,-175,175)), "turretYaw");
+            double delta = number(a,"deltaDeg",null,
+                    -2 * TurretSubsystem.ROTATION_MAX_ANGLE_DEG, 2 * TurretSubsystem.ROTATION_MAX_ANGLE_DEG);
+            return instant(() -> yaw(range("adjusted yawDeg",robot.turret.getTargetYawDegrees()+delta,
+                    TurretSubsystem.ROTATION_MIN_ANGLE_DEG,TurretSubsystem.ROTATION_MAX_ANGLE_DEG)), "turretYaw");
         });
         command("turretHold", "turretYaw", "", (a,c) -> instant(() -> {
             out.manualYaw(); robot.turret.holdYaw(); }, "turretYaw"));
@@ -481,7 +483,7 @@ public final class AutonomousCommands {
     }
     private boolean turretReady() {
         return robot.turret != null && robot.turret.isHomed()
-                && ShotReadiness.angleReady(Math.abs(robot.turret.getTargetYawDegrees()-robot.turret.getEncoderAngleDegrees()));
+                && ShotReadiness.pointingReady(robot.turret.getTargetYawDegrees(), robot.turret.getEncoderAngleDegrees());
     }
     private void condition(String name, BooleanSupplier predicate) { NamedCommands.registerCondition(name,predicate); }
     private void conditions() {

@@ -4,6 +4,21 @@
 >
 > Test names quoted in dated sections are the names at that time and may since have been renamed; `tools/teleop-test-baseline.json` and the newest section hold the current names.
 
+## GP1 both-bumper purge (December 10, 2026)
+
+Holding GP1 RB and LB together now reverses the intake and transfer stage 1 (both linked motors) at full power
+instead of stopping collection. It applies to both competition TeleOps, `Test: Intake Only`, `Test: Transfer Only`
+and the bench `Test: Intake + Index + Shooter`. GP2 LT still stops the transfer, other opposing bumpers still stop
+collection, and a single bumper behaves as before. Shared code: `CompetitionShotPipeline.Request#reverseIntakeAndTransfer`,
+`IntakeQueueController.PURGE_INTAKE_POWER` and `TransferSubsystem.REVERSE_POWER`.
+
+Simulation: `bothAlliancesGp1BothBumpersReverseIntakeAndTransferTogether` (both wrappers: forward loading, purge
+while loading, resume on release, purge of a confirmed full queue, gate stays closed), `intakePrioritiesAndStop`
+(Intake Only) and `transferFullDwellTimedFeedAndInhibit` (Transfer Only). Bench controller regression:
+`IntakeShooterTestControllerTest#gp1BothBumpersPurgeReversesIntakeAndTransferAtFullPower`. These assert commanded
+power and timing only; physical reverse ball flow and the intake/transfer direction pairing on the robot are not
+measured here.
+
 ## November 6, 2026 physical verification status - scope decision
 
 On November 6 the team decided that simple, low-precision features which have been
@@ -330,17 +345,17 @@ initialization/loop/STOP under its stated fixture; it does not certify every con
 | --- | --- | --- |
 | Drivetrain | DrivetrainTestOpMode, both competition wrappers, Pedro manual diagnostic | Two-stage motor-feedback-to-distance conversion with reported 104-mm wheels; forward/reverse/strafe/yaw, normalization, wheel selection, neutral/STOP, alias/missing hardware, 10/20ms, repeat decoded traces; chassis geometry/dynamics synthetic, loaded compression/slip unmeasured |
 | Gate | GateTestOpMode, TransferTestOpMode, both wrappers | Logical/physical direction, PWM, delayed feed, held/reopened gate, trigger priority, shutdown, missing/PWM-incapable device |
-| Intake | IntakeTestOpMode, bench, both wrappers | Forward/reverse/both/neutral, confirmed-HIGH stop (no reversal), LOW recovery, bumper overrides, independent shaft encoder, shutdown; no ball-contact simulation |
+| Intake | IntakeTestOpMode, bench, both wrappers | Forward/reverse/both/neutral, both GP1 bumpers reverse at full power (purge), confirmed-HIGH stop (no reversal), LOW recovery, bumper overrides, independent shaft encoder, shutdown; no ball-contact simulation |
 | Transfer | TransferTestOpMode, bench, both wrappers | 0.5-second HIGH dwell, 0.5-second stage-1 run-on, LOW resume, stage-1 loading, timed gate/stage-1 feed, inhibit priority, STOP; every scenario asserts both linked transfer motors share one command (2026-11-18) |
 | Depollinator | DepollinatorTestOpMode, both wrappers | Deploy/home edges, home priority, PWM range/endpoints; holds commanded position at STOP |
-| Linear slide | LinearSlideTestOpMode, both wrappers | GP2 LS-click toggle raises across the analog 360/0 wrap and lowers to zero, no power in INIT, jam -> FAULT with zero power, zero power at STOP. Scenarios: `linearSlideTogglesAcrossAnalogWrap`, `jammedLinearSlideFaultsWithZeroPower`, `bothAlliancesToggleSlideOnGp2`. SYNTHETIC unloaded slide (rated Axon speed, no gravity/lag) raised by +physical power, reading 0 V until the first tick, then 45.6 deg raw down with the angle falling going up, so the 700 deg raise crosses the wrap twice. Claw removed 2026-11-19 |
+| Linear slide | LinearSlideTestOpMode, both wrappers | RS/LS click raises across the analog 360/0 wrap and lowers to zero, no power in INIT, jam -> FAULT with zero power, zero power at STOP. Scenarios: `linearSlideTogglesAcrossAnalogWrap`, `jammedLinearSlideFaultsWithZeroPower`, `bothAlliancesToggleSlideOnEitherGamepad` (GP1 and GP2 inputs). SYNTHETIC unloaded slide (rated Axon speed, no gravity/lag) raised by +physical power, reading 0 V until the first tick, then 45.6 deg raw down with the angle falling going up, so the 700 deg raise crosses the wrap twice. Claw removed 2026-11-19 |
 | Turret / hood / flywheel | TurretTestOpMode, bench, both wrappers | Independent finite-rate yaw on transfer motor 1's encoder input, SDK REVERSE sign normalization, paired servo commands, hood held-button edge, shaft response, startup and STOP; loaded response unmeasured |
 | Pinpoint | PinpointTestOpMode smoke, full competition fixture | SDK fake calibration/pod configuration and chassis coupling; NOT_READY fault blocks synthetic automatic shots; no physical pod calibration certified |
 | Limelight / goal state | LimelightTagTestOpMode, GoalStateTestOpMode smoke | Geometric camera; physical tag +Z-into-print convention resolved 2026-11-05 and converted once in `LimelightObservation`; inverted-camera rejection retained; physical height/plane accuracy unvalidated |
 | Localization | Both actual competition wrappers with raw (physical-convention) camera | Mapped-tag acquisition from unknown start and retention after camera loss; inverted convention rejection retained; production automatic feed remains blocked |
 | Automatic shot success | Test-only SyntheticRedTeleOp / SyntheticBlueTeleOp inheriting competition loop | Artificial calibrated rows exercise feed then Pinpoint-fault blocking; no production measured flags altered, no ball scoring |
 | Competition integration | RedMecanumTeleOp / BlueMecanumTeleOp | Manual drive before reference, queue/feed/inhibit, early START, STOP before START, partial-init cleanup, 180 simulated seconds each |
-| Bench | IntakeShooterTestOpMode | Actual intake/stage-1 loading, LB reverse and both-bumper stop, confirmed-HIGH intake stop with stage-1 run-on and immediate LOW recovery; competition continuous feed (gate and both linked motors together, collection paused) after readiness; GP2 RT manual feed with the flywheel off, GP2 LT inhibit, B/re-arm; +/-10 RPM fine steps; RB reload/STOP. Scenarios: `benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`, `benchManualFeedAndInhibitFollowCompetitionThroughActualOpMode`, `benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode` (fusion default, full-power spin-up, feedforward hold inside readiness, feed, GP2 B switch to PIDF), `benchActualOpModeStartsAndStopsSafely`. Modeled feedback, no physical clearance, ball-spacing or flywheel-tuning claim |
+| Bench | IntakeShooterTestOpMode | Actual intake/stage-1 loading, LB reverse and the GP1 both-bumper purge (intake and stage 1 reverse together), confirmed-HIGH intake stop with stage-1 run-on and immediate LOW recovery; competition continuous feed (gate and both linked motors together, collection paused) after readiness; GP2 RT manual feed with the flywheel off, GP2 LT inhibit, B/re-arm; +/-10 RPM fine steps; RB reload/STOP. Scenarios: `benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`, `benchManualFeedAndInhibitFollowCompetitionThroughActualOpMode`, `benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode` (fusion default, full-power spin-up, feedforward hold inside readiness, feed, GP2 B switch to PIDF), `benchActualOpModeStartsAndStopsSafely`. Modeled feedback, no physical clearance, ball-spacing or flywheel-tuning claim |
 | Aiming / calibration diagnostics | AutoAimTestOpMode, ShotCalibrationOpMode | Real lifecycle smoke; detailed planner/calibration logic remains covered by ordinary tests; calibration does not create real measured rows in simulation |
 | Pedro diagnostic | PedroDriveTestOpMode | Manual forward drive with both transmission stages, independent shaft-feedback-to-distance assertion and STOP in Drivetrain; idle lifecycle smoke in Sensors. Pedro clock instrumented; no autonomous path-accuracy claim |
 | Raw disconnected-servo programmer | Not simulated | Upstream FakeServo has no ServoController metadata; use actual disconnected-servo procedure |
@@ -1373,3 +1388,33 @@ field rehome); no light assertion failed.
 
 Limits: these are PWM-command checks. The installed light color, blink visibility and whether the
 blink is noticeable from the drivers' positions have not been checked on the robot.
+
+## Turret gear train, endpoints and full-circle arc (2026-12-10)
+
+Change: the turret drive is now `108T → 20T` compounded with `25T → 122T` (turret/servo `1.106557`)
+and the encoder `40T` gear meshes with the `122T` turret gear (`3.05` encoder revs per turret rev,
+`24,985.6` ticks/rev, `69.40444` ticks/deg). The 355-degree servo span covers `392.8279` degrees of
+turret travel; the 2-degree endpoint margin leaves software limits of `±194.4139` degrees.
+`TurretControl.MAX_YAW_DEG_PER_SECOND` is `577.28` turret deg/s and the encoder-correction reset
+step is `12` degrees. The rear dead zone is gone: automatic aim chooses the equivalent yaw branch
+nearest the previous target, takes the other equivalent and traverses the viable arc when that
+branch leaves the limits, and readiness compares wrapped pointing instead of raw continuous yaw.
+`autos/robot.json` declares full-circle `shooter.turretRangeRad` and `shooter.turretDeadZone` is
+removed. Servo and encoder directions are unchanged.
+
+Simulation decision: run Sensors and Competition. `SensorsSimTest` now uses the new plant
+(`108:20` compound `25:122`, `355`-degree servo span, `8192 CPR * 122/40`) and renames the spin test
+to `bothAlliancesSpinMoreThanOneTurnWhileAutoAimRespectsEndpointsAndTraversesTheArc`; it asserts
+measured yaw stays inside the `±194.4139` limit plus 1 degree of servo overshoot (`±195.4139`), that the turret traverses back through home after reaching
+an endpoint, and that the robot turns more than one full revolution. Verification:
+`npm.cmd run zenith:validate` (warnings only), `npm.cmd run zenith:test` (all pass),
+`npm.cmd run zenith:deploy` (2 writes) and `zenith:check` (0 writes) refreshed the robot asset and
+manifest; `:TeamCode:testDebugUnitTest` 50 suites / 392 tests passed; `:TeamCode:assembleDebug`
+passed; `scripts/check-zenith-apk.ps1` reported 10 packaged assets matching the manifest;
+`:TeamCode:simTeleOpTest --tests "*SensorsSimTest"` passed. A combined Sensors + Competition run
+left only the three pre-existing flywheel/fusion failures already listed in the 2026-12-07 flywheel
+section (corner rehome at INIT, fusion flywheel RPM, field rehome).
+
+Limits: no robot run with the new gear train. The simulated plant uses the commanded geometry, not
+measured gear backlash, servo deadband or loaded speed; endpoint margin and encoder sign still need
+the on-robot check in [ZenithParityAudit.md](ZenithParityAudit.md) item 7.

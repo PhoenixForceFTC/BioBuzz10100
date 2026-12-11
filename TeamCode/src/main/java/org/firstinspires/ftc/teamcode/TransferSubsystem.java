@@ -13,7 +13,8 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * to drive as a separate stage 2 were removed). Both motors always receive the same open-loop
  * stage-1 command. Motor 1's own encoder on port 2 and both motor currents are read for telemetry
  * only. There is no stall limit or safety cut-off (removed 2026-11-19 by request): stage 1 always
- * gets the controller's command, even while stalled against a jam.
+ * gets the controller's command, even while stalled against a jam. A purge (GP1 RB + LB held together)
+ * runs both motors backward at full power while the intake reverses with them.
  */
 public class TransferSubsystem {
 
@@ -24,6 +25,11 @@ public class TransferSubsystem {
     // was moved onto the stage 1 linkage). A wrong direction makes the two motors fight each other.
     public static final DcMotor.Direction MOTOR_DIRECTION = DcMotor.Direction.FORWARD;
     public static final double TRANSFER_POWER = 1.0;
+    /**
+     * GP1 RB + LB held together: the purge. Both linked motors reverse at full power (the intake reverses with
+     * them), so a jam or a wrong ball leaves the robot through the intake.
+     */
+    public static final double REVERSE_POWER = -TRANSFER_POWER;
     // Stage 1: goBILDA 5203 Yellow Jacket 6000 RPM (1:1), encoder counted at motor 1's shaft.
     public static final double STAGE_1_TICKS_PER_REV = BareMotorSpecifications.ENCODER_TICKS_PER_REV; // 28
     public static final double FULL_CONFIRM_TIME_SECONDS = 0.5;
@@ -50,6 +56,7 @@ public class TransferSubsystem {
     private boolean feeding = false;
     private boolean loadingPaused = false;
     private boolean forcedStage1Loading = false;
+    private boolean reversing = false;
     private double stage1MeasuredRpm = Double.NaN;
 
     public TransferSubsystem(HardwareMap hardwareMap) {
@@ -100,8 +107,17 @@ public class TransferSubsystem {
     /** Intake-forward override loads stage 1 past full; shot/pause priorities are unchanged. */
     public void update(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
                        boolean forceStage1Loading) {
+        update(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, false);
+    }
+
+    /**
+     * GP1 RB + LB held together: {@code reverseStage1} runs stage 1 backward at {@link #REVERSE_POWER} (full), and
+     * the feed and loading arguments are ignored for this loop. The full-sensor confirmation keeps running.
+     */
+    public void update(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
+                       boolean forceStage1Loading, boolean reverseStage1) {
         readSensors(now);
-        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading);
+        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, reverseStage1);
     }
 
     /** Autonomous samples before evaluating commands/conditions, then applies outputs afterward. */
@@ -123,23 +139,33 @@ public class TransferSubsystem {
     /** Cached-sensor update with the feed's stage-1 permission and the closed-gate stage-1 run (see StaggeredFeedTiming). */
     public void updateCached(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
                              boolean forceStage1Loading) {
-        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading);
+        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, false);
+    }
+
+    /** Cached-sensor update with the GP1 purge ({@link #update(double, boolean, boolean, boolean, boolean, boolean)}). */
+    public void updateCached(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
+                             boolean forceStage1Loading, boolean reverseStage1) {
+        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, reverseStage1);
     }
 
     private void applyOutputs(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1) {
-        applyOutputs(now, feedBalls, pauseLoading, feedStage1, false);
+        applyOutputs(now, feedBalls, pauseLoading, feedStage1, false, false);
     }
 
     private void applyOutputs(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
-                              boolean forceStage1Loading) {
-        controller.update(now, sensorState == FULL_SENSOR_ACTIVE_STATE, feedBalls, pauseLoading,
+                              boolean forceStage1Loading, boolean reverseStage1) {
+        // A purge owns both linked motors: stage 1 is held out of the feed and loading decisions so nothing
+        // fights the reverse. The full-sensor confirmation still runs.
+        if (reverseStage1) controller.update(now, sensorState == FULL_SENSOR_ACTIVE_STATE, false, true, true, false);
+        else controller.update(now, sensorState == FULL_SENSOR_ACTIVE_STATE, feedBalls, pauseLoading,
                 feedStage1, forceStage1Loading);
-        feeding = feedBalls;
-        loadingPaused = pauseLoading;
-        forcedStage1Loading = forceStage1Loading && !feedBalls && !pauseLoading;
+        reversing = reverseStage1;
+        feeding = feedBalls && !reverseStage1;
+        loadingPaused = pauseLoading || reverseStage1;
+        forcedStage1Loading = forceStage1Loading && !feedBalls && !pauseLoading && !reverseStage1;
         // No stall limit: stage 1 always gets the controller's command. Both motors drive the same
         // linkage, so they always share one command.
-        commandedPower = controller.stage1();
+        commandedPower = reverseStage1 ? REVERSE_POWER : controller.stage1();
         motor.setPower(commandedPower);
         motor2.setPower(commandedPower);
     }
@@ -152,11 +178,13 @@ public class TransferSubsystem {
 
     public boolean isSensorHigh() { return sensorState == FULL_SENSOR_ACTIVE_STATE; }
     public boolean isFeeding() { return feeding; }
-    public boolean isLoading() { return !feeding && commandedPower > 0; }
+    public boolean isLoading() { return !feeding && !reversing && commandedPower > 0; }
+    /** GP1 RB + LB purge: stage 1 is running backward at full power. */
+    public boolean isReversing() { return reversing; }
 
     public void pause() {
         commandedPower = 0;
-        feeding = false; loadingPaused = true; forcedStage1Loading = false; controller.pause();
+        feeding = false; loadingPaused = true; forcedStage1Loading = false; reversing = false; controller.pause();
         RobotShutdown.stopAll(() -> motor.setPower(0), () -> motor2.setPower(0));
     }
 
@@ -166,6 +194,7 @@ public class TransferSubsystem {
         feeding = false;
         loadingPaused = false;
         forcedStage1Loading = false;
+        reversing = false;
         RobotShutdown.stopAll(() -> motor.setPower(0), () -> motor2.setPower(0));
     }
 
@@ -175,7 +204,8 @@ public class TransferSubsystem {
 
     /** Compact match view: what the transfer is doing, without motor powers or sensor internals. */
     public void addDriverTelemetry(Telemetry telemetry) {
-        telemetry.addData("Transfer", feeding ? "FEEDING SHOT"
+        telemetry.addData("Transfer", reversing ? "REVERSING (GP1 RB+LB PURGE)"
+                : feeding ? "FEEDING SHOT"
                 : isFull() ? "FULL"
                 : forcedStage1Loading ? "MANUAL LOADING"
                 : loadingPaused ? "PAUSED" : "LOADING");
@@ -185,7 +215,8 @@ public class TransferSubsystem {
     public void addStatusTelemetry(Telemetry telemetry) {
         telemetry.addData("TRANSFER STATUS", "S1 %.2f (both motors) | %s | sensor %s",
                 commandedPower,
-                feeding ? "FEEDING SHOT"
+                reversing ? "REVERSING: GP1 RB+LB PURGE"
+                        : feeding ? "FEEDING SHOT"
                         : forcedStage1Loading ? "MANUAL STAGE 1 LOADING"
                         : isFull() && commandedPower > 0 ? "FULL: STAGE 1 RUN-ON (0.5 s)"
                         : isFull() ? "FULL: waiting for LOW or feed"
@@ -197,7 +228,8 @@ public class TransferSubsystem {
         telemetry.addData("Transfer Stage 1 Devices", "%s | %s + %s | %s (linked)",
                 HW_TRANSFER_MOTOR, motor.getConnectionInfo(), HW_TRANSFER_MOTOR_2, motor2.getConnectionInfo());
         telemetry.addData("Transfer current (A, 5 Hz)", "motor 1 %.2f | motor 2 %.2f",current1,current2);
-        telemetry.addData("Transfer Mode", feeding ? "FEEDING SHOT"
+        telemetry.addData("Transfer Mode", reversing ? "REVERSING (GP1 RB+LB PURGE)"
+                : feeding ? "FEEDING SHOT"
                 : forcedStage1Loading ? "MANUAL STAGE 1 LOADING"
                 : isFull() && commandedPower > 0 ? "FULL: STAGE 1 RUN-ON (0.5 s)"
                 : isFull() ? "FULL: HOLDING WHILE HIGH"

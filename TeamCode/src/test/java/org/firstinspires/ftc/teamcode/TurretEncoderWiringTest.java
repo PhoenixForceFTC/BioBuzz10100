@@ -86,7 +86,8 @@ public class TurretEncoderWiringTest {
 
     private void assertYawFeedback(TurretSubsystem turret) {
         assertEquals(6144, turret.getEncoderTicks());
-        assertEquals(100, turret.getEncoderAngleDegrees(), 1e-9);
-        assertEquals(50, turret.getEncoderVelocityDegPerSec(), 1e-9);
+        // 122T turret : 40T encoder = 3.05x, so 24,985.6 ticks/turret rev and 69.40444 ticks/deg.
+        assertEquals(6144 / TurretSubsystem.TURRET_TICKS_PER_DEGREE, turret.getEncoderAngleDegrees(), 1e-9);
+        assertEquals(3072 / TurretSubsystem.TURRET_TICKS_PER_DEGREE, turret.getEncoderVelocityDegPerSec(), 1e-9);
     }
 }

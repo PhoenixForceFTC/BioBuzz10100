@@ -5,8 +5,8 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 /**
  * Measures how far the turret still trails a moving auto-aim bearing. Telemetry only: it never changes the
  * aim. Spin the chassis at a steady rate with auto aim held; the residual lag is the least-squares fit of
- * (bearing now - measured yaw) against measured turret rate, so a correct AIM_LEAD_SECONDS reads about 0 ms.
- * Holds, the rear dead zone and the long-way unwind are excluded by the rate and error limits.
+ * wrapped pointing error (bearing now - measured yaw) against measured turret rate, so a correct
+ * AIM_LEAD_SECONDS reads about 0 ms. Holds and the long-way unwind are excluded by the rate and error limits.
  */
 public final class TurretLagEstimator {
     public static final double MIN_TURRET_RATE_DEG_PER_SECOND = 60, MAX_TRACKING_ERROR_DEG = 20;

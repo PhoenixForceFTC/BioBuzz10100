@@ -41,7 +41,7 @@ Written 2026-11-23. It replaces six earlier guides (beginner's guide, create-and
 | **Footprint** | 436.877 × 320.700 mm overall (17.200 × 12.626 in), offset fore/aft about the Pinpoint centre: front 251.702 mm up / 357.283 mm deployed, rear 185.175 mm; left and right 160.35 mm each (symmetric since 2026-11-30; the 74.50 mm linear-slide blocker is no longer modelled). Front/rear/left measured 2026-11-29. | The editor checks the depollinator-up envelope; the deployed front is 105.581 mm further out. |
 | **Intake + queue** | Intake roller, then a two-motor stage-1 transfer that loads a queue. A sensor confirms "full". | Holds **4** pieces. The robot cannot count; it only knows full / not full. |
 | **Gate + feed** | Gate opens and both transfer motors run together (continuous feed, no gate delay), like TeleOp. | A 2.5 s feed empties a full queue (assumed, unmeasured). |
-| **Turret** | Yaw turret with encoder, homed at INIT. Carries the Limelight. | −175° to +175°; a 10° dead zone at the robot's rear-left. |
+| **Turret** | Yaw turret with encoder, homed at INIT. Carries the Limelight. | −194.4139° to +194.4139° (388.8279° travel from the 108:20 compound 25:122 drive); every bearing is reachable and there is no dead zone. |
 | **Hood** | Servo hood, no position sensor (tracking is estimated). | 0–30° of downward travel. |
 | **Flywheel** | goBILDA 6000 RPM motor, 1:1. Bang-bang + feedforward control with turret correction, same as TeleOp. | 0–6000 RPM; idle 3000 RPM. |
 | **Shot table** | Team-measured 2026-11-19: hood and RPM by range to the hive opening. | Valid from **12 to 60 in**. Outside it the values are extrapolated. |
@@ -74,7 +74,7 @@ Every function of the competition TeleOp (`Mecanum TeleOp - Red` / `- Blue`) has
 | GP1/GP2 RB | Intake **and** stage 1 forward, past a full queue | `intakeForce` |
 | GP1/GP2 LB | Reverse intake | `intakeReverse` |
 | (automatic) | Intake runs while the queue has room; stage 1 loads until full | `intakeOn` + `loadOn`, or `loadUntilFull` |
-| GP1 right / left stick click | Depollinator deploy / home | `depollinatorDeploy` / `depollinatorHome` |
+| GP1 B / X | Depollinator home / deploy | `depollinatorDeploy` / `depollinatorHome` |
 | GP2 right / left stick click | Slide (shot blocker) up / down | `slideRaise` / `slideLower`, then `waitSlideSettled` |
 | GP2 right stick X | Manual turret yaw | `turretSetYaw`, `turretAdjustYaw`, `turretHold` |
 | GP2 D-pad Up / Down | Hood (trim while auto-aiming) | `hoodSet`, `hoodAdjust`; trim: `aimTrim` or the volley's `hoodTrimDeg` |
@@ -273,7 +273,7 @@ Parameters, defaults and limits are also shown in the editor's inspector. "Latch
 | Action | Parameters | Behavior |
 | --- | --- | --- |
 | `turretHome` | `timeoutSeconds` (5) | TeleOp GP2 X: re-home; clears trims. Success, timeout or fault. |
-| `turretSetYaw` / `turretAdjustYaw` | `yawDeg` / `deltaDeg` | Set or nudge yaw (−175° to +175°, CCW from right-facing home). |
+| `turretSetYaw` / `turretAdjustYaw` | `yawDeg` / `deltaDeg` | Set or nudge yaw (−194.4139° to +194.4139°, CCW from right-facing home). |
 | `turretHold` | | Hold the measured yaw. |
 | `waitTurretReady` | `timeoutSeconds` (5) | Wait until homed and within 3°. |
 | `hoodSet` / `hoodAdjust` / `hoodHome` | `travelDeg` / `deltaDeg` | Hood setpoint (0–30° of travel). |
@@ -483,7 +483,7 @@ The editor's ledger (pieces held, launched, scored, hive tips) and its CAPACITY,
 | `branch` on `queueFull` / `queueSensorHigh` | True when the ledger holds 4. | |
 | `branch` on anything else | The **then** side. A condition `wait` the sim cannot read runs to its `timeoutS`. | put the expected path in `then` |
 
-Print the ledger without the editor: `npm run zenith:ledger`. Validation warns `BRANCH_ASSUMED`, `COLLECT_UNDECLARED` (intake runs but no `expect` says what it collects) and `TURRET_DEAD_ZONE` (the target is in the turret's blind spot at the robot's left).
+Print the ledger without the editor: `npm run zenith:ledger`. Validation warns `BRANCH_ASSUMED` and `COLLECT_UNDECLARED` (intake runs but no `expect` says what it collects). The turret now covers the full circle, so there is no blind-spot warning.
 
 ---
 

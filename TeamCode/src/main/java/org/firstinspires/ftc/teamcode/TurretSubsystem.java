@@ -22,11 +22,12 @@ import java.util.List;
  *
  * <p>Hardware Architecture (Expansion Hub + Control Hub USB 3.0):
  * <ul>
- *     <li><b>Turret Rotation Servos (2x Axon MAX+, Servo Mode, 1:1 with turret)</b>:
+ *     <li><b>Turret Rotation Servos (2x Axon MAX+, Servo Mode, 108:20 compound 25:122 turret drive)</b>:
  *         Expansion Hub Servo Ports 1 & 2 (powered via goBILDA 6V Servo Power Injector 3125-0001-0001).
- *         Config names: {@code "turret_servo_1"} and {@code "turret_servo_2"}.</li>
+ *         The turret turns 1.106557x the servo, so the 355-degree servo span covers 392.83 degrees of turret
+ *         travel. Config names: {@code "turret_servo_1"} and {@code "turret_servo_2"}.</li>
  *     <li><b>Turret Rotation Encoder (REV Through-Bore Encoder V1, REV-11-1271)</b>:
- *         Expansion Hub Quadrature Port 1 (8192 CPR, geared 108T Turret : 40T Encoder = 2.7x faster).
+ *         Expansion Hub Quadrature Port 1 (8192 CPR, geared 122T Turret : 40T Encoder = 3.05x faster).
  *         Read via the intake motor's {@code DcMotorEx} encoder channel (the intake has no encoder).
  *         Config name: {@code "intake_motor"}; standalone alias {@code "turret_encoder"}.</li>
  *     <li><b>Turret Pitch / Hood Servo (1x Axon MAX+, Servo Mode, 2:1 linkage with hood angle)</b>:
@@ -65,23 +66,35 @@ public class TurretSubsystem {
     public static final double AXON_MAX_TRAVEL_DEG = AxonMaxPlus.PROGRAMMED_TRAVEL_DEG; // Programmed travel across 0.0..1.0
 
     // =========================================================================
-    // TURRET ROTATION (YAW) & DEADZONE CONSTANTS (1:1 GEARING)
+    // TURRET ROTATION (YAW) CONSTANTS (108:20 COMPOUND 25:122)
     // =========================================================================
     // Robot headings are clockwise: front=0, right=90, back=180, left=270 deg.
     // Center (0.5) is home at robot heading 90 deg, internal servo-relative yaw 0 deg.
     // Internal yaw stays counterclockwise for field geometry; it is NOT a robot heading.
-    // Deadzone of +/-5 deg at the left (robot headings 265..275, internal yaw +/-180) prevents wire wrap
-    // and keeps the servos safely away from the 0.0 / 1.0 PWM discontinuity.
-    public static final double ROTATION_GEAR_RATIO = 1.0; // 1:1 servo-to-turret rotation
+    // Gear train (2026-12-10): servo 108T -> 20T, compounded with 25T -> turret 122T.
+    // Turret/servo = (20/108) * (122/25) = 1.106557, so servo/turret = 122/135 = 0.9037037.
+    public static final double ROTATION_SERVO_GEAR_TEETH = 108.0;
+    public static final double ROTATION_DRIVEN_GEAR_TEETH = 20.0;
+    public static final double ROTATION_COMPOUND_GEAR_TEETH = 25.0;
+    public static final double ROTATION_TURRET_GEAR_TEETH = 122.0;
+    /** Servo revolutions per turret revolution (0.9037037). */
+    public static final double ROTATION_GEAR_RATIO = (ROTATION_DRIVEN_GEAR_TEETH / ROTATION_SERVO_GEAR_TEETH)
+            * (ROTATION_TURRET_GEAR_TEETH / ROTATION_COMPOUND_GEAR_TEETH);
+    /** Turret degrees per servo degree (1.106557). */
+    public static final double ROTATION_SERVO_TO_TURRET_RATIO = 1.0 / ROTATION_GEAR_RATIO;
     public static final double ROTATION_HOME_SERVO_POS = 0.5;
     public static final double ROTATION_HOME_ROBOT_HEADING_DEG = 90.0; // Single source for TurretControl headings
     public static final double ROTATION_HOME_ANGLE_DEG = 0.0;
-    public static final double ROTATION_DEADZONE_HALF_DEG = 5.0; // +/- 5 deg deadzone on the left
-    public static final double ROTATION_MIN_ANGLE_DEG = -180.0 + ROTATION_DEADZONE_HALF_DEG; // -175.0 deg
-    public static final double ROTATION_MAX_ANGLE_DEG =  180.0 - ROTATION_DEADZONE_HALF_DEG; // +175.0 deg
-    // While the turret sits near the back on one side, a target just past the dead zone on the other side
-    // must clear this margin before the turret unwinds the long way, so edge noise cannot cause repeat spins.
-    public static final double ROTATION_WRAP_HYSTERESIS_DEG = 3.0;
+    /** Physical turret travel across the full 355-degree servo span: 392.8279 deg. */
+    public static final double ROTATION_TRAVEL_DEG = AXON_MAX_TRAVEL_DEG * ROTATION_SERVO_TO_TURRET_RATIO;
+    /** Keep 2 turret degrees inside each servo endpoint; the hard stops are the endpoint regions. */
+    public static final double ROTATION_ENDPOINT_MARGIN_DEG = 2.0;
+    /**
+     * Software yaw limits: +/-194.4139 deg. Total travel exceeds 360 deg, so every pointing is reachable,
+     * but the two equivalent endpoint regions are physically distinct and cannot be crossed directly.
+     */
+    public static final double ROTATION_MAX_ANGLE_DEG = ROTATION_TRAVEL_DEG / 2.0 - ROTATION_ENDPOINT_MARGIN_DEG;
+    public static final double ROTATION_MIN_ANGLE_DEG = -ROTATION_MAX_ANGLE_DEG;
 
     // Set to -1.0 if positive angle commands move the turret in the opposite direction of encoder ticks
     public static final double ROTATION_SERVO_DIRECTION_SIGN = -1.0;
@@ -95,14 +108,14 @@ public class TurretSubsystem {
     static final String[] ROTATION_SERVO_2_NAMES = {HW_ROTATION_SERVO_2, "turretServo2", "turret_right", "turret2"};
 
     // =========================================================================
-    // REV THROUGH-BORE ENCODER V1 (QUAD PORT 1 VIA intake_motor, 108T TURRET : 40T ENCODER)
+    // REV THROUGH-BORE ENCODER V1 (QUAD PORT 1 VIA intake_motor, 122T TURRET : 40T ENCODER)
     // =========================================================================
     // REV-11-1271 quadrature resolution = 8192 counts per revolution (2048 CPR * 4x).
-    // Geared 108T on turret/servos : 40T on encoder => encoder spins 2.7x faster than turret.
+    // The encoder's 40T gear meshes with the 122T turret gear => encoder spins 3.05x faster than turret.
     public static final double THROUGH_BORE_CPR = 8192.0;
-    public static final double TURRET_TO_ENCODER_GEAR_RATIO = 108.0 / 40.0; // 2.7
-    public static final double TURRET_TICKS_PER_REV = THROUGH_BORE_CPR * TURRET_TO_ENCODER_GEAR_RATIO; // 22,118.4 ticks/rev
-    public static final double TURRET_TICKS_PER_DEGREE = TURRET_TICKS_PER_REV / 360.0; // 61.44 ticks/deg
+    public static final double TURRET_TO_ENCODER_GEAR_RATIO = ROTATION_TURRET_GEAR_TEETH / 40.0; // 3.05
+    public static final double TURRET_TICKS_PER_REV = THROUGH_BORE_CPR * TURRET_TO_ENCODER_GEAR_RATIO; // 24,985.6 ticks/rev
+    public static final double TURRET_TICKS_PER_DEGREE = TURRET_TICKS_PER_REV / 360.0; // 69.40444 ticks/deg
     public static final double ENCODER_DIRECTION_SIGN = 1.0; // Flip to -1.0 if encoder counts decrease on +angle
 
     // Internal servo feedback handles normal positioning; external correction starts above the margin.
@@ -389,7 +402,11 @@ public class TurretSubsystem {
         }
     }
 
-    /** Begins non-blocking estimated homing; zero is captured only after travel and stability. */
+    /**
+     * Begins non-blocking estimated homing; zero is captured only after travel and stability. The turret must
+     * start within about 120 degrees of home: homing sets zero where the servo stops, so it cannot detect a
+     * start that is far from home, and a long sweep to 0.5 can wrap the wires.
+     */
     public void homeTurretAndZeroEncoder() {
         homeTurretAndZeroEncoder(clock.getAsDouble());
     }
@@ -472,7 +489,7 @@ public class TurretSubsystem {
     public void resetTrackingTrim() { /* Corrections reset on target changes, never on button release. */ }
     public void setTargetYawDegrees(double deg) { if (Double.isFinite(deg)) targetYawDeg = clampYawAngle(deg); }
     public void adjustTargetYawDegrees(double delta) { setTargetYawDegrees(targetYawDeg + delta); }
-    /** GP1 auto-aim owns yaw while held; release holds the last commanded target. */
+    /** Auto aim owns yaw while set; otherwise the stick moves it and a release holds the last commanded target. */
     public void updateManualYaw(double stickX, double dt, boolean automatic) {
         if (!isHomed()) return;
         setTargetYawDegrees(control.manualYawTarget(targetYawDeg, stickX, dt, automatic));
@@ -488,9 +505,13 @@ public class TurretSubsystem {
     public int getEncoderTicks() { return rawTicks - encoderZeroOffsetTicks; }
     public double getEncoderAngleDegrees() { return getEncoderTicks() / TURRET_TICKS_PER_DEGREE * ENCODER_DIRECTION_SIGN; }
     public double getEncoderVelocityDegPerSec() { return encoderVelocity; }
-    public boolean isRotationErrorHigh() { return Math.abs(targetYawDeg - getEncoderAngleDegrees()) > SERVO_CUTOUT_ERROR_THRESHOLD_DEG; }
+    /** Shortest signed pointing error to the target; correct across the >360-degree continuous yaw range. */
+    public double getYawErrorDegrees() {
+        return ShotReadiness.pointingErrorDegrees(targetYawDeg, getEncoderAngleDegrees());
+    }
+    public boolean isRotationErrorHigh() { return Math.abs(getYawErrorDegrees()) > SERVO_CUTOUT_ERROR_THRESHOLD_DEG; }
     public boolean isYawPositionVerified() {
-        return isHomed() && Math.abs(targetYawDeg - getEncoderAngleDegrees()) <= SHOT_READY_YAW_TOLERANCE_DEG
+        return isHomed() && Math.abs(getYawErrorDegrees()) <= SHOT_READY_YAW_TOLERANCE_DEG
                 && Math.abs(encoderVelocity) <= YAW_VERIFY_MAX_VELOCITY_DEG_PER_SECOND;
     }
     public void setRawRotationServoPosition(double pos) {
@@ -505,30 +526,27 @@ public class TurretSubsystem {
         return Range.clip(pos, Math.min(a, b), Math.max(a, b));
     }
     /**
-     * Shared automatic-aim yaw rule. Any desired bearing (any wrap) becomes a reachable target.
-     * Inside the rear +/-5-deg dead zone: with the turret already in its rear half, hold the limit on
-     * that side; from the front half (including mid-unwind), take the limit nearest the bearing, so the
-     * turret ends closest to the goal and does not reverse an unwind. Once the bearing leaves the zone on
-     * the other side by the hysteresis margin, the target moves there and the turret unwinds the long way
-     * through home instead of crossing the dead zone.
+     * Shared automatic-aim yaw rule. A desired pointing repeats every 360 degrees; choose the equivalent
+     * branch nearest the current target so a small bearing change stays a small move. If that branch lies
+     * outside the physical arc, choose the other equivalent and let the turret traverse the viable arc
+     * (up to the full 388.83-degree travel). The turret never crosses from one endpoint region to the other.
      *
      * <p>Pass the previous yaw TARGET as {@code currentDeg} (see {@link #reachableYawTarget}), not the measured
-     * yaw. The target is the rule's memory: with the measured yaw, a bearing jittering across the back
-     * flipped the target between +175 and -175 every loop while the turret was still in its front half,
-     * and noise at the hysteresis edge reversed an unwind mid-travel, so the turret jerked back and forth.
+     * yaw. The target is the rule's memory: it keeps the chosen endpoint branch stable while the bearing
+     * approaches or jitters at an endpoint, instead of flipping between the two equivalent regions.
      */
     public static double reachableYawDegrees(double desiredDeg, double currentDeg) {
         if (!Double.isFinite(desiredDeg)) return Double.NaN;
         double desired = normalizeAngleDegrees(desiredDeg);
-        boolean nearBack = Double.isFinite(currentDeg) && Math.abs(currentDeg) > 90;
-        double side = nearBack && currentDeg < 0 ? -1 : 1;
-        if (Math.abs(desired) > ROTATION_MAX_ANGLE_DEG)
-            return (nearBack ? side : desired < 0 ? -1 : 1) * ROTATION_MAX_ANGLE_DEG;
-        if (nearBack && Math.signum(desired) != side && Math.abs(desired) > ROTATION_MAX_ANGLE_DEG - ROTATION_WRAP_HYSTERESIS_DEG)
-            return side * ROTATION_MAX_ANGLE_DEG;
-        return desired;
+        double reference = Double.isFinite(currentDeg) ? currentDeg : ROTATION_HOME_ANGLE_DEG;
+        double candidate = desired + 360.0 * Math.rint((reference - desired) / 360.0);
+        if (candidate >= ROTATION_MIN_ANGLE_DEG && candidate <= ROTATION_MAX_ANGLE_DEG) return candidate;
+        // The nearest branch is beyond an endpoint; the other equivalent is the only reachable one.
+        double other = candidate > reference ? candidate - 360.0 : candidate + 360.0;
+        if (other >= ROTATION_MIN_ANGLE_DEG && other <= ROTATION_MAX_ANGLE_DEG) return other;
+        return clampYawAngle(candidate);
     }
-    /** {@link #reachableYawDegrees} using this turret's current target as the dead-zone side memory. */
+    /** {@link #reachableYawDegrees} using this turret's current target as the branch memory. */
     public double reachableYawTarget(double desiredDeg) { return reachableYawDegrees(desiredDeg, targetYawDeg); }
     public static double clampYawAngle(double deg) { return Range.clip(deg, ROTATION_MIN_ANGLE_DEG, ROTATION_MAX_ANGLE_DEG); }
     public static double angleDegreesToRotationServoPos(double deg) {
@@ -691,7 +709,7 @@ public class TurretSubsystem {
         telemetry.addData("Turret peak measured rate (deg/s)", "%.0f | rated %.0f no-load at 6 V", peakTurretRateDegPerSecond, TurretControl.MAX_YAW_DEG_PER_SECOND);
         telemetry.addData("Turret encoder verification", !isHomed() ? "WAITING FOR HOME"
                 : isYawPositionVerified() ? "AT TARGET" : isRotationErrorHigh() ? "OUTSIDE ERROR MARGIN" : "WITHIN ERROR MARGIN");
-        telemetry.addData("Turret position error (deg)", targetYawDeg - getEncoderAngleDegrees());
+        telemetry.addData("Turret position error (deg)", getYawErrorDegrees());
         telemetry.addData("Turret encoder correction", "%s | %.2f deg | correcting %s",
                 control.isEncoderCorrectionEnabled() ? "ENABLED" : "DISABLED (servo position hold)",
                 control.getEncoderCorrectionDegrees(), control.isEncoderCorrectionActive());

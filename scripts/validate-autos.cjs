@@ -28,7 +28,7 @@ async function main() {
       for (const [message,group] of groups)
         console.log(file.path+' ['+group.step+'] '+message+(group.count > 1 ? ' (repeated '+group.count+' times by pinned scanner)' : ''));
     }
-    // Planner ledger checks the editor cannot make (turret dead zone, unreadable branches, undeclared collection).
+    // Planner ledger checks the editor cannot make (unreadable branches, undeclared collection).
     // Warnings only: npm run zenith:ledger prints the whole ledger.
     for (const ledger of await ledgerReport(root, autos))
       for (const warning of ledger.warnings || [])

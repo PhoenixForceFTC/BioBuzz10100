@@ -139,12 +139,10 @@
       "value": 0.15,
       "provenance": "SET BY HAND: 0.15 s, FROM JAVA (ShootingConfiguration.READY_STABLE_SECONDS: an automatic shot waits 0.15 s of stable turret / hood / RPM readiness; recovery is 0 s in continuous feed). Not read by Zenith v0.1.2 (zenith-core times paths with kinematics.settleS, never shooter.settleS). Was 0.35 s SET BY HAND, labelled as the old timed-feed recovery."
     },
-    "turretDeadZone": {
-      "centerRad": 1.5707963267948966,
-      "halfWidthRad": 0.08726646259971647,
-      "pivotForwardIn": 1.9953483720472442,
-      "pivotLeftIn": 0,
-      "provenance": "FROM JAVA (TurretSubsystem.ROTATION_DEADZONE_HALF_DEG = 5 about internal yaw +-180 deg, TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG = -90; pivot ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / LEFT_MM): the turret cannot aim within 5 deg of the robot's left (+90 deg CCW from the nose), measured from the turret pivot. Team field, not read by Zenith v0.1.2: shooter.turretRangeRad takes one interval in (-pi, pi] and cannot hold a gap at +90 deg, so it is left out (any interval would warn falsely or not at all). npm run zenith:ledger reports TURRET_DEAD_ZONE from this. ZenithPlannerModelTest keeps it equal to the Java constants."
+    "turretRangeRad": {
+      "minRad": -3.141592653589793,
+      "maxRad": 3.141592653589793,
+      "provenance": "FROM JAVA (TurretSubsystem 108:20 compound 25:122 drive, 2026-12-10): the 355-degree servo span turns the turret 392.8279 degrees, and the 2-degree software margin leaves a 388.8279-degree arc. Every bearing relative to the nose is reachable, so the one interval in (-pi, pi] covers the full circle; the rear +/-5-degree dead zone and its shooter.turretDeadZone field were removed. Pointing in the 28.83-degree overlap is reachable on two physically distinct endpoint branches; the turret traverses the viable arc instead of crossing between them. ZenithPlannerModelTest keeps this equal to the Java limits."
     },
     "robotGeometry": {
       "provenance": "FROM JAVA + TEAM MEASUREMENTS: display metadata for the BioBuzz path planner's start-pose robot overlay and for the Zenith editor's robot file. Zenith v0.1.2 accepts extensions under shooter but does not read them; the official editor does not draw them. Tools/path-planner/biobuzz-path-planner-v4.html mirrors these numbers. ZenithPlannerModelTest checks parity with the Java constants; change the Java first, then this block and the planner.",
@@ -522,13 +520,13 @@
     },
     {
       "name": "turretSetYaw",
-      "summary": "Latch internal CCW yaw degrees [-175,175]; replaces automatic yaw only.",
+      "summary": "Latch internal CCW yaw degrees [-194.4139,194.4139]; replaces automatic yaw only.",
       "params": {
         "yawDeg": {
           "type": "number",
-          "min": -175,
-          "max": 175,
-          "provenance": "Internal CCW degrees from right-facing turret home."
+          "min": -194.4139,
+          "max": 194.4139,
+          "provenance": "Internal CCW degrees from right-facing turret home; the 388.8279-degree travel has hard endpoints at +/-194.4139 degrees (2-degree margin inside each servo endpoint)."
         }
       },
       "estimateS": "0",
@@ -544,9 +542,9 @@
       "params": {
         "deltaDeg": {
           "type": "number",
-          "min": -350,
-          "max": 350,
-          "provenance": "Robot-local degrees; resolve once at START."
+          "min": -388.8278,
+          "max": 388.8278,
+          "provenance": "Robot-local degrees; resolve once at START. The full 388.8279-degree software span (rounded inward so the editor bound stays inside the Java limit); the resulting target must still be within +/-194.4139."
         }
       },
       "estimateS": "0",

@@ -52,11 +52,12 @@ public class IntakeSubsystem {
     /** Latest sampled motor current, or NaN before the first 20 Hz sample. */
     public double getCurrentAmps() { return currentAmps; }
 
-    /** Right bumper intakes; left bumper reverses. Both held stops the intake. */
+    /**
+     * GP1 right bumper intakes forward; left bumper reverses. Both bumpers held together reverse at full power:
+     * the competition purge, which also reverses the transfer (see {@link CompetitionShotPipeline}).
+     */
     public void setBumperInputs(boolean rightBumper, boolean leftBumper) {
-        double forward = rightBumper ? 1.0 : 0.0;
-        double reverse = leftBumper ? 1.0 : 0.0;
-        setIntakePower(forward - reverse);
+        setIntakePower(leftBumper ? -1.0 : rightBumper ? 1.0 : 0.0);
     }
 
     public void stop() {

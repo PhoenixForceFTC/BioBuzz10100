@@ -644,10 +644,12 @@ const TUNE_DEFS = [].concat(
     ['HOOD_MIN', 'Hood min', 'num', 0.5, 0.01, CLASSIC],
     ['HOOD_MAX', 'Hood max', 'num', 1.0, 0.01, CLASSIC],
   ]),
+  // 108T -> 20T compounded 25T -> 122T (2026-12-10): the 355-deg servo stroke turns the turret
+  // 392.8279 deg, so 0..1 spans 392.8279 turret degrees and forward sits at 0.5 - 90/392.8279.
   TD('Turret', [
     ['TURRET_INIT_POS', 'Init servo pos', 'num', 0.5, 0.01, CLASSIC],
-    ['TURRET_ZERO_POS', 'Servo pos facing forward', 'num', 0.25, 0.005, CLASSIC],
-    ['TURRET_RANGE_DEG', 'Servo 0..1 = degrees', 'num', 360, 5, CLASSIC],
+    ['TURRET_ZERO_POS', 'Servo pos facing forward', 'num', 0.270892, 0.005, CLASSIC],
+    ['TURRET_RANGE_DEG', 'Turret deg across servo 0..1', 'num', 392.8279, 0.1, CLASSIC],
     ['TURRET_MIN', 'Servo pos min', 'num', 0, 0.01, CLASSIC],
     ['TURRET_MAX', 'Servo pos max', 'num', 1, 0.01, CLASSIC],
     ['TURRET_SEC_PER_FULL_TRAVEL', 'Sec for 0\u21921 travel', 'num', 0.9, 0.05, CLASSIC],
@@ -716,7 +718,6 @@ const REPO_MIN_AUTO_RPM = 2133.3333333333335;     // TurretSubsystem.SHOOTER_MIN
 const REPO_MAX_RPM = 6000;                        // ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM
 const REPO_HOOD_MAX_DEG = 30;                     // TurretSubsystem.PITCH_MAX_DEG
 const REPO_PIVOT_FWD_IN = 50.68184865 / 25.4;     // ShootingConfiguration.TURRET_PIVOT_FORWARD_MM
-const REPO_MAX_YAW_DEG = 175;                     // TurretSubsystem.ROTATION_MAX_ANGLE_DEG (rear +/-5 deg dead zone)
 const REPO_HOME_HEADING_DEG = 90;                 // TurretSubsystem.ROTATION_HOME_ROBOT_HEADING_DEG
 const REPO_IDLE_RPM = 3000;                       // CompetitionShotPipeline.FLYWHEEL_IDLE_RPM (TeleOp idle; no target yet)
 const REPO_HOME_HOOD_DEG = 0;                     // TurretSubsystem.PITCH_HOME_DEG (manual hood before any target)
@@ -761,15 +762,15 @@ function turretTxt(p, gx, gy){
   const px = p.x + REPO_PIVOT_FWD_IN * Math.cos(p.h), py = p.y + REPO_PIVOT_FWD_IN * Math.sin(p.h);
   const yaw = norm180((Math.atan2(gy - py, gx - px) - p.h) * DEG + REPO_HOME_HEADING_DEG);
   const head = ((REPO_HOME_HEADING_DEG - yaw) % 360 + 360) % 360;
-  return `turret ${fmtN(head, 0)}\u00b0` + (Math.abs(yaw) > REPO_MAX_YAW_DEG ? ' (rear dead zone: holds the nearest limit)' : '');
+  return `turret ${fmtN(head, 0)}\u00b0`; // 388.8279 deg travel: every heading is reachable, no rear dead zone
 }
 // turret servo position needed to aim at (gx, gy) from robot pose p (same math as generated code)
 function turretFor(p, gx, gy){
   const T = S.tune;
-  const a = norm180((Math.atan2(gy - p.y, gx - p.x) - p.h) * DEG) * RAD;
-  let pos = T.TURRET_ZERO_POS - a / (T.TURRET_RANGE_DEG * RAD);
-  while (pos < 0) pos += 1;
-  while (pos >= 1) pos -= 1;
+  // Aim yaw is CCW from right-facing home (forward = +90). Wrap the YAW by a full 360, not the servo
+  // position by 1: with the 108:20 compound 25:122 drive a full turret turn is 392.8279 deg (0.916 servo).
+  const yaw = norm180((Math.atan2(gy - p.y, gx - p.x) - p.h) * DEG + 90);
+  const pos = T.TURRET_ZERO_POS - (yaw - 90) / T.TURRET_RANGE_DEG;
   return Math.min(T.TURRET_MAX, Math.max(T.TURRET_MIN, pos));
 }
 
@@ -1089,12 +1090,12 @@ function renderActInspector(st){
     case 'depoll':
       modeSeg('Position', [['deploy', 'DEPLOY'], ['home', 'HOME']]);
       if (!st.par) chk('Wait for the settle estimate', 'wait');
-      v3Hint('<code>DepollinatorSubsystem</code> (TeleOp GP1 stick clicks). Settling is a 1 s estimate; there is no position feedback. Skipped if not configured.');
+      v3Hint('<code>DepollinatorSubsystem</code> (TeleOp GP1 B/X). Settling is a 1 s estimate; there is no position feedback. Skipped if not configured.');
       break;
     case 'slide':
       modeSeg('Slide', [['up', 'EXTEND'], ['down', 'HOME']]);
       if (!st.par) chk('Wait until there (or a fault)', 'wait');
-      v3Hint('<code>LinearSlideSubsystem</code> with its fixed shot blocker (TeleOp GP2 stick clicks). The slide must be fully down at INIT. A fault ends the wait. Skipped if not configured.');
+      v3Hint('<code>LinearSlideSubsystem</code> with its fixed shot blocker (TeleOp stick clicks on either gamepad). The slide must be fully down at INIT. A fault ends the wait. Skipped if not configured.');
       break;
     case 'transfer':
       modeSeg('Stage 1', [['load', 'LOAD'], ['hold', 'HOLD']]);
@@ -1134,7 +1135,7 @@ function renderActInspector(st){
       if (st.mode === 'track') A.appendChild(goalPicker(st));
       if (st.mode === 'manual' && isV3()){
         A.appendChild(frow('Heading (deg)', numInput(st.head, 5, v => { st.head = ((v % 360) + 360) % 360; softRefresh(); })));
-        hint('Driver Hub turret heading: front 0, right 90 (home), back 180, left 270. Within 5&deg; of 270 is the rear dead zone; the turret stops at the nearest limit.');
+        hint('Driver Hub turret heading: front 0, right 90 (home), back 180, left 270. The 388.8279&deg; turret travel reaches every heading; equivalent endpoint branches are 28.8279&deg; apart in pointing and the turret uses the viable arc.');
       } else if (st.mode === 'manual') A.appendChild(frow('Servo pos', numInput(st.pos, 0.01, v => { st.pos = v; softRefresh(); })));
       if (st.mode !== 'off' && !st.par) chk('Wait until on target', 'wait');
       if (st.mode !== 'off' && st.wait && !st.par && isV3()) opt('Timeout (s)', 'tmo', 0.1, `T ${fmtN(S.tune.READY_TIMEOUT_S, 1)}`);
@@ -3752,8 +3753,10 @@ const ROBOT_JAVA = `
                 double dx = aimTarget.getX() - pose.getX(), dy = aimTarget.getY() - pose.getY();
                 dist = Math.hypot(dx, dy);
                 if (tracking) {
-                    double a = wrap(Math.atan2(dy, dx) - pose.getHeading());
-                    commandTurret(T.TURRET_ZERO_POS - a / Math.toRadians(T.TURRET_RANGE_DEG));
+                    // Yaw is CCW from right-facing home; pick the equivalent branch in yaw degrees, not
+                    // by wrapping servo units (a full turn is TURRET_RANGE_DEG, not servo 0..1).
+                    double yaw = wrap(Math.atan2(dy, dx) - pose.getHeading() + Math.PI / 2);
+                    commandTurret(T.TURRET_ZERO_POS - (Math.toDegrees(yaw) - 90) / T.TURRET_RANGE_DEG);
                 }
             }
 
@@ -4592,7 +4595,7 @@ function highlightJava(src){
 }
 const CODE_HINTS = {
   classic: '<b>One file, one loop.</b> Robot subsystems, the Pedro path steps and your code all live in the generated OpMode. Each step is a <code>case</code> in <code>runStep()</code>; loop-code blocks run every cycle between two steps. Tuning numbers are in class <code>T</code> (edit them in the Tuning tab). The one outside dependency is the Pedro follower factory you set in Tuning. Uses the Pedro&nbsp;2.x API (<code>pathBuilder()</code>, <code>com.pedropathing.geometry.Pose</code>, <code>getPose()</code>, <code>getChainIndex</code>, <code>setStartingPose</code>) and Pedro&rsquo;s bottom-left origin (the planner&rsquo;s field-center values + 72). It <b>does not compile with Pedro&nbsp;3</b> and does not use the V1 classes or values: switch the target to Pedro&nbsp;3 for this repo.',
-  v3: '<b>Pedro 3 (com.pedropathing:core 3.0.0).</b> Same one-loop OpMode, but paths are built with <code>Paths.line / curve</code>, followed with <code>follower.follow(...)</code>, and driven by the repo&rsquo;s <code>PedroDrive</code> (drive motors + Pinpoint, one I2C read per loop) in the repo&rsquo;s field-center frame. Speed, max velocity and the acceleration / deceleration limits become per-path Foresight modifiers. Turns hold the new heading (the short way) until within <code>T.TURN_TOLERANCE_DEG</code>. Mechanisms are the repo&rsquo;s subsystems, run like the competition and fallback autos: <code>IntakeSubsystem</code>, <code>TransferSubsystem</code>, <code>GateSubsystem</code> with the shared <code>FiringCoordinator</code> feed, and <code>TurretSubsystem</code> with the measured shot table, aimed like competition auto aim (homing in INIT, rear dead zone, encoder-checked yaw). It clears and saves <code>AutoPoseHandoff</code>, stops at the 29&nbsp;s deadline and stops on a stale Pinpoint pose.',
+  v3: '<b>Pedro 3 (com.pedropathing:core 3.0.0).</b> Same one-loop OpMode, but paths are built with <code>Paths.line / curve</code>, followed with <code>follower.follow(...)</code>, and driven by the repo&rsquo;s <code>PedroDrive</code> (drive motors + Pinpoint, one I2C read per loop) in the repo&rsquo;s field-center frame. Speed, max velocity and the acceleration / deceleration limits become per-path Foresight modifiers. Turns hold the new heading (the short way) until within <code>T.TURN_TOLERANCE_DEG</code>. Mechanisms are the repo&rsquo;s subsystems, run like the competition and fallback autos: <code>IntakeSubsystem</code>, <code>TransferSubsystem</code>, <code>GateSubsystem</code> with the shared <code>FiringCoordinator</code> feed, and <code>TurretSubsystem</code> with the measured shot table, aimed like competition auto aim (homing in INIT, nearest-equivalent endpoint branch, encoder-checked yaw). It clears and saves <code>AutoPoseHandoff</code>, stops at the 29&nbsp;s deadline and stops on a stale Pinpoint pose.',
 };
 function renderCode(){
   RAW_JAVA = S.codeTarget === 'v3' ? buildJavaV3() : buildJava();

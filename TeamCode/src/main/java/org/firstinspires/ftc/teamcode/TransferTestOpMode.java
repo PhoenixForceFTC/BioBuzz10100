@@ -17,6 +17,7 @@ public class TransferTestOpMode extends LinearOpMode {
         telemetry.addLine("distance_sensor: Expansion Hub digital port 0, Digital Device input");
         telemetry.addLine("After START: stage 1 (both motors) loads | 0.5 s HIGH = full, then 0.5 s stage-1 run-on | LOW resumes");
         telemetry.addLine("Hold RB = Timed Gate: stage 1 feeds, and runs while gate closed between shots | LB = Pause / Close Gate (priority)");
+        telemetry.addLine("Hold GP1 RB + LB = Purge: stage 1 (both linked motors) reverses at full power, gate closed");
         telemetry.addLine("Transfer-only feed test: flywheel is NOT initialized or powered; start empty.");
         transfer.addTelemetry(telemetry);
         loop.addTelemetry(telemetry); telemetry.update();
@@ -29,15 +30,17 @@ public class TransferTestOpMode extends LinearOpMode {
             while (opModeIsActive()) {
                 loop.begin();
                 double now = System.nanoTime() * 1e-9;
+                // GP1 RB + LB held together: purge. Stage 1 reverses at full power, with the gate forced closed.
+                boolean purge = gamepad1.right_bumper && gamepad1.left_bumper;
                 // RB deliberately exercises the shared timed sequence without shooter readiness.
-                firing.update(now, gamepad1.right_bumper, false, gamepad1.left_bumper,
+                firing.update(now, gamepad1.right_bumper && !purge, false, gamepad1.left_bumper && !purge,
                         false, true, true, true, "");
                 gate.setOpen(firing.gateOpen());
                 boolean stage1 = stage1Timing.feedStage1(now, firing);
                 boolean closedGateStage1 = firing.closedGateStage1() && !gamepad1.left_bumper;
                 transfer.update(now, firing.feeding() && gate.isOpenForFeeding(),
-                        !closedGateStage1 && (gamepad1.left_bumper || gamepad1.right_bumper),
-                        stage1, closedGateStage1);
+                        !purge && !closedGateStage1 && (gamepad1.left_bumper || gamepad1.right_bumper),
+                        stage1, closedGateStage1, purge);
                 transfer.addStatusTelemetry(telemetry);
                 telemetry.addData("Transfer feed test", "%s | %s", firing.state(), firing.reason());
                 telemetry.addData("Timed shooting (s)", "gate %.2f | feed %.2f | recovery %.2f",

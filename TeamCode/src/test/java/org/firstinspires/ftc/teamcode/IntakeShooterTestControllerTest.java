@@ -327,6 +327,24 @@ public class IntakeShooterTestControllerTest {
         assertTrue(c.feedTransfer(false));
     }
 
+    @Test public void gp1BothBumpersPurgeReversesIntakeAndTransferAtFullPower() {
+        IntakeShooterTestController c = armed();
+        c.update(1, true, true, false, false, false, false, false, true, false, false, true);
+        assertTrue(c.reverseTransfer());
+        assertEquals(-1, c.intakePower(true), 0);  // Purge wins over a confirmed full queue.
+        assertEquals(-1, c.intakePower(false), 0);
+        assertFalse(c.pauseLoading());
+        assertFalse(c.forceStage1Loading());
+        // GP2 LT inhibit still stops the transfer and the purge.
+        c.update(2, true, true, false, false, false, true, false, true, false, false, true);
+        assertFalse(c.reverseTransfer());
+        assertEquals(0, c.intakePower(true), 0);
+        // Release both bumpers: ordinary loading returns.
+        c.update(3, false, false, false, false, false, false, false, true, false, false);
+        assertFalse(c.reverseTransfer());
+        assertEquals(1, c.intakePower(false), 0);
+    }
+
     private IntakeShooterTestController armed() {
         IntakeShooterTestController c = new IntakeShooterTestController();
         c.update(0, false, false, false, false, false, false, false, true, true, true);

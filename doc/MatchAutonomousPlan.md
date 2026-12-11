@@ -27,7 +27,7 @@ Status: **plan plus Zenith drafts.** Every coordinate below is a placeholder to 
 
 ## Field frame and landmarks
 
-Zenith authoring frame: inches, field center origin, +X toward blue (audience right), +Y away from the audience, heading CCW from +X. Red is authored; blue mirrors with (x, y, h) → (−x, −y, h + π). Turret yaw is CCW degrees from the right-facing home, within ±175.
+Zenith authoring frame: inches, field center origin, +X toward blue (audience right), +Y away from the audience, heading CCW from +X. Red is authored; blue mirrors with (x, y, h) → (−x, −y, h + π). Turret yaw is CCW degrees from the right-facing home, within ±194.4139 (388.8279° of travel; every bearing is reachable).
 
 | Landmark (red) | Position (in) | Blue mirror |
 | --- | --- | --- |

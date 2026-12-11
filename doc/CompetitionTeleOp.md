@@ -53,28 +53,28 @@ The wall-aligned heading is retained. The refined **Aiming field pose** is used
 for shooting, while raw Pinpoint telemetry continues to show the corner-seeded
 odometry frame. Normal periodic vision corrections resume afterward.
 
-**Automatic aim and the turret dead zone.** The turret reaches -175 to +175 degrees; the rear 10 degrees is a
-dead zone. While the goal bearing is inside it, a turret already in its rear half (beyond +/-90 degrees) holds the
-limit on its current side; from the front half (for example just homed, or mid-unwind) it takes the limit nearest
-the bearing (2026-11-10), so it ends closest to the goal and never reverses an unwind. Once the bearing
-is 3 degrees past the zone on the other side, the turret unwinds the long way through home to keep aiming, so a
-spinning robot never drives the turret through the dead zone and edge noise cannot cause repeated spins.
-A full chassis turn still forces one long-way unwind; the turret cannot aim (and auto feed waits) during it.
-The side decision uses the previous yaw *target* as its memory, not the measured yaw (2026-11-17). With the
-measured yaw, a bearing jittering across the back flipped the target between +175 and -175 every loop while the
-turret was still in its front half, and noise at the 3-degree edge reversed an unwind mid-travel, so the turret
-jerked back and forth. Releasing auto-aim or the stick also keeps any learned encoder offset (2026-11-17); zeroing
-it moved the turret by the offset and the correction moved it back 0.25 s later.
+**Automatic aim and the turret endpoints (2026-12-10).** The `108T → 20T` gear compounded with `25T → 122T`
+turns the turret `1.106557x` the servo, so the 355-degree servo span covers `392.8279` degrees. Software limits
+are `-194.4139` to `+194.4139` degrees, keeping 2 degrees inside each servo endpoint. Every bearing is reachable,
+but the final `28.8279` degrees at each end overlap in pointing and are physically distinct: the turret cannot
+cross from one endpoint region to the other. A bearing repeats every 360 degrees, so automatic aim chooses the
+equivalent nearest the previous yaw *target*; if that branch lies outside the arc, it takes the other equivalent
+and traverses the viable arc (up to the full `388.8279` degrees) rather than crossing an endpoint. The previous
+target is the rule's memory; with the measured yaw, a bearing jittering across the back flipped the target between
+equivalent branches every loop and noise near an endpoint reversed an unwind mid-travel, so the turret jerked back
+and forth. Readiness compares wrapped pointing, not raw continuous yaw: target `+190` and measured `-170` are the
+same direction and both read as on target. Releasing auto-aim or the stick also keeps any learned encoder offset
+(2026-11-17); zeroing it moved the turret by the offset and the correction moved it back 0.25 s later.
 
 **Auto-aim edge-case fixes (2026-11-10).** From the auto-aim audit, shared by both competition TeleOps and Test: Auto Aim:
 - *Cell switching hysteresis.* The selected cell changes only 5 cm past the field midline
   (`TeleOpFieldReference.SIDE_SWITCH_HYSTERESIS_METERS`). Before, a few millimeters across Y = 0 swung the aim
   25-65 degrees and restarted feed readiness, and weaving along the midline could repeat that every loop.
 - *Encoder correction kept while tracking.* A learned external yaw correction now survives continuous target
-  motion; only a target jump over 10 degrees in one update (cell switch, unwind, new target) or a lost home
-  resets it. Before, it was dropped every 3 degrees of target motion, which (for a servo settling 4 degrees short)
+  motion; only a target jump over 12 degrees in one update (about one 50 Hz loop of rated turret travel; cell
+  switch, unwind, new target) or a lost home resets it. Before, it was dropped every 3 degrees of target motion, which (for a servo settling 4 degrees short)
   left auto aim outside the 3-degree shot tolerance 17% of the time at 2 deg/s and 90% at 5 deg/s.
-- *Nearer dead-zone limit from the front half* (see above).
+- *Turret endpoint branch memory* (see above; extended to the new gear train).
 - *GP2 hood/RPM buttons while RT is held.* D-pad Up/Down and Y/A trim the automatic hood/RPM only when auto aim
   actually sets them (a calibrated shot solution, judged before trims so an out-of-range trim can still be
   undone). With the current uncalibrated profile they keep stepping the manual hood/RPM the shot is using,
@@ -131,8 +131,10 @@ The gate servo is wired directly to Expansion Hub servo port 3, bypassing the 6 
 
 November 2 collection overrides (both final alliance TeleOps): hold RB on either
 gamepad to force the intake and transfer stage 1 forward, bypassing the full sensor
-for loading. Hold LB to reverse only the intake and pause stage-1 loading; opposing
-bumpers, including across controllers, stop collection. Release bumpers to resume
+for loading. Hold LB to reverse only the intake and pause stage-1 loading. Hold GP1
+RB + LB together for the purge (2026-12-10): the intake and the transfer (both linked
+motors) reverse together at full power, and GP2 LT still stops the transfer. Other
+opposing bumpers, including across controllers, stop collection. Release bumpers to resume
 automatic sensor-based collection. Gate commands, firing timing and shot
 readiness are unchanged. Shooting requests, gate travel, recovery feeding and GP2 LT
 retain priority over stage-1 loading overrides. No separate transfer controls were added.
@@ -145,7 +147,7 @@ Desktop verification on October 26 passed all 153 tests (zero failures, errors o
 | --- | --- | --- |
 | Flywheel | Idles at 3000 output RPM from START (was 3500 until 2026-11-19); Y/A steps 50 RPM | Idles at 3000 RPM when armed; RT runs the selected RPM; Y/A steps 100, D-pad Right/Left 10; GP1 Back stops motors |
 | Full queue | After 0.5 s HIGH, intake stops (no reversal); stage 1 runs on 0.5 s, then holds until LOW | Same full-queue policy |
-| Collection override | RB: intake + stage 1 forward past full; LB: intake reverse only, pause loading; both: stop collection | Existing bench controls and interlocks |
+| Collection override | RB: intake + stage 1 forward past full; LB: intake reverse only, pause loading; GP1 RB + LB: purge, intake and stage 1 reverse together at full power (GP2 LT still stops the transfer); other opposing bumpers: stop collection | Existing bench controls and interlocks |
 | Transfer loading | Stage 1 (both linked motors) loads until full | Same rule |
 | Feeding mode | Always continuous (staggered removed 2026-11-19) | Same continuous policy (2026-11-19) |
 | Manual feeding | GP1 A or GP2 RT bypasses readiness and feeds immediately; GP2 LT inhibits | GP1 B or GP2 RT (GP1 A lowers RPM); GP2 LT inhibits |
@@ -158,7 +160,9 @@ Continuous commands the transfer (both motors) immediately with the gate.
 November 19 update: both final Red/Blue TeleOps are CONTINUOUS only. The staggered mode and its GP2 B toggle were removed from competition, so no staggered gate delay, timed feed window or recovery pause blocks a shot; manual feed bypasses readiness and automatic feed still waits for aim/hood/RPM readiness. The shared timing values in `ShootingConfiguration` are unchanged and final.
 See [shared transfer sequence and diagnostic controls](TransferAndShooting.md).
 
-GP1 RT prepares odometry-based yaw aiming and calibrated hood/RPM selection. Hold RT+LT to request automatic shooting; RT alone keeps the gate closed and transfer feeding off. Releasing either trigger cancels automatic shooting. GP1 LT alone does not feed; hold GP1 A for the manual readiness override. The nearest cell of the selected alliance is chosen continuously: the far cell once field Y exceeds +5 cm, the audience cell once Y is below -5 cm, and the previous selection within that midline band. Switching cells resets automatic feed readiness. D-pad left/right no longer selects a competition target. The robot does not classify hive state in this mode; drivers decide whether the selected cell is raised and when to request shooting. Manual yaw remains available when RT is released.
+**Turret aim, RT prepare and LT shooting (2026-12-10).** The turret aims at the hive continuously, with no trigger held. The nearest cell of the selected alliance is chosen continuously: the far cell once field Y exceeds +5 cm, the audience cell once Y is below -5 cm, and the previous selection within that midline band. Switching cells resets automatic feed readiness. D-pad left/right no longer selects a competition target.
+
+GP1 RT prepares the shot only: it sets the calibrated hood (release) angle and the flywheel RPM. It never opens the gate or feeds. The steady GP1 rumble while RT is held stops when the shot is ready, and that stop is the cue to press GP1 LT. GP1 LT starts the shooting sequence (automatic feeding) once the shot is ready. LT works with RT held or released, because holding either trigger keeps the hood/RPM preparation; releasing LT cancels automatic shooting. GP1 A keeps the manual readiness override. GP2 RS-X jogs the turret while neither trigger is held, pausing auto aim until release; while a trigger is held, RS-X is the yaw trim instead (RT keeps feeding off). The robot does not classify hive state in this mode; drivers decide whether the selected cell is raised and when to request shooting.
 
 The field origin is its center; +X points toward blue and +Y toward the far/scoring-table end. Both competition TeleOps can initialize at an arbitrary autonomous finish position and heading. They do not automatically assign a corner pose; GP2 D-pad Left explicitly sets the alliance rehome pose. Pinpoint resets/calibrates during INIT while stationary, providing local motion until a field reference exists: the autonomous pose handoff (below), a corner rehome, or Limelight acquisition.
 
@@ -174,7 +178,7 @@ Before tag acquisition or explicit corner rehome, telemetry reports WAITING and 
 
 Yaw tracking works from odometry even before the shot table is entered. Distance-based hood/RPM needs the empirical profile; release timing does not gate automatic feeding (current values are used as-is). Send distance, average flywheel-output RPM and average launch angle (or clearly labeled hood travel). Linear interpolation is already implemented between rows; out-of-range requests are rejected. Projectile lead, flight-time data and dedicated route firing flags have been removed. Range, yaw, hood and RPM still update from the current pose while moving. Calibration only displays session averages on the Driver Station; stopping discards the in-memory session and no files are saved.
 
-The Axon MAX+ positional controllers perform normal motion. Full manual stick requests the rated 6 V shaft speed, 60/0.115 = 521.74 deg/s at 1:1; steady speed is linear outside the 0.08 deadband. Two short 10-ms velocity filters ease command acceleration changes; a 5-ms position-command filter softens destination changes and stops. Release captures the encoder once, not continuously. External correction applies bounded positional adjustments, allowing a 250-ms settled interval between them, until error drops below 1.5 degrees. The successful offset is retained to hold position and is capped at 25 degrees. It does not run a continuous PID. Target changes above 10 degrees in one update reset qualification; smaller odometry changes do not constantly restart it. Actual loaded acceleration, jerk, speed and stopping distance depend on the servos' internal controllers and mechanics. Competition feed readiness accepts yaw error <=3 degrees and the existing hood/RPM checks. There is no chassis-speed, turret-speed, acceleration or stationary qualification gate. The 150-ms angle/RPM readiness window, timed recovery and physical gate travel remain. Drivers decide when to take the risk of firing while moving.
+The Axon MAX+ positional controllers perform normal motion. Full manual stick requests the rated 6 V shaft speed through the `1.106557x` turret gearing: 60/0.115 = 521.74 servo deg/s, or 577.28 turret deg/s; steady speed is linear outside the 0.08 deadband. Two short 10-ms velocity filters ease command acceleration changes; a 5-ms position-command filter softens destination changes and stops. Release captures the encoder once, not continuously. External correction applies bounded positional adjustments, allowing a 250-ms settled interval between them, until error drops below 1.5 degrees. The successful offset is retained to hold position and is capped at 25 degrees. It does not run a continuous PID. Target changes above 12 degrees in one update (about one 50 Hz loop of rated turret travel) reset qualification; smaller odometry changes do not constantly restart it. Actual loaded acceleration, jerk, speed and stopping distance depend on the servos' internal controllers and mechanics. Competition feed readiness accepts yaw error <=3 degrees and the existing hood/RPM checks. There is no chassis-speed, turret-speed, acceleration or stationary qualification gate. The 150-ms angle/RPM readiness window, timed recovery and physical gate travel remain. Drivers decide when to take the risk of firing while moving.
 
 Gate direction, depollinator direction and hood home retain the installed implementation: gate 0.5 closed to 0.2 open with REVERSE direction (90 degrees CW); depollinator 30 to 165 degrees (135 degrees CW); hood home approximately 0.578873 with 30 degrees downward travel to approximately 0.747887. The turret-only test is unchanged. Pollen collection and general autonomous work remain deferred primitive examples. The match-autonomous adapter now uses odometry for both navigation and shooting, retains the route-selected target, and performs no camera correction or direct visual aiming during the route. It continuously updates aim/RPM while navigating, and requests feed only in scoring/preload states without an extra motion gate. No end-of-route relocalization has been added without an approved route and verified landmark map.
 
@@ -207,7 +211,7 @@ Both competition TeleOps show a short driver view by default, most important fir
 
 | Line | Meaning |
 |------|---------|
-| Shot | OFF, AIMING (hold LT to fire), WAITING FOR AIM / HOOD / RPM, READY, MANUAL FEED or BLOCKED (GP2 LT), plus the firing state; a FAULT or INHIBITED state also shows its reason |
+| Shot | AIMING (hold RT to prepare, LT to shoot), PREPARING / SHOOTING: WAITING FOR AIM / HOOD / RPM, READY (GP1 LT starts shooting), READY: SHOOTING, MANUAL FEED or BLOCKED (GP2 LT), plus the firing state; a FAULT or INHIBITED state also shows its reason |
 | Flywheel (RPM) | Measured / target output RPM and OFF, SPINNING UP or READY. With RT released the target is the manual RPM. Regulated by bang-bang + feedforward fusion with the 2026-11-20 team-tuned kS/kP and the 2026-12-07 kV refit (see ShooterVelocityTuning.md) |
 | Launch elevation (deg) | Commanded launch angle above horizontal |
 | Turret | HOMED with measured heading, or the homing state and reason |
@@ -221,7 +225,7 @@ Both competition TeleOps show a short driver view by default, most important fir
 | Pose (in, deg) | Pinpoint X / Y / heading and EXPLICIT FIELD or LOCAL; a Pinpoint warning appears only when it is not READY |
 | Transfer, Collection | Transfer state (LOADING, FULL, FEEDING SHOT, ...) and intake override and power |
 | Depollinator | DEPLOYED/HOME |
-| Slide (GP2 RS/LS) | DOWN, MOVING_UP, UP or MOVING_DOWN with position / target (deg), or FAULT with the reason and the direction the next press moves; UNAVAILABLE if not configured |
+| Slide (RS/LS clicks) | DOWN, MOVING_UP, UP or MOVING_DOWN with position / target (deg), or FAULT with the reason and the direction the next press moves; UNAVAILABLE if not configured |
 | Loop (Hz) | Control loop rate |
 
 ### Status lights: intake ball count, white blink while feeding (December 7, 2026)
@@ -259,7 +263,7 @@ Both competition TeleOps share two rumble helpers. Each cue fires once per event
 | Cue | When |
 | --- | --- |
 | Two short strong pulses | The transfer queue becomes full: stop collecting, go shoot |
-| Steady light rumble | RT (auto aim) is held and the shot is not ready yet; it stops when the shot is ready or RT is released, and resumes if readiness stays lost for 0.25 s with RT still held |
+| Steady light rumble | RT (prepare: hood angle and flywheel RPM) is held and the shot is not ready yet; it stops when the shot is ready or RT is released, and that stop is the cue to press GP1 LT. It resumes if readiness stays lost for 0.25 s with RT still held |
 
 `MatchClockRumble` (both gamepads):
 
@@ -270,16 +274,20 @@ Both competition TeleOps share two rumble helpers. Each cue fires once per event
 
 The clock starts at TeleOp START, like the Driver Station timer. A START after both marks gives only the 5 s rumble. Warning times are starting values in `MatchClockRumble`. Rumble calls are wrapped so a failed call can never stop the OpMode. Autonomous does not rumble.
 
+### Depollinator (December 10)
+
+GP1 **B** homes the depollinator to 30 degrees (arm up). GP1 **X** deploys it to 165 degrees (arm down, 135 degrees CW). Commands are edge-triggered; home wins simultaneous presses. This replaces the old GP1 stick clicks, which now move the slide.
+
 ### Linear slide (November 7; claw removed November 19)
 
-Both competition TeleOps share the slide controls. **GP2 right-stick click** extends the side
-linear slide fully up and **GP2 left-stick click** homes it fully down (no longer a toggle; pressing the
-button for the position it is already commanded to is harmless; both at once homes). The slide is driven by a single continuous-mode
+Both competition TeleOps share the slide controls. A **right-stick click on either gamepad** raises the side
+linear slide fully up and a **left-stick click on either gamepad** lowers it fully down (no longer a toggle; pressing the
+button for the position it is already commanded to is harmless; both at once lowers). The slide is driven by a single continuous-mode
 Axon MAX+ on Expansion Hub servo port 5 (`slide_servo`; feedback `slide_encoder` on Control Hub analog 1), and the shot blocker is permanently
-attached. There is no claw and GP1 B is unbound in competition. The slide must be **fully down at INIT**: the Axon analog feedback only
+attached. There is no claw. The slide must be **fully down at INIT**: the Axon analog feedback only
 covers one turn, so turns are counted from that position. The slide is not powered during INIT.
 A stall (under 5 degrees of progress in 0.5 s), wrong-direction movement or overall timeout cuts
-slide power and shows FAULT. Either button retries: RS click extends again, LS click homes; telemetry shows both. A missing slide
+slide power and shows FAULT. Either button retries: RS click raises again, LS click lowers; telemetry shows both. A missing slide
 shows UNAVAILABLE instead of stopping the OpMode. Autonomous does not use the slide.
 The angle read at INIT is fully down. Fully up is 700 degrees (about 1.94 turns, `LinearSlideController.MAX_TRAVEL_DEG`)
 counterclockwise viewed from the servo face, during which the analog angle falls (`SERVO_DIRECTION = FORWARD`,
@@ -294,7 +302,7 @@ including all GP2 cues and the time warnings, was removed by request on November
 | Feel | When |
 |------|------|
 | Two short strong pulses | The transfer queue just became full (also after a preload confirms shortly after START) |
-| Steady light rumble (40%) | GP1 RT is held and the shot is not ready yet (the same READY as the Shot line); stops the moment it is ready or RT is released. If readiness is lost for 0.25 s with RT still held, it resumes |
+| Steady light rumble (40%) | GP1 RT (prepare) is held and the shot is not ready yet (the same READY as the Shot line); stops the moment it is ready or RT is released, and that stop is the cue to press GP1 LT. If readiness is lost for 0.25 s with RT still held, it resumes |
 
 The full-queue pulses play out, then the RT rumble resumes if it is still wanted. GP2 never
 rumbles. Logitech F310 controllers have no rumble motors; Xbox 360, PS4 and Etpark controllers

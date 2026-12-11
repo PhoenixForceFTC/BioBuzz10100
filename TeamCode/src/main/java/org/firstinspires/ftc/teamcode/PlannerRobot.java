@@ -330,9 +330,10 @@ public final class PlannerRobot {
         if (!turret.isHomed()) return false;
         if (yawMode == YawMode.TRACK) {
             ShotPlanner.Solution s = shots.solution();
-            return poseFresh && s.valid && ShotReadiness.angleReady(Math.toDegrees(s.yaw) - turret.getEncoderAngleDegrees());
+            return poseFresh && s.valid && ShotReadiness.pointingReady(
+                    Math.toDegrees(s.yaw), turret.getEncoderAngleDegrees());
         }
-        return ShotReadiness.angleReady(turret.getTargetYawDegrees() - turret.getEncoderAngleDegrees());
+        return ShotReadiness.pointingReady(turret.getTargetYawDegrees(), turret.getEncoderAngleDegrees());
     }
     public boolean turretOnTarget() { return turretReady(); }
     /** TeleOp's shot-ready check (ready light / RT rumble): turret on target, hood settled, flywheel at speed. */

@@ -83,7 +83,7 @@ The following are proposed public contracts, not already registered commands. Pr
 | Robot function | UI representation / proposed action | Required behavior and completion |
 | --- | --- | --- |
 | Home coupled yaw servos and establish encoder reference | `turretHome(timeoutSeconds)` | Begin the existing non-blocking home procedure, inhibit feeding, and finish only on homing success or an explicit timeout/fault outcome. Do not fabricate a limit-switch measurement. |
-| Absolute yaw target | `turretSetYaw(yawDeg)` | Internal CCW degrees from right/home, currently [-175, 175]. Show orientation help in the UI. Requires `turretYaw`. Reject unreachable requests. |
+| Absolute yaw target | `turretSetYaw(yawDeg)` | Internal CCW degrees from right/home, currently [-194.4139, 194.4139]. Show orientation help in the UI. Requires `turretYaw`. Every bearing is reachable; reject values outside the software limits. |
 | Relative yaw adjustment | `turretAdjustYaw(deltaDeg)` | Resolve once at command start; validate the resulting bounded target. Do not repeatedly add the delta every loop. |
 | Hold measured yaw / end manual yaw travel | `turretHold` | Capture measured yaw once; do not invalidate homing or chase encoder noise. |
 | Wait for yaw | `waitTurretReady(timeoutSeconds)` | Use cached homing/error information and declared tolerance. Distinguish a mechanism-settle wait from the automatic-shot angle predicate. |

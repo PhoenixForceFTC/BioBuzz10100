@@ -53,7 +53,9 @@ Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gat
 
 In both final competition TeleOps, RB on either gamepad also forces intake and
 stage-1 loading forward past the full sensor. LB reverses only the intake and
-pauses stage-1 loading; opposing bumpers stop collection. Release restores
+pauses stage-1 loading. Holding GP1 RB + LB together is a purge: the intake and the
+transfer (both linked motors) reverse together at full power, and GP2 LT still stops
+the transfer. Other opposing bumpers stop collection. Release restores
 automatic loading. These collection overrides leave gate commands
 unchanged; shooting requests, gate/recovery pauses and GP2 LT retain their
 existing transfer priority. Autonomous and bench control mappings are unchanged.

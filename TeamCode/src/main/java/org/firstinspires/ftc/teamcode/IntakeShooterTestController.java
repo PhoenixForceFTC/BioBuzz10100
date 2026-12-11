@@ -26,7 +26,7 @@ public final class IntakeShooterTestController {
     private final FiringCoordinator firing = CompetitionFeedController.firing();
     private final CompetitionFeedController feedControl = new CompetitionFeedController();
     private final IntakeQueueController intakeControl = new IntakeQueueController();
-    private boolean armed, active, spinFlywheel, inhibited, forward, reverse;
+    private boolean armed, active, spinFlywheel, inhibited, forward, reverse, purge;
     private boolean autoShotReady, shootingBusy, feedStage1, closedGateStage1, manualRequest;
 
     /** Competition yaw readiness ({@link ShotReadiness#angleReady}): error only, no turret-rate requirement. */
@@ -56,6 +56,7 @@ public final class IntakeShooterTestController {
     /**
      * @param load        RB (either gamepad): force intake and stage-1 loading forward
      * @param reverseHeld LB (either gamepad): reverse intake only and pause stage-1 loading
+     * @param purgeHeld   GP1 RB + LB together: reverse the intake and stage 1 together at full power (purge)
      * @param spin        GP1 RT: run the flywheel at the selected RPM and prepare the automatic shot
      * @param feed        GP1 LT: with RT, fire automatically once ready
      * @param manualFeed  GP1 B or GP2 RT: feed immediately, readiness bypassed
@@ -65,6 +66,16 @@ public final class IntakeShooterTestController {
     public void update(double now, boolean load, boolean reverseHeld, boolean spin, boolean feed,
                        boolean manualFeed, boolean inhibit, boolean stop, boolean homed,
                        boolean tightReady, boolean looseReady) {
+        update(now, load, reverseHeld, spin, feed, manualFeed, inhibit, stop, homed, tightReady, looseReady, false);
+    }
+
+    /**
+     * @param purge GP1 RB + LB held together: the intake and stage 1 (both linked motors) reverse together at full
+     *              power, like competition. GP2 LT still stops the transfer.
+     */
+    public void update(double now, boolean load, boolean reverseHeld, boolean spin, boolean feed,
+                       boolean manualFeed, boolean inhibit, boolean stop, boolean homed,
+                       boolean tightReady, boolean looseReady, boolean purgeHeld) {
         if (stop) armed = false;
         else if (!load && !reverseHeld && !spin && !feed && !manualFeed) armed = true;
         active = armed && !stop;
@@ -72,6 +83,7 @@ public final class IntakeShooterTestController {
         inhibited = inhibit;
         forward = active && load;
         reverse = active && reverseHeld;
+        purge = active && purgeHeld && !inhibit;
         boolean autoRequest = spinFlywheel && feed;
         manualRequest = active && manualFeed;
 
@@ -100,12 +112,14 @@ public final class IntakeShooterTestController {
     public boolean closedGateStage1() { return closedGateStage1; }
     /** Competition loading pause: inhibit, any shot activity or reverse, plus a stopped/unarmed bench. */
     public boolean pauseLoading() {
-        return !closedGateStage1 && (!active || inhibited || shootingBusy || reverse);
+        return !purge && !closedGateStage1 && (!active || inhibited || shootingBusy || reverse);
     }
     /** Competition RB override: stage 1 loads past full while forward is held without reverse. */
-    public boolean forceStage1Loading() { return closedGateStage1 || (forward && !reverse); }
+    public boolean forceStage1Loading() { return !purge && (closedGateStage1 || (forward && !reverse)); }
+    /** GP1 RB + LB purge: reverse stage 1 with the intake (see {@link TransferSubsystem#REVERSE_POWER}). */
+    public boolean reverseTransfer() { return purge; }
     public double intakePower(boolean full) {
-        return active ? intakeControl.update(full, forward, reverse, inhibited || shootingBusy) : 0.0;
+        return active ? intakeControl.update(full, forward, reverse, inhibited || shootingBusy, purge) : 0.0;
     }
     public FiringCoordinator firing() { return firing; }
 }

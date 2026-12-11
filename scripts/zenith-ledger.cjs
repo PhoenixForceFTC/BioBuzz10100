@@ -9,8 +9,6 @@ const {pieceEffects}=require('./zenith-project.cjs');
 // The pinned engine from this repository's dependencies (as planTeamDeploy), whatever project root is checked.
 const ZENITH=path.resolve(__dirname,'../node_modules/@horizon36596/');
 const sum=holds=>Object.values(holds || {}).reduce((a,b)=>a+b,0);
-const wrap=rad=>{ let r=rad%(2*Math.PI); if (r <= -Math.PI) r+=2*Math.PI; else if (r > Math.PI) r-=2*Math.PI; return r; };
-const deg=rad=>(rad*180/Math.PI).toFixed(0);
 
 async function engine(root) {
   const load=p=>import(pathToFileURL(path.join(ZENITH,p)).href);
@@ -47,7 +45,6 @@ function reportOne(file, loaded, deps, effects) {
   const run=deps.runLedger(plan,field,season);
   const byId=stepsById(plan);
   const spec=name=>robot.commands.find(c=>c.name === name);
-  const deadZone=robot.shooter?.turretDeadZone;
   report.startHolds=season.holds(run.initialState);
   let collectsDeclared=false, intakeStep=null;
   for (const entry of run.entries) {
@@ -73,21 +70,6 @@ function reportOne(file, loaded, deps, effects) {
     }
     if (step?.kind === 'wait' && step.until !== undefined && deps.conditionTestOf(robot,step.until) === null)
       row.notes.push('wait until '+step.until+' UNREADABLE: the instant sim runs it to its timeoutS');
-    if (entry.launched > 0 && deadZone && entry.target && season.targetPoint) {
-      const pose=entry.launchPose || planned?.startPose, aim=season.targetPoint(entry.before,entry.target);
-      if (pose && aim) {
-        const c=Math.cos(pose.headingRad), s=Math.sin(pose.headingRad);
-        const px=pose.xIn+deadZone.pivotForwardIn*c-deadZone.pivotLeftIn*s, py=pose.yIn+deadZone.pivotForwardIn*s+deadZone.pivotLeftIn*c;
-        const bearing=wrap(Math.atan2(aim.yIn-py,aim.xIn-px)-pose.headingRad);
-        if (Math.abs(wrap(bearing-deadZone.centerRad)) < deadZone.halfWidthRad) {
-          const message='The target sits '+deg(bearing)+' deg off the nose (CCW), inside the turret dead zone ('
-            +deg(deadZone.centerRad-deadZone.halfWidthRad)+' to '+deg(deadZone.centerRad+deadZone.halfWidthRad)
-            +' deg, the robot\'s left): the turret stops at the edge and cannot aim. Turn the robot.';
-          row.notes.push('TURRET_DEAD_ZONE');
-          report.warnings.push({step:entry.stepId,code:'TURRET_DEAD_ZONE',message});
-        }
-      }
-    }
     report.rows.push(row);
   }
   if (intakeStep !== null && !collectsDeclared)

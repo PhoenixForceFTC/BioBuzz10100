@@ -2,7 +2,8 @@ package org.firstinspires.ftc.teamcode;
 
 /**
  * Competition TeleOp's shot, feed, transfer and intake arbitration as one shared coordinator. {@link MecanumTeleOp}
- * drives it from the gamepads (RT aim, RT + LT automatic fire, GP1 A / GP2 RT manual feed, GP2 LT inhibit, bumpers);
+ * drives it from the gamepads (continuous turret aim, RT hood/RPM prepare, GP1 LT automatic fire, GP1 A / GP2 RT
+ * manual feed, GP2 LT inhibit, bumpers);
  * {@link PlannerRobot} drives it from path-planner steps (volley, aim, spin, shoot, intake, transfer, gate), so a
  * planner auto aims, spins up, waits for readiness and feeds with exactly the code TeleOp uses. Zenith autos
  * ({@link AutonomousOutputCoordinator}) use its {@link #feed} (gate, transfer and intake arbitration) and
@@ -34,11 +35,14 @@ public final class CompetitionShotPipeline {
 
     /** One loop's shot requests. TeleOp fills it from the gamepads every loop; planner steps from their state. */
     public static final class Request {
-        /** TeleOp RT: automatic aim with ShotCoordinator (Limelight-corrected pose when available). */
+        /**
+         * TeleOp: automatic aim with ShotCoordinator (Limelight-corrected pose when available). The competition
+         * TeleOps leave it on for continuous hive aiming, and clear it only while GP2 RS-X jogs the turret.
+         */
         public boolean aim;
         /** Channels automatic aim controls. TeleOp: all three. Planner aim-only / spin-up-only clear some. */
         public boolean controlYaw = true, controlHood = true, controlRpm = true;
-        /** TeleOp RT + LT: feed once the turret, hood and flywheel are ready and stable. */
+        /** TeleOp GP1 LT: feed once the turret, hood and flywheel are ready and stable. */
         public boolean automaticFeed;
         /** TeleOp GP1 A / GP2 RT: continuous feed now, readiness bypassed. */
         public boolean manualFeed;
@@ -46,6 +50,13 @@ public final class CompetitionShotPipeline {
         public boolean inhibit;
         /** TeleOp RB (forced forward, past full) / LB (reverse). */
         public boolean intakeForward, intakeReverse;
+        /**
+         * TeleOp GP1 RB + LB held together: the purge. The intake and stage 1 (both linked motors) reverse
+         * together at full power, overriding loading, feeds and the other intake requests. The gate and the
+         * firing state keep their own rules. GP2 LT inhibit still wins; bumpers on other pads stay a stop for
+         * collection.
+         */
+        public boolean reverseIntakeAndTransfer;
         /** TeleOp's automatic collection: forward while the queue has space. False pauses it (planner intake OFF). */
         public boolean intakeAutomatic = true;
         /** Scale on the arbitrated intake power (TeleOp 1). */
@@ -69,7 +80,7 @@ public final class CompetitionShotPipeline {
     }
 
     /**
-     * TeleOp's RT pipeline, after {@code turret.update()} and manual yaw: the manual flywheel speed while not
+     * TeleOp's aim pipeline, after {@code turret.update()} and manual yaw: the manual flywheel speed while not
      * automatically setting RPM, the auto-aim trims, {@link ShotCoordinator#update} (aim, readiness and the firing
      * state machine), and the manual-RPM fallback when auto aim has no calibrated solution. The caller writes the
      * yaw servos next with {@code turret.applyYawCommand()}.
@@ -104,7 +115,8 @@ public final class CompetitionShotPipeline {
     /**
      * Gate, transfer and intake from this loop's firing state (TeleOp's rules): the gate follows the firing
      * coordinator, stage 1 feeds for the whole feed and otherwise loads until full, and automatic collection
-     * pauses while shooting and stops on a confirmed full queue.
+     * pauses while shooting and stops on a confirmed full queue. A GP1 purge
+     * ({@link Request#reverseIntakeAndTransfer}) reverses the intake and stage 1 together at full power.
      *
      * @param readTransferSensors true: {@code transfer.update()} reads the queue sensor now (TeleOp); false: the
      *                            caller already called {@code transfer.readSensors()} this loop (autonomous)
@@ -116,22 +128,24 @@ public final class CompetitionShotPipeline {
         // Never true in continuous mode; kept so the transfer logic matches the shared coordinator.
         boolean closedGateStage1 = feedControl.closedGateStage1(firing)
                 && !request.inhibit && !request.intakeReverse;
+        // GP1 RB + LB: the intake and stage 1 reverse together at full power; GP2 LT still refuses it.
+        boolean purge = request.reverseIntakeAndTransfer && !request.inhibit;
         gate.setOpen(openGate || (request.gateHeldOpen && !request.inhibit));
         boolean shootingBusy = request.automaticFeed || request.manualFeed || openGate
                 || firing.state() == FiringCoordinator.State.RECOVERY;
         boolean feedBalls = feedControl.feedTransfers(firing, gate.isOpenForFeeding());
-        boolean pauseLoading = !closedGateStage1
+        boolean pauseLoading = !purge && !closedGateStage1
                 && (request.inhibit || shootingBusy || request.intakeReverse || request.holdLoading);
-        boolean forceStage1 = closedGateStage1 || (request.intakeForward && !request.intakeReverse);
-        if (readTransferSensors) transfer.update(now, feedBalls, pauseLoading, feedStage1, forceStage1);
-        else transfer.updateCached(now, feedBalls, pauseLoading, feedStage1, forceStage1);
+        boolean forceStage1 = !purge && (closedGateStage1 || (request.intakeForward && !request.intakeReverse));
+        if (readTransferSensors) transfer.update(now, feedBalls, pauseLoading, feedStage1, forceStage1, purge);
+        else transfer.updateCached(now, feedBalls, pauseLoading, feedStage1, forceStage1, purge);
         intakePower = intakeControl.update(transfer.isFull(), request.intakeForward, request.intakeReverse,
-                request.inhibit || shootingBusy || !request.intakeAutomatic);
-        intake.setIntakePower(intakePower * request.intakePowerScale, now);
+                request.inhibit || shootingBusy || !request.intakeAutomatic, purge);
+        intake.setIntakePower(intakePower * (purge ? 1.0 : request.intakePowerScale), now);
     }
 
     /** TeleOp's "shot ready" (lights, rumble): current turret / hood / RPM checks; firing adds the stable interval. */
     public boolean shotReady() { return shotReady; }
-    /** Arbitrated intake direction from the last {@link #feed}: 1 forward, -1 reverse, 0 stopped. */
+    /** Arbitrated intake direction from the last {@link #feed}: 1 forward, -1 reverse (or purge), 0 stopped. */
     public double intakePower() { return intakePower; }
 }

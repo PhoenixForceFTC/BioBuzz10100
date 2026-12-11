@@ -8,17 +8,23 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 /**
  * Layer 3 Combined TeleOp: Coordinates {@link MecanumDrivetrain}, {@link PinpointOdometry},
  * {@link IntakeSubsystem}, {@link TransferSubsystem}, {@link GateSubsystem}, {@link DepollinatorSubsystem},
- * and {@link TurretSubsystem} (rotation servos on ports 1 & 2, 108:40 REV Through-Bore Encoder
- * on Expansion Hub quad port 1 via intake_motor, 2:1 pitch servo on port 0 from 0-30 deg downward travel from the offset hood home (+15 to -15 deg launch elevation), 6000 RPM flywheel motor on port 0,
+ * and {@link TurretSubsystem} (rotation servos on ports 1 & 2 with the 108:20 compound 25:122 turret drive,
+ * 122:40 REV Through-Bore Encoder on Expansion Hub quad port 1 via intake_motor, 2:1 pitch servo on port 0
+ * from 0-30 deg downward travel from the offset hood home (+15 to -15 deg launch elevation), 6000 RPM flywheel motor on port 0,
  * and Limelight 3A pitched ShootingConfiguration.CAMERA_PITCH_UP_DEG toward the goal).
  *
  * <p>Controls (Gamepad 1 — Driver + Turret Assist, or Gamepad 2 — Dedicated Turret Operator):
  * <ul>
  *     <li><b>Gamepad 1 Left Stick</b>: Forward / Backward & Strafe translation</li>
  *     <li><b>Gamepad 1 Right Stick X</b>: Chassis rotation at full stick speed, also while RT auto-aims (no turn cap)</li>
- *     <li><b>Gamepad 1 Right / Left Stick Click</b>: Deploy depollinator 135 deg CW / return to 30 deg home</li>
- *     <li><b>Gamepad 1 Right Trigger (Hold)</b>: Prepare auto-aim, hood angle and flywheel RPM</li>
- *     <li><b>Gamepad 1 Right + Left Triggers (Hold)</b>: Start automatic shooting when ready</li>
+ *     <li><b>Gamepad 1 B / X</b>: Home the depollinator to 30 deg (arm up) / deploy it 135 deg CW to 165 deg (arm down). Home wins when both are held</li>
+ *     <li><b>Gamepad 1 / 2 Right / Left Stick Click</b>: Linear slide (shot blocker) fully up / fully down</li>
+ *     <li><b>Turret aim</b>: always aims at the nearest cell of the alliance hive, following the side of the field
+ *         the robot is on (5 cm midline hysteresis). GP2 RS-X jogs the turret while neither trigger is held and
+ *         auto aim resumes on release; while a trigger is held, RS-X is the yaw trim instead</li>
+ *     <li><b>Gamepad 1 Right Trigger (Hold)</b>: Prepare the shot only: calibrated hood (release) angle and
+ *         flywheel RPM readiness; no gate or feed command</li>
+ *     <li><b>Gamepad 1 Left Trigger (Hold)</b>: Start the shooting sequence once the shot is ready</li>
  *     <li><b>Gamepad 1 A (Hold)</b>: Manually feed immediately (continuous feed, readiness bypassed)</li>
  *     <li><b>Gamepad 2 Right Trigger (Hold)</b>: Manually feed immediately (continuous feed, readiness bypassed)</li>
  *     <li><b>Gamepad 2 Left Trigger (Hold)</b>: Force gate closed and stop the transfer (both motors); overrides firing</li>
@@ -33,7 +39,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  *         works from the first loop; see {@link AutoPoseHandoff}</li>
  *     <li><b>Gamepad 2 X (Press)</b>: Rehome turret only</li>
  *     <li><b>Gamepad 1/2 Right Bumper</b>: Force intake and stage-1 loading forward, overriding full</li>
- *     <li><b>Gamepad 1/2 Left Bumper</b>: Reverse intake only and pause stage-1 loading; both bumpers stop collection</li>
+ *     <li><b>Gamepad 1/2 Left Bumper</b>: Reverse intake only and pause stage-1 loading</li>
+ *     <li><b>Gamepad 1 Right + Left Bumpers (Hold)</b>: Purge: reverse the intake and the transfer (both linked
+ *         motors) together at full power. GP2 LT still stops the transfer</li>
+ *     <li><b>Opposing bumpers without the GP1 pair</b>: stop collection (intake 0, loading paused)</li>
  *     <li><b>Flywheel</b>: Idles at {@link #FLYWHEEL_IDLE_RPM} (3000) output RPM from START; GP2 Y/A adjusts this
  *         manual RPM, auto-aim overrides it while RT is held.
  *         Regulated by bang-bang + feedforward fusion ({@link #FLYWHEEL_CONTROLLER})</li>
@@ -48,10 +57,9 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  *     <li><b>Gamepad 2 Y / A</b>: Increase / decrease manual flywheel RPM by 50; while auto aim sets the RPM
  *         (calibrated profile), adjusts a bounded RPM offset instead</li>
  *     <li><b>Gamepad 2 Back (Press)</b>: Show / hide full diagnostics telemetry below the short driver view</li>
- *     <li><b>Gamepad 2 Left Stick Click (Press)</b>: Toggle linear slide fully down / fully up
- *         ({@link LinearSlideSubsystem}; slide must be down at INIT)</li>
+ *     <li><b>Linear slide</b>: the slide must be down at INIT ({@link LinearSlideSubsystem})</li>
  *     <li><b>GP1 rumble</b> ({@link DriverRumble}): two pulses when the transfer queue becomes full; a steady
- *         rumble while RT is held until the shot is ready</li>
+ *         rumble while RT is held until the shot is ready, so its stop is the cue to press GP1 LT</li>
  *     <li><b>Match clock rumble</b> ({@link MatchClockRumble}): both gamepads blip twice at 20 s left and rumble
  *         1 s at 5 s left (clock from TeleOp START)</li>
  *     <li><b>Intake light</b>: estimated ball count (0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN),
@@ -192,9 +200,10 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 if (!CornerRehomeRequest.NOT_REQUESTED.equals(cornerRehome.status()))
                     telemetry.addData("Corner rehome (GP2 D-pad Left)", cornerRehome.status());
                 if (slide != null) slide.addDriverTelemetry(telemetry);
-                else telemetry.addData("Slide (GP2 RS/LS)", "UNAVAILABLE: %s", slideError);
+                else telemetry.addData("Slide (RS/LS clicks)", "UNAVAILABLE: %s", slideError);
                 lights.addWarningTelemetry(telemetry);
                 telemetry.addLine("GP2: X = home turret | D-Pad Left = corner rehome | Back = diagnostics");
+                telemetry.addLine("GP1: B = home depollinator | X = deploy depollinator | RS / LS click = slide up / down");
                 telemetry.addLine("Slide must be fully down now (INIT = slide zero).");
                 if (showDiagnostics) {
                     telemetry.addLine("--- DIAGNOSTICS ---");
@@ -230,11 +239,11 @@ public abstract class MecanumTeleOp extends LinearOpMode {
             boolean previousTrimReset = gamepad2.dpad_right;
             AutoAimAdjustments aimAdjustments = new AutoAimAdjustments();
             double manualShooterRpm = FLYWHEEL_IDLE_RPM;
-            boolean previousDepollinatorDeploy = false;
             boolean previousDepollinatorHome = false;
+            boolean previousDepollinatorDeploy = false;
             // Held through START must not toggle on the first loop.
-            boolean previousSlideExtend = gamepad2.right_stick_button;
-            boolean previousSlideHome = gamepad2.left_stick_button;
+            boolean previousSlideExtend = gamepad1.right_stick_button || gamepad2.right_stick_button;
+            boolean previousSlideHome = gamepad1.left_stick_button || gamepad2.left_stick_button;
 
             double previousLoopTime = System.nanoTime() * 1e-9;
             MatchClockRumble rumbleCues = new MatchClockRumble();
@@ -256,22 +265,24 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 // 2. Robot-centric Mecanum Drive on Controller 1
                 double axial = -gamepad1.left_stick_y;
                 double lateral = gamepad1.left_stick_x;
-                boolean autoAimHeld = gamepad1.right_trigger > TRIGGER_DEADBAND;
+                boolean rtHeld = gamepad1.right_trigger > TRIGGER_DEADBAND;
                 double yaw = gamepad1.right_stick_x; // Full rotation speed, also while auto aiming.
 
                 drivetrain.driveRobotCentricRateLimited(axial, lateral, yaw, dt); // Ramps reversals: gear slip.
-                boolean deployDepollinator = gamepad1.right_stick_button;
-                boolean homeDepollinator = gamepad1.left_stick_button;
+                // GP1 B homes the depollinator (30 deg, arm up); GP1 X deploys it (165 deg, arm down).
+                // Home wins simultaneous presses.
+                boolean homeDepollinator = gamepad1.b;
+                boolean deployDepollinator = gamepad1.x;
                 if (homeDepollinator && !previousDepollinatorHome) {
                     depollinator.home();
                 } else if (deployDepollinator && !previousDepollinatorDeploy && !homeDepollinator) {
                     depollinator.deploy();
                 }
-                previousDepollinatorDeploy = deployDepollinator;
                 previousDepollinatorHome = homeDepollinator;
-                // Linear slide (shot blocker permanently attached) on GP2.
-                boolean slideExtend = gamepad2.right_stick_button;
-                boolean slideHome = gamepad2.left_stick_button;
+                previousDepollinatorDeploy = deployDepollinator;
+                // Linear slide (shot blocker permanently attached) on either gamepad's stick clicks.
+                boolean slideExtend = gamepad1.right_stick_button || gamepad2.right_stick_button;
+                boolean slideHome = gamepad1.left_stick_button || gamepad2.left_stick_button;
                 if (slide != null) {
                     if (slideHome && !previousSlideHome) slide.lower();
                     else if (slideExtend && !previousSlideExtend && !slideHome) slide.raise();
@@ -279,19 +290,33 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 }
                 previousSlideExtend = slideExtend;
                 previousSlideHome = slideHome;
-                boolean automaticFeedHeld = autoAimHeld && gamepad1.left_trigger > TRIGGER_DEADBAND;
+                boolean ltHeld = gamepad1.left_trigger > TRIGGER_DEADBAND;
+                boolean prepareHeld = rtHeld || ltHeld;
+                boolean automaticFeedHeld = ltHeld;
                 boolean manualFeedHeld = gamepad1.a
                         || gamepad2.right_trigger > TRIGGER_DEADBAND;
                 boolean inhibitFeedHeld = gamepad2.left_trigger > TRIGGER_DEADBAND;
                 boolean intakeForwardHeld = gamepad1.right_bumper || gamepad2.right_bumper;
                 boolean intakeReverseHeld = gamepad1.left_bumper || gamepad2.left_bumper;
+                // GP1 RB + LB held together: purge. The intake and stage 1 reverse together at full power; GP2 LT
+                // still inhibits, and opposing bumpers on other pads stay a stop for collection.
+                boolean intakePurgeHeld = gamepad1.right_bumper && gamepad1.left_bumper;
                 boolean autoShotReady = false;
-                shot.aim = autoAimHeld;
+                // The turret aims at the hive continuously. A GP2 RS-X jog pauses auto aim and it resumes on
+                // release; while a trigger is held, RS-X trims the automatic yaw instead (see the turret block).
+                boolean turretAutoAim = prepareHeld
+                        || Math.abs(gamepad2.right_stick_x) <= TurretControl.MANUAL_STICK_DEADBAND;
+                shot.aim = turretAutoAim;
+                shot.controlYaw = turretAutoAim;
+                // RT (or LT) prepares hood and RPM; without it the shot uses the manual hood and RPM.
+                shot.controlHood = prepareHeld;
+                shot.controlRpm = prepareHeld;
                 shot.automaticFeed = automaticFeedHeld;
                 shot.manualFeed = manualFeedHeld;
                 shot.inhibit = inhibitFeedHeld;
                 shot.intakeForward = intakeForwardHeld;
                 shot.intakeReverse = intakeReverseHeld;
+                shot.reverseIntakeAndTransfer = intakePurgeHeld;
                 shotPipeline.beginLoop(now, firing);
 
                 // 3. Turret & Limelight 3A Control (supports both Gamepad 1 and Gamepad 2)
@@ -307,8 +332,8 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                     // Hood/RPM trims apply only while auto aim actually sets hood and RPM (a calibrated solution,
                     // from the previous loop). Otherwise the shot still uses the manual hood/RPM, so the buttons
                     // keep adjusting those instead of hidden trims. RS-X trims yaw whenever RT is held.
-                    boolean autoShotSettings = autoAimHeld && shots.automaticHoodRpmAvailable();
-                    if (autoAimHeld) aimAdjustments.adjust(gamepad2.right_stick_x, dt,
+                    boolean autoShotSettings = prepareHeld && shots.automaticHoodRpmAvailable();
+                    if (prepareHeld) aimAdjustments.adjust(gamepad2.right_stick_x, dt,
                             autoShotSettings ? hoodSteps : 0, autoShotSettings ? rpmSteps : 0);
                     if (!autoShotSettings) {
                         if (hoodSteps != 0) turret.adjustPitchAngleDegrees(hoodSteps * PITCH_STEP_DEG);
@@ -320,7 +345,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                     previousRpmUp = currentRpmUp;
                     previousRpmDown = currentRpmDown;
 
-                    if (!autoAimHeld && gamepad2.x && !previousHome) {
+                    if (!prepareHeld && gamepad2.x && !previousHome) {
                         aimAdjustments.reset();
                         shots.cancelFieldRehomeRefinement("turret home requested");
                         turret.homeTurretAndZeroEncoder();
@@ -329,7 +354,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                         shots.cancelFieldRehomeRefinement("manual turret control");
                     previousHome = gamepad2.x;
                     turret.update();
-                    turret.updateCompetitionManualYaw(gamepad2.right_stick_x, dt, autoAimHeld || shots.fieldRehomePending());
+                    turret.updateCompetitionManualYaw(gamepad2.right_stick_x, dt, turretAutoAim || shots.fieldRehomePending());
 
                     now = System.nanoTime() * 1e-9;
                     shot.manualRpm = manualShooterRpm;
@@ -352,7 +377,8 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 MotionSample aimingPose = shots == null ? null : shots.pose();
                 lights.showReference(turret != null && !turret.hasHomingFault(), turret != null && turret.isHomed(),
                         aimingPose != null && aimingPose.fieldReferenced && aimingPose.fresh(now, ShotPlanner.MAX_SAMPLE_AGE_SECONDS));
-                rumble.update(now, transfer.isFull(), autoAimHeld, autoShotReady, gamepad1);
+                // The steady rumble runs while RT prepares and stops when the shot is ready (the cue to press LT).
+                rumble.update(now, transfer.isFull(), rtHeld, autoShotReady, gamepad1);
                 rumbleCues.update(now);
                 if (rumbleCues.endgameWarning()) {
                     rumbleBlips(gamepad1, MatchClockRumble.ENDGAME_WARNING_BLIPS);
@@ -365,28 +391,28 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 // 4. Driver view (most important first), optional diagnostics below, one flush per loop.
                 FiringCoordinator.State firingState = firing.state();
                 String shotStatus = inhibitFeedHeld ? "BLOCKED (GP2 LT)" : manualFeedHeld ? "MANUAL FEED"
-                        : !autoAimHeld ? "OFF"
-                        : !automaticFeedHeld ? "AIMING (hold LT to fire)"
-                        : autoShotReady ? "READY" : "WAITING FOR AIM / HOOD / RPM";
+                        : automaticFeedHeld ? (autoShotReady ? "READY: SHOOTING" : "SHOOTING: WAITING FOR AIM / HOOD / RPM")
+                        : prepareHeld ? (autoShotReady ? "READY (GP1 LT starts shooting)" : "PREPARING: WAITING FOR AIM / HOOD / RPM")
+                        : "AIMING (hold RT to prepare, LT to shoot)";
                 if (firingState == FiringCoordinator.State.INHIBITED || firingState == FiringCoordinator.State.FAULT)
                     telemetry.addData("Shot", "%s | %s: %s", shotStatus, firingState, firing.reason());
                 else telemetry.addData("Shot", "%s | %s", shotStatus, firingState);
                 if (turret != null) turret.addDriverTelemetry(telemetry);
                 else telemetry.addData("Turret", "UNAVAILABLE: %s", turretError);
-                if (shots != null) shots.addDriverTelemetry(telemetry, now, autoAimHeld);
+                if (shots != null) shots.addDriverTelemetry(telemetry, now, prepareHeld);
                 else telemetry.addData("Field rehome refinement", "CORNER ONLY: turret/camera unavailable");
                 odometry.addDriverTelemetry(telemetry);
                 if (cornerRehome.needsAttention())
                     telemetry.addData("Corner rehome (GP2 D-pad Left)", cornerRehome.status());
                 transfer.addDriverTelemetry(telemetry);
-                telemetry.addData("Collection", "%s | intake %+.1f", intakeReverseHeld
-                                ? intakeForwardHeld ? "STOPPED" : "REVERSE"
+                telemetry.addData("Collection", "%s | intake %+.1f", intakePurgeHeld ? "PURGE: REVERSE"
+                                : intakeReverseHeld ? intakeForwardHeld ? "STOPPED" : "REVERSE"
                                 : intakeForwardHeld ? "FORCED FORWARD" : "AUTO",
                         intake.getCommandedPower());
                 telemetry.addData("Balls (estimated)", "%d / %d", ballCounter.count(), BallCounter.CAPACITY);
                 telemetry.addData("Depollinator", depollinator.isDeployedCommanded() ? "DEPLOYED" : "HOME");
                 if (slide != null) slide.addDriverTelemetry(telemetry);
-                else telemetry.addData("Slide (GP2 RS/LS)", "UNAVAILABLE: %s", slideError);
+                else telemetry.addData("Slide (RS/LS clicks)", "UNAVAILABLE: %s", slideError);
                 lights.addWarningTelemetry(telemetry);
                 loop.addRateTelemetry(telemetry);
                 if (showDiagnostics) {

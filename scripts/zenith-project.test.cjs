@@ -213,19 +213,19 @@ test('headless ledger: a volley launches the preload and tips the hive; team war
   assert.equal(report.rows.find(r=>r.step === 'counted').launched,0); // expect.count overrides the hint
   const codes=report.warnings.map(w=>w.step+' '+w.code);
   assert.ok(codes.includes('check BRANCH_ASSUMED')); assert.ok(codes.includes('collect COLLECT_UNDECLARED'));
-  // The only launch ('shot') has the up cell about 1 deg off the nose, far from the 85..95 deg dead zone.
-  assert.ok(!codes.some(c=>c.endsWith('TURRET_DEAD_ZONE')));
 });
-test('headless ledger: a shot with the hive at the robot\'s left is a turret dead-zone warning',async t=>{
+test('headless ledger: a shot at the robot\'s left raises no turret warning',async t=>{
   const root=fixture(t);
   // Heading 0 (nose +X) directly below the red up cell's middle (-12.75, -9.29): the cell is straight left (+90 deg).
-  write(root,'autos/dead-zone.auto.json',{formatVersion:4,name:'dead-zone',title:'Dead zone',alliance:'RED',
+  // The 388.8279-degree turret travel reaches every bearing, so the old dead-zone warning no longer applies.
+  write(root,'autos/full-arc.auto.json',{formatVersion:4,name:'full-arc',title:'Full arc',alliance:'RED',
     start:{pose:{xIn:-14.75,yIn:-64.2,headingRad:0},holds:{pollen:4}},steps:[
       {id:'out',kind:'path',segments:[{kind:'line',from:'current',to:{xIn:-14.75,yIn:-40.2,provenance:'TEST'}}],
         heading:{mode:'constant',headingRad:0}},
       {id:'shot',kind:'command',name:'volley'}]});
-  const [report]=await ledgerReport(root,['autos/dead-zone.auto.json']);
-  assert.ok(report.warnings.some(w=>w.step === 'shot' && w.code === 'TURRET_DEAD_ZONE'),JSON.stringify(report.warnings));
+  const [report]=await ledgerReport(root,['autos/full-arc.auto.json']);
+  assert.equal(report.rows.find(r=>r.step === 'shot').launched,4);
+  assert.deepEqual(report.warnings,[],JSON.stringify(report.warnings));
 });
 // The path planner's robot overlay and the Zenith robot file must show the same dimensions, pod positions,
 // turret pivot and Limelight mount. The official Zenith editor does not display these custom fields; this keeps

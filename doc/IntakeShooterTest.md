@@ -128,7 +128,8 @@ band and made continuous fire feel staggered.
 | Bumpers released, armed, not shooting | Automatic intake/index: forward on LOW; intake stops (no reversal) after 0.5 s HIGH, stage 1 runs on 0.5 s then stops; LOW resumes forward/loading |
 | Hold GP1 or GP2 RB | Force intake and stage-1 loading forward, overriding full (competition override) |
 | Hold GP1 or GP2 LB | Reverse intake only and pause stage-1 loading; a shot already feeding continues, as in competition |
-| Both bumpers | Stop intake and loading |
+| Hold GP1 RB + LB | Purge: reverse the intake and stage 1 (both linked motors) together at full power; GP2 LT still stops the transfer |
+| Other bumpers held together | Stop intake and loading |
 | Armed, RT released | Flywheel off (no bench idle; the 3000 RPM idle is competition-only) |
 | Hold RT | Run the flywheel at the selected RPM; release turns it off (coast). RT alone does not pause collection |
 | Hold RT + LT | Automatic shot: once readiness holds for 0.15 s, open the gate and run the transfer (both motors) at full power in the same loop; keep feeding until either trigger is released or feed readiness is lost |

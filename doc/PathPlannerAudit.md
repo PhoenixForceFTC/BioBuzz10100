@@ -81,8 +81,8 @@ TeleOp and `PlannerRobot` both call it. All 125 SimLoop TeleOp traces were byte-
 | Stage-1 loading | `TransferSubsystem` via `CompetitionShotPipeline.feed` | Transfer LOAD / HOLD | partly |
 | Gate | `GateSubsystem` via `CompetitionShotPipeline.feed` | Gate | yes |
 | GP2 LT feed inhibit | `Request.inhibit` | not a step (Stop all / Gate cover it) | no |
-| Depollinator (GP1 stick clicks) | `DepollinatorSubsystem` | Depollinator | yes |
-| Linear slide (GP2 stick clicks) | `LinearSlideSubsystem` | Slide | yes |
+| Depollinator (GP1 B/X) | `DepollinatorSubsystem` | Depollinator | yes |
+| Linear slide (either gamepad's stick clicks) | `LinearSlideSubsystem` | Slide | yes |
 | Corner rehome + Limelight refinement | `AutoStartRelocalization`, `ShotCoordinator.requestFieldRehomeRefinement` | Relocalize HIVE TAGS / SET POSE | INIT only |
 | Auto pose handoff | `AutoPoseHandoff` | saved every loop | yes |
 | Status lights | `RobotStatusLights` | automatic TeleOp colors; Lights step | colors only |

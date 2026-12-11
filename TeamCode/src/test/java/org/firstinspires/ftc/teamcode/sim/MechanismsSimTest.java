@@ -34,7 +34,7 @@ class MechanismsSimTest {
         });
         s.run();
         assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 10).intakePower);
-        assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 30).intakePower);
+        assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 30).intakePower); // Both GP1 bumpers: full reverse (purge).
         assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 50).intakePower);
         assertEquals(0, s.hardware.intake.getPower());
     }
@@ -61,8 +61,10 @@ class MechanismsSimTest {
         assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 55).transfer1Power);
         assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 120).transfer1Power);
         assertTrue(s.trace.samples.stream().anyMatch(TeleOpTrace.Sample::feedingThroughOpenGate));
-        assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 215).transfer1Power);
-        assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 215).gatePosition);
+        // GP1 RB + LB from tick 210: the purge reverses both linked motors at full power.
+        assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 215).transfer1Power);
+        assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 215).transfer2Power);
+        assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 225).gatePosition);
         assertEquals(0, h.transfer1.getPower()); assertEquals(0, h.transfer2.getPower());
         assertEquals(.5, h.gate.getPosition());
     }
@@ -70,8 +72,8 @@ class MechanismsSimTest {
     @Test void depollinatorEdgesHomePriorityAndPwm() throws Exception {
         TeleOpScenario s = new TeleOpScenario("depollinator", "DepollinatorTestOpMode",
                 new BioBuzzSimHardware().withDepollinator(), .02, 5, 60, (p,t,a,b) -> {
-            a.right_stick_button = p == OpModePhase.ACTIVE && t >= 10;
-            a.left_stick_button = p == OpModePhase.ACTIVE && t >= 30;
+            a.x = p == OpModePhase.ACTIVE && t >= 10;   // X deploys
+            a.b = p == OpModePhase.ACTIVE && t >= 30;   // B homes and wins over the held X
         });
         s.run();
         assertEquals(165.0/355, s.trace.at(OpModePhase.ACTIVE, 20).depollinator, 1e-9);
@@ -93,11 +95,11 @@ class MechanismsSimTest {
         TeleOpTrace.Sample up = s.trace.at(OpModePhase.ACTIVE, 150);
         assertEquals(700, up.slideTravelDeg, 3, s.diagnostic());
         assertEquals(0, up.slidePower, 0, s.diagnostic());
-        assertTrue(up.telemetry.contains("Slide (GP2 RS/LS) : UP"), up.telemetry);
+        assertTrue(up.telemetry.contains("Slide (RS/LS clicks) : UP"), up.telemetry);
         TeleOpTrace.Sample down = s.trace.at(OpModePhase.ACTIVE, 330);
         assertEquals(0, down.slideTravelDeg, 3, s.diagnostic());
         assertEquals(0, down.slidePower, 0, s.diagnostic());
-        assertTrue(down.telemetry.contains("Slide (GP2 RS/LS) : DOWN"), down.telemetry);
+        assertTrue(down.telemetry.contains("Slide (RS/LS clicks) : DOWN"), down.telemetry);
         assertEquals(0, h.slideServo.getPower(), 0);
     }
 
@@ -111,7 +113,7 @@ class MechanismsSimTest {
         assertTrue(s.trace.at(OpModePhase.ACTIVE, 15).slidePower > 0, s.diagnostic());
         TeleOpTrace.Sample faulted = s.trace.at(OpModePhase.ACTIVE, 70);
         assertEquals(0, faulted.slidePower, 0, s.diagnostic());
-        assertTrue(faulted.telemetry.contains("Slide (GP2 RS/LS) : FAULT: stalled"), faulted.telemetry);
+        assertTrue(faulted.telemetry.contains("Slide (RS/LS clicks) : FAULT: stalled"), faulted.telemetry);
     }
 
     @Test void turretIndependentEncoderHoodEdgesAndFlywheel() throws Exception {
@@ -181,8 +183,10 @@ class MechanismsSimTest {
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 30), s.diagnostic());
         assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 90).intakePower, s.diagnostic());
         assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 90).transfer1Power, s.diagnostic());
-        assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 120).intakePower, s.diagnostic());
-        assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 120).transfer1Power, s.diagnostic());
+        // GP1 RB from 110 with LB still held: purge. The intake and stage 1 reverse together at full power.
+        assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 120).intakePower, s.diagnostic());
+        assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 120).transfer1Power, s.diagnostic());
+        assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 120).transfer2Power, s.diagnostic());
         // Confirmed full (HIGH since tick 140, confirmed about tick 165) stops the intake instead of
         // reversing it, while stage 1 runs on until about tick 190 to seat the fourth ball.
         assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 175).intakePower, s.diagnostic());

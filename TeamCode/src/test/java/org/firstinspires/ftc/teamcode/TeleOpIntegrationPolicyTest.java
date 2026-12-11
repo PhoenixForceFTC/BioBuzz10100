@@ -13,6 +13,7 @@ public class TeleOpIntegrationPolicyTest {
             assertEquals(1, c.update(full, true, false, true), 0);
             assertEquals(-1, c.update(full, false, true, true), 0);
             assertEquals(0, c.update(full, true, true, true), 0);
+            assertEquals(-1, c.update(full, true, true, true, true), 0); // GP1 RB + LB purge: full reverse.
         }
         assertEquals(1, c.update(false, false, false, false), 0);
         assertEquals(0, c.update(true, false, false, false), 0);
@@ -29,7 +30,11 @@ public class TeleOpIntegrationPolicyTest {
         assertEquals(base.rpm + 500, adjusted.rpm, 1e-9);
         assertFalse(base.inhibit("Unmeasured").withOffsets(1, 1, 50).valid);
         assertFalse(ShotPlanner.Solution.invalid("Uncalibrated").withOffsets(0,0,0).aimable);
-        for (double[] trim : new double[][]{{180,0,0},{0,40,0},{0,0,-6000},{0,0,6000},{Double.NaN,0,0}})
+        // The turret covers more than a full turn, so a 180-degree yaw trim is reachable and wraps.
+        ShotPlanner.Solution reversed = base.withOffsets(180, 0, 0);
+        assertTrue(reversed.valid);
+        assertEquals(RobotMath.wrap(base.yaw + Math.PI), reversed.yaw, 1e-9);
+        for (double[] trim : new double[][]{{0,40,0},{0,0,-6000},{0,0,6000},{Double.NaN,0,0}})
             assertFalse(base.withOffsets(trim[0],trim[1],trim[2]).valid);
         a.reset(); assertEquals(0, a.yawDeg(), 0); assertEquals(0, a.hoodDeg(), 0); assertEquals(0, a.rpm(), 0);
     }

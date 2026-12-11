@@ -50,7 +50,7 @@ No measured/verified flag was enabled, no dependency pin was upgraded by this Ze
 
 **Changes (catalog now 52 commands, 27 conditions).**
 - Runtime alignment with TeleOp: Zenith autos now use TeleOp's bang-bang + feedforward fusion flywheel controller and turret encoder correction (shared `CompetitionShotPipeline.configureTurret`, also used by both TeleOps and `PlannerRobot`; before, `BioBuzzRobot` left the subsystem default PIDF). They drive the three status lights with TeleOp's rules (fault blink, intake, shooter, reference) and run the linear slide controller (zeroed in INIT like TeleOp, updated every loop after START, unpowered at STOP). **This changes on-robot autonomous flywheel behavior** and is not yet run on the robot.
-- New actions: `intakeForce` (RB), `slideRaise` / `slideLower` / `waitSlideSettled` (GP2 stick clicks), `flywheelIdle`, `aimTrim` (GP2 trims), `relocalize` (GP2 D-pad Left's Limelight refinement, mid-route), `lightsShow`. New `side` value `NEAREST` for `aim` / `selectTarget` / `volley` (TeleOp RT's cell rule). New conditions `slideUp`, `slideDown`, `slideFault`, `relocalized`. New FULL_ROBOT channels `slide`, `lights`.
+- New actions: `intakeForce` (RB), `slideRaise` / `slideLower` / `waitSlideSettled` (stick clicks on either gamepad), `flywheelIdle`, `aimTrim` (GP2 trims), `relocalize` (GP2 D-pad Left's Limelight refinement, mid-route), `lightsShow`. New `side` value `NEAREST` for `aim` / `selectTarget` / `volley` (TeleOp RT's cell rule). New conditions `slideUp`, `slideDown`, `slideFault`, `relocalized`. New FULL_ROBOT channels `slide`, `lights`.
 
 | Check | Result |
 | --- | --- |
@@ -81,3 +81,16 @@ Full record: [ZenithParityAudit.md](ZenithParityAudit.md). The editor's ledger s
 | `.\tools\verify-teleop.ps1 -Sim -Scenario Competition,Mechanisms` | Gradle stage passed (tests, `assembleDebug`, `lintDebug` 0 errors / 19 existing warnings). The first run failed its inventory step on three baseline names renamed before this audit; they now name their successors (audit, gap 22). Rerun: the inventory step passes ("testDebugUnitTest verified: 369 tests, zero failures/errors/skips"); the script then runs the simulations and exits 1 on the same 3 recorded flywheel-model failures (25 of 28 pass). |
 | Simulation decision | TeleOp-shared code changed, so the simulation stage ran directly: `SimRuntimeTest` + `CompetitionSimTest` + `MechanismsSimTest`, 25 of 28 pass. The 3 failures are the already-recorded flywheel-model ones (1281 vs 1400 RPM; bench transfer cycle never reaches readiness). SimLoop has no autonomous scenario: the autonomous changes are covered by unit tests only. |
 | Not run | Any robot run; the Zenith desktop editor (not reloaded or driven); `-FullSim`. |
+
+## Update 2026-12-10: turret gear train and full-circle travel
+
+The turret drive changed to `108T → 20T` compounded with `25T → 122T`, and the encoder `40T` gear now meshes
+with the `122T` turret gear. The 355-degree servo span covers `392.8279` degrees of turret travel; software limits
+are `±194.4139` degrees (2-degree margin inside each endpoint). Every bearing is reachable, so `autos/robot.json`
+now declares full-circle `shooter.turretRangeRad` and the old `shooter.turretDeadZone` field and `TURRET_DEAD_ZONE`
+team warning were removed. Automatic aim selects the nearest equivalent yaw branch and traverses the viable arc
+rather than crossing an endpoint; readiness compares wrapped pointing. `turretSetYaw` now accepts
+`-194.4139..194.4139`, and `TurretControl.MAX_YAW_DEG_PER_SECOND` is `577.28` turret deg/s.
+
+Checks are recorded at the end of [TeleOpVerificationMatrix.md](TeleOpVerificationMatrix.md); no robot run has
+been made with the new gear train.

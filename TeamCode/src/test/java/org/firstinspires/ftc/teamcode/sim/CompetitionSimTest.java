@@ -340,17 +340,22 @@ class CompetitionSimTest {
             s.model.drive.setPose(x, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES, Math.PI);
             h.pinpoint.attachChassisAt(x*25.4, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES*25.4, Math.PI);
             s.run();
-            // With valid synthetic calibration, RT prepares all three axes without opening the gate.
+            // With valid synthetic calibration, the turret aims continuously and RT prepares hood and RPM
+            // without opening the gate.
             TeleOpTrace.Sample prepared = s.trace.at(OpModePhase.ACTIVE, 75);
             assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(5), prepared.hood, 1e-9);
             assertEquals(2800.0 / 60 * 28, prepared.flywheelVelocity, 100.0 / 60 * 28, s.diagnostic());
             assertTrue(Math.abs(prepared.yaw) > 3, s.diagnostic());
-            // Releasing either trigger stops automatic feeding; RT alone continues preparation.
+            // GP1 LT owns the shot: releasing LT stops automatic feeding, RT alone prepares without feeding,
+            // and releasing RT with LT still held does not interrupt the feed.
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE
-                    && (v.tick < 80 || (v.tick >= 140 && v.tick < 170) || (v.tick >= 230 && v.tick < 260))) {
+                    && (v.tick < 80 || (v.tick >= 140 && v.tick < 170))) {
                 assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
                 assertEquals(.5, v.gatePosition, s.diagnostic());
             }
+            for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE
+                    && v.tick >= 240 && v.tick < 310)
+                assertTrue(v.feedingThroughOpenGate(), s.diagnostic()); // RT released, LT held.
             for (int start : new int[]{80, 170, 260}) {
                 assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
                         && v.tick >= start && v.tick < start + 60
@@ -359,6 +364,57 @@ class CompetitionSimTest {
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick > 420) {
                 assertFalse(v.feedingThroughOpenGate(), s.diagnostic()); assertEquals(.5, v.gatePosition, s.diagnostic());
             }
+            assertStopped(h);
+        }
+    }
+
+    /**
+     * GP1 RB + LB held together (2026-12-10): purge. The intake and both linked transfer motors reverse together
+     * at full power, loading resumes on release, and a confirmed full queue also purges. The gate stays closed.
+     */
+    @Test void bothAlliancesGp1BothBumpersReverseIntakeAndTransferTogether() throws Exception {
+        for (String alliance : new String[]{"Red", "Blue"}) {
+            BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
+            TeleOpScenario s = new TeleOpScenario(alliance + "-gp1-purge", alliance + "MecanumTeleOp",
+                    h, .02, 160, 260, (p,t,a,b) -> {
+                boolean active = p == OpModePhase.ACTIVE;
+                a.right_bumper = active && ((t >= 40 && t < 120) || (t >= 200 && t < 240) || t >= 250);
+                a.left_bumper = active && ((t >= 60 && t < 120) || (t >= 200 && t < 240) || t >= 250);
+                b.left_trigger = active && t >= 250 ? 1 : 0;
+                h.distance.setSimulatedInputState(active && t >= 170 && t < 250);
+            });
+            s.run();
+            assertFalse(s.result.endedBeforeStop(), s.diagnostic());
+            assertTrue(s.result.warnings().isEmpty(), s.diagnostic());
+            // RB from tick 40 loads forward; LB from tick 60 makes the pair a purge: everything reverses.
+            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 50).intakePower, s.diagnostic());
+            MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, 50), s.diagnostic());
+            for (int tick : new int[]{80, 110}) {
+                assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).intakePower, s.diagnostic());
+                assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).transfer1Power, s.diagnostic());
+                assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).transfer2Power, s.diagnostic());
+                assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, tick).gatePosition, s.diagnostic());
+            }
+            // Release: automatic loading resumes forward.
+            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 140).intakePower, s.diagnostic());
+            MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, 140), s.diagnostic());
+            // Confirmed full (HIGH from tick 170) holds collection stopped, then the GP1 pair purges it backward.
+            assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 197).intakePower, s.diagnostic());
+            for (int tick : new int[]{205, 230}) {
+                assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).intakePower, s.diagnostic());
+                assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).transfer1Power, s.diagnostic());
+                assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).transfer2Power, s.diagnostic());
+            }
+            // Release on the full queue: stopped, never reversed automatically.
+            assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 245).intakePower, s.diagnostic());
+            assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 245).transfer1Power, s.diagnostic());
+            assertTrue(s.trace.samples.stream().noneMatch(TeleOpTrace.Sample::feedingThroughOpenGate),
+                    s.diagnostic());
+            // GP2 LT still wins over the purge: gate closed, transfer stopped, intake stopped.
+            assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 255).intakePower, s.diagnostic());
+            assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 255).transfer1Power, s.diagnostic());
+            assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 255).transfer2Power, s.diagnostic());
+            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 255).gatePosition, s.diagnostic());
             assertStopped(h);
         }
     }
@@ -393,7 +449,7 @@ class CompetitionSimTest {
                 b.left_trigger = active && t >= 260 ? 1 : 0;
                 b.right_stick_x = active && t < 40 ? .25f : 0;
                 b.dpad_up = active && t < 40;
-                a.right_stick_button = active && t == 50;
+                a.x = active && t == 50;   // lower (deploy) the depollinator
             });
             // Actual PWM pulse widths the TeleOp writes to the intake and shooter lights each ACTIVE loop.
             java.util.Map<Integer, Double> intakeLight = new java.util.HashMap<>();
@@ -431,7 +487,10 @@ class CompetitionSimTest {
             assertEquals(1100, shooterLight.get(270), 1, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 55).transfer1Power, s.diagnostic());
             assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 45).intakePower, s.diagnostic());
-            assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 65).intakePower, s.diagnostic());
+            // GP1 RB + LB from tick 60: purge. The intake and both linked transfer motors reverse together.
+            assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 65).intakePower, s.diagnostic());
+            assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 65).transfer1Power, s.diagnostic());
+            assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 65).transfer2Power, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 130).intakePower, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 130).transfer1Power, s.diagnostic());
             // RB overrides confirmed full on GP2 as well as GP1 (both linked transfer motors), without opening the gate.
@@ -539,20 +598,22 @@ class CompetitionSimTest {
         return peak;
     }
 
-    @Test void bothAlliancesToggleSlideOnGp2() throws Exception {
-        for (String alliance : new String[]{"Red", "Blue"}) {
+    @Test void bothAlliancesToggleSlideOnEitherGamepad() throws Exception {
+        for (String alliance : new String[]{"Red", "Blue"}) for (int pad : new int[]{1, 2}) {
             BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
-            TeleOpScenario s = new TeleOpScenario(alliance + "-slide", alliance + "MecanumTeleOp", h,
+            TeleOpScenario s = new TeleOpScenario(alliance + "-slide-gp" + pad, alliance + "MecanumTeleOp", h,
                     .02, 3, 340, (p,t,a,b) -> {
-                b.right_stick_button = p == OpModePhase.ACTIVE && t >= 10 && t < 13;   // extend
-                b.left_stick_button = p == OpModePhase.ACTIVE && t >= 160 && t < 163;  // home
+                a.right_stick_button = pad == 1 && p == OpModePhase.ACTIVE && t >= 10 && t < 13;   // raise
+                a.left_stick_button = pad == 1 && p == OpModePhase.ACTIVE && t >= 160 && t < 163;  // lower
+                b.right_stick_button = pad == 2 && p == OpModePhase.ACTIVE && t >= 10 && t < 13;
+                b.left_stick_button = pad == 2 && p == OpModePhase.ACTIVE && t >= 160 && t < 163;
             });
             s.run();
             assertTrue(s.trace.samples.stream().filter(v -> v.phase == OpModePhase.INIT || v.phase == OpModePhase.INIT_LOOP).allMatch(v -> v.slidePower == 0), s.diagnostic());
             TeleOpTrace.Sample up = s.trace.at(OpModePhase.ACTIVE, 150);
             assertEquals(700, up.slideTravelDeg, 3, s.diagnostic());
             assertEquals(0, up.slidePower, 0, s.diagnostic());
-            assertTrue(up.telemetry.contains("Slide (GP2 RS/LS) : UP"), up.telemetry);
+            assertTrue(up.telemetry.contains("Slide (RS/LS clicks) : UP"), up.telemetry);
             TeleOpTrace.Sample down = s.trace.at(OpModePhase.ACTIVE, 330);
             assertEquals(0, down.slideTravelDeg, 3, s.diagnostic());
             assertEquals(0, h.slideServo.getPower(), 0);

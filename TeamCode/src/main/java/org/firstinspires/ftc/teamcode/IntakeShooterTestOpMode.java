@@ -213,6 +213,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 // Bench-only: GP1 B also feeds manually; GP1 Back is the stop.
                 boolean load = gamepad1.right_bumper || gamepad2.right_bumper;
                 boolean reverse = gamepad1.left_bumper || gamepad2.left_bumper;
+                // GP1 RB + LB held together: purge. The intake and stage 1 reverse together at full power.
+                boolean purge = gamepad1.right_bumper && gamepad1.left_bumper;
                 boolean spin = gamepad1.right_trigger > TRIGGER_DEADBAND;
                 boolean feed = gamepad1.left_trigger > TRIGGER_DEADBAND;
                 boolean manualFeed = gamepad1.b || gamepad2.right_trigger > TRIGGER_DEADBAND;
@@ -268,7 +270,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                     lastRecoverySeconds = now - recoveryStarted;
                     recoveryStarted = Double.NaN;
                 }
-                double yawErrorDeg = turret.getTargetYawDegrees() - turret.getEncoderAngleDegrees();
+                double yawErrorDeg = turret.getYawErrorDegrees();
                 boolean yawSettled = IntakeShooterTestController.isYawReady(yawErrorDeg);
                 boolean hoodSettled = turret.isHoodTracking();
                 boolean ready = atSpeed && yawSettled
@@ -276,7 +278,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 boolean feedReady = IntakeShooterTestController.isLooseReady(yawErrorDeg, hoodSettled,
                         selectedRpm, readinessRpm);
                 controls.update(now, load, reverse, spin, feed, manualFeed, inhibit, stop,
-                        turret.isHomed(), ready, feedReady);
+                        turret.isHomed(), ready, feedReady, purge);
                 if (controls.spinFlywheel() && openLoopMax) turret.runShooterOpenLoop(1.0);
                 else if (controls.spinFlywheel() && selectedRpm > 0) turret.setShooterRpm(selectedRpm);
                 else turret.stopShooter(); // No bench idle: off whenever RT is released.
@@ -286,7 +288,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 if (feeding) minimumFeedRpm = !wasFeeding ? measuredRpm : Math.min(minimumFeedRpm, measuredRpm);
                 wasFeeding = feeding;
                 transfer.update(now, feeding, controls.pauseLoading(), controls.feedStage1(),
-                        controls.forceStage1Loading());
+                        controls.forceStage1Loading(), controls.reverseTransfer());
                 intake.setIntakePower(controls.intakePower(transfer.isFull()), now);
                 ballCounter.spikeDeltaAmps = BALL_SPIKE_DELTA_AMPS;
                 ballCounter.spikeMinAmps = BALL_SPIKE_MIN_AMPS;
@@ -346,7 +348,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 telemetry.addData("Feed starts (shot attempts)", firing.feedAttempts());
                 telemetry.addData("Balls (estimated, intake light)", "%d / %d", ballCounter.count(), BallCounter.CAPACITY);
                 telemetry.addData("Feed motors", feeding ? "RUNNING" : "STOPPED");
-                telemetry.addData("Collection", "%s | intake %+.1f", controls.shootingBusy() ? "PAUSED (shooting)"
+                telemetry.addData("Collection", "%s | intake %+.1f", controls.reverseTransfer() ? "PURGE: REVERSE"
+                        : controls.shootingBusy() ? "PAUSED (shooting)"
                         : inhibit ? "PAUSED (GP2 LT)" : "AUTO", intake.getCommandedPower());
                 telemetry.addData("Flywheel regulation", openLoopMax
                         ? "OPEN-LOOP MAX: full voltage, no encoder loop (GP1 LS press to exit; auto shot when >= selected RPM)"
@@ -491,7 +494,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
         telemetry.addLine("Live P/I/D/F_SCALE/TARGET_RPM and FUSION_KS/KV/KP; applied gains shown below; GP2 X resets all gains");
         telemetry.addLine("Shooting = competition TeleOp: CONTINUOUS feed, gate and stage 1 start together");
         telemetry.addLine("Automatic intake/index after arming: LOW forward, 0.5 s HIGH stop; paused while shooting");
-        telemetry.addLine("GP1/GP2 RB forces intake + stage 1 forward / LB reverses intake / Both stop");
+        telemetry.addLine("GP1/GP2 RB forces intake + stage 1 forward / LB reverses intake / GP1 RB+LB = purge (reverse intake + transfer)");
         telemetry.addLine("Flywheel off unless RT held (no idle) | Hold RT = Selected RPM | RT + LT = Auto Shot once ready (0.15 s)");
         telemetry.addLine("GP1 B or GP2 RT = Manual Feed (readiness bypassed) | GP2 LT = Inhibit (gate closed, transfer stopped)");
         telemetry.addLine("GP2 PID tuning (PIDF only): Dpad U/D = P +/-1 | R/L = F scale +/-0.05 | Y/A = I +/-0.05 | X = Reset All Gains");

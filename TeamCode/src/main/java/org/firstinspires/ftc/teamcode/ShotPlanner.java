@@ -8,7 +8,6 @@ import org.firstinspires.ftc.teamcode.RobotMath.Vec;
  */
 public final class ShotPlanner {
     public static final double MAX_SAMPLE_AGE_SECONDS = .1;
-    public static final double MAX_YAW_RAD = Math.toRadians(TurretSubsystem.ROTATION_MAX_ANGLE_DEG);
     public static final double MIN_RANGE_METERS = .001;
     public static final class Solution {
         public final boolean valid, aimable;
@@ -26,10 +25,11 @@ public final class ShotPlanner {
         /** Preserve calibration validity and reject trims outside the physical operating envelope. */
         public Solution withOffsets(double yawDeg, double hoodOffsetDeg, double rpmOffset) {
             if (!aimable) return this;
-            double adjustedYaw = yaw + Math.toRadians(yawDeg);
+            // Pointing repeats every 360 degrees and the turret covers more than a full turn, so no bearing is
+            // unreachable; keep the trimmed pointing wrapped for telemetry and wrapped-error readiness.
+            double adjustedYaw = RobotMath.wrap(yaw + Math.toRadians(yawDeg));
             double adjustedHood = hoodDeg + hoodOffsetDeg, adjustedRpm = rpm + rpmOffset;
             if (!RobotMath.finite(adjustedYaw, adjustedHood, adjustedRpm)
-                    || Math.abs(adjustedYaw) > MAX_YAW_RAD
                     || adjustedHood < TurretSubsystem.PITCH_MIN_DEG || adjustedHood > TurretSubsystem.PITCH_MAX_DEG
                     || adjustedRpm <= 0 || adjustedRpm > TurretSubsystem.SHOOTER_MAX_RPM)
                 return invalid("Auto aim offsets exceed mechanism limits");
@@ -85,8 +85,8 @@ public final class ShotPlanner {
         if (!(range >= MIN_RANGE_METERS)) return Solution.invalid("Degenerate launch range");
         ShotProfile.Row row = profile.sample(range);
         if (row == null) return Solution.invalid("Outside calibrated range");
+        // The turret covers 392.83 degrees, so every wrapped bearing is reachable; no range rejection.
         double yaw = RobotMath.wrap(azimuth - pose.heading - mount.zeroYaw);
-        if (Math.abs(yaw) > MAX_YAW_RAD) return Solution.invalid("Turret yaw unreachable");
         double commandYaw = leadSeconds > 0 ? yawFrom(pose.led(leadSeconds), target) : yaw;
         return new Solution(true, true, "VALID", yaw, Double.isFinite(commandYaw) ? commandYaw : yaw,
                 row.hoodDeg, row.rpm, range);

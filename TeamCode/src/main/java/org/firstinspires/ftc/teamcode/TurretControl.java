@@ -18,10 +18,11 @@ public final class TurretControl {
     public static final double MAX_ENCODER_CORRECTION_DEG = 25.0;
     /**
      * A target jump larger than this between consecutive updates starts a new correction episode (cell switch,
-     * long-way unwind, new target). It is about one 50 Hz loop of rated turret travel, so continuous tracking,
-     * even through a capped chassis turn, keeps the learned offset instead of dropping it every few degrees.
+     * long-way unwind, new target). It is about one 50 Hz loop of rated turret travel (577.28 deg/s), so
+     * continuous tracking, even through a capped chassis turn, keeps the learned offset instead of dropping it
+     * every few degrees.
      */
-    public static final double ENCODER_CORRECTION_RESET_STEP_DEG = 10.0;
+    public static final double ENCODER_CORRECTION_RESET_STEP_DEG = 12.0;
     public static final double MANUAL_STICK_DEADBAND = .08;
     public static final double MAX_UPDATE_SECONDS = .1;
     /**
@@ -105,7 +106,9 @@ public final class TurretControl {
             correctionDeg = 0; correctionApplied = correctionActive = false; errorSince = Double.NaN;
         }
         lastTargetDeg = target;
-        double error = target - measuredYawDeg;
+        // Pointing error, not raw subtraction: the continuous yaw range exceeds 360 degrees, so an equivalent
+        // branch (target +190, measured -170) has zero error and must not trigger a correction.
+        double error = ShotReadiness.pointingErrorDegrees(target, measuredYawDeg);
         if (!encoderCorrectionEnabled || !homed || !RobotMath.finite(error, measuredVelocityDegPerSecond)) {
             correctionActive = false; errorSince = Double.NaN;
         } else {

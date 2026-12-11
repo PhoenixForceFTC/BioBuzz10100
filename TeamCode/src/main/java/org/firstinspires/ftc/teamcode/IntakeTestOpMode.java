@@ -13,7 +13,7 @@ public class IntakeTestOpMode extends LinearOpMode {
         IntakeSubsystem intake = new IntakeSubsystem(hardwareMap);
 
         telemetry.addLine("Intake: Expansion Hub motor port 1, intake_motor (no intake encoder; port 1 encoder = turret)");
-        telemetry.addLine("GP1 RB = Forward (Motor CCW) | LB = Reverse | Release/Both = Stop");
+        telemetry.addLine("GP1 RB = Forward (Motor CCW) | LB = Reverse | Both = Reverse at full power | Release = Stop");
         loop.addTelemetry(telemetry); telemetry.update();
 
         waitForStart();

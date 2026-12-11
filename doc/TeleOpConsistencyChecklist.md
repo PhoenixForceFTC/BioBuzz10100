@@ -43,7 +43,7 @@ The user's latest decision to keep the newer working-tree controls is authoritat
 | GP2 Dpad Left | Explicit alliance-corner field reference and optional camera refinement |
 | GP2 Back | Show/hide full diagnostics telemetry; the short driver view is always on top |
 | GP1 RS click / LS click | Deploy / home depollinator; home priority |
-| Either controller RB / LB | Force intake + stage 1 forward / reverse intake and pause stage 1; opposing bumpers stop collection |
+| Either controller RB / LB | Force intake + stage 1 forward / reverse intake and pause stage 1; GP1 RB + LB purge reverses intake and stage 1 together at full power; other opposing bumpers stop collection |
 | GP1 rumble (2026-11-19) | `DriverRumble`: two pulses when the queue becomes full; steady rumble while RT is held until the shot is ready. GP2 does not rumble |
 | Fault lights (2026-11-19) | A new turret homing, slide, Pinpoint or firing fault blinks all three lights red for 2 s. See [CompetitionTeleOp.md](CompetitionTeleOp.md#gp1-rumble-and-fault-lights-november-19) |
 
@@ -89,7 +89,7 @@ feeding takes priority over stage-1 collection controls. Full confirmation is
 | PinpointTestOpMode | Same odometry implementation; raw calibration/reset controls remain isolated, competition uses explicit corner rehome |
 | LimelightTagTestOpMode | Tag/pipeline inspection stays diagnostic; competition consumes the shared vision source and validated pose observations |
 | GoalStateTestOpMode | Classifier remains diagnostic: driver decides whether the nearest alliance cell is raised |
-| DepollinatorTestOpMode | Same subsystem and GP1 stick-click deployment/home controls; user reports installed and working |
+| DepollinatorTestOpMode | Same subsystem and GP1 B home / X deploy controls; user reports installed and working |
 | ShotCalibrationOpMode | Measurement/recording tool only; no fabricated profile or calibration flags imported |
 | ServoZeroCalibrationOpMode | Disconnected-servo raw positioning stays outside match controls |
 | LightsTestOpMode | Same light subsystem/palette; diagnostic lets operator select channels independently |

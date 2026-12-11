@@ -88,20 +88,20 @@ public class ZenithPlannerModelTest {
                 robot.getJSONObject("shooter").getJSONObject("settleS").getDouble("value"), 0);
     }
 
-    @Test public void turretDeadZoneMatchesTheTurretLimits() throws Exception {
+    @Test public void turretRangeCoversTheFullCircleAndMatchesTheJavaLimits() throws Exception {
         JSONObject shooter = robot.getJSONObject("shooter");
-        assertFalse("Zenith's one-interval turretRangeRad cannot hold the gap at the robot's left", shooter.has("turretRangeRad"));
-        JSONObject deadZone = shooter.getJSONObject("turretDeadZone");
-        // Internal yaw is CCW from the right-facing home; robot bearing = internal + zero offset (TeleOpFieldReference
-        // .yawRadians). The excluded band is internal +-180 deg +- ROTATION_DEADZONE_HALF_DEG.
-        double centerDeg = 180 + TurretSubsystem.TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG;
-        assertEquals(Math.toRadians(centerDeg), deadZone.getDouble("centerRad"), 1e-12);
-        assertEquals(Math.toRadians(TurretSubsystem.ROTATION_DEADZONE_HALF_DEG), deadZone.getDouble("halfWidthRad"), 1e-12);
-        assertEquals(180 - TurretSubsystem.ROTATION_DEADZONE_HALF_DEG, TurretSubsystem.ROTATION_MAX_ANGLE_DEG, 0);
-        assertEquals(-180 + TurretSubsystem.ROTATION_DEADZONE_HALF_DEG, TurretSubsystem.ROTATION_MIN_ANGLE_DEG, 0);
-        // Bearings are measured from the turret pivot, as the robot aims (ShootingConfiguration.MOUNT).
-        assertEquals(ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / 25.4, deadZone.getDouble("pivotForwardIn"), 1e-9);
-        assertEquals(ShootingConfiguration.TURRET_PIVOT_LEFT_MM / 25.4, deadZone.getDouble("pivotLeftIn"), 1e-9);
+        // The 108:20 compound 25:122 drive covers 392.83 deg, so every bearing is reachable and there is no
+        // rear dead zone for the planner to model.
+        assertFalse("no rear dead zone with more than one turn of travel", shooter.has("turretDeadZone"));
+        JSONObject range = shooter.getJSONObject("turretRangeRad");
+        assertEquals(-Math.PI, range.getDouble("minRad"), 1e-12);
+        assertEquals(Math.PI, range.getDouble("maxRad"), 1e-12);
+        assertTrue(TurretSubsystem.ROTATION_TRAVEL_DEG > 360);
+        assertTrue(TurretSubsystem.ROTATION_MAX_ANGLE_DEG > 180);
+        // The two software endpoints overlap in pointing by 28.83 deg but are physically distinct branches.
+        assertEquals(TurretSubsystem.ROTATION_TRAVEL_DEG - 2 * TurretSubsystem.ROTATION_ENDPOINT_MARGIN_DEG - 360,
+                -TurretSubsystem.normalizeAngleDegrees(
+                        TurretSubsystem.ROTATION_MIN_ANGLE_DEG - TurretSubsystem.ROTATION_MAX_ANGLE_DEG), 1e-9);
     }
 
     @Test public void robotGeometryOverlayMatchesJavaConstants() throws Exception {

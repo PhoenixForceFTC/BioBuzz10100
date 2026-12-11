@@ -105,10 +105,10 @@ public class LinearSlideSubsystem {
         LinearSlideController.State state = controller.getState();
         if (state == LinearSlideController.State.FAULT) {
             // Separate extend / home buttons: pressing either retries, so name the one that repeats the move.
-            telemetry.addData("Slide (GP2 RS/LS)", "FAULT: %s | RS extends, LS homes (was moving %s)",
+            telemetry.addData("Slide (RS/LS clicks)", "FAULT: %s | RS raises, LS lowers (was moving %s)",
                     controller.getFaultReason(), controller.isUpCommanded() ? "UP" : "DOWN");
         } else {
-            telemetry.addData("Slide (GP2 RS/LS)", "%s | %.0f / %.0f deg%s", state,
+            telemetry.addData("Slide (RS/LS clicks)", "%s | %.0f / %.0f deg%s", state,
                     controller.getPositionDeg(), controller.targetDeg(),
                     LinearSlideController.TRAVEL_MEASURED ? "" : " | TRAVEL NOT MEASURED");
         }

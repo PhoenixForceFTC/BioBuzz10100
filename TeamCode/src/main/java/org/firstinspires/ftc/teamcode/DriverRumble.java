@@ -7,9 +7,10 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * GP1 (driver) rumble for both competition TeleOps:
  * <ul>
  *     <li>Transfer queue just became full: two short strong pulses.</li>
- *     <li>RT (auto aim) held and the shot is not ready yet: steady light rumble, which stops the moment the shot is
- *         ready or RT is released. If readiness is then lost for {@link #NOT_READY_RESUME_SECONDS} with RT still
- *         held, the rumble resumes.</li>
+ *     <li>RT (prepare: hood angle and flywheel RPM) held and the shot is not ready yet: steady light rumble, which
+ *         stops the moment the shot is ready or RT is released. Its stop is the driver's cue to press GP1 LT to
+ *         start the shooting sequence. If readiness is then lost for {@link #NOT_READY_RESUME_SECONDS} with RT
+ *         still held, the rumble resumes.</li>
  * </ul>
  * The gamepad is commanded only when the wanted output changes, never every loop. The full-queue pulses play out
  * before the aiming rumble resumes. Plain logic except {@link #update}, which queues SDK rumble commands
@@ -18,7 +19,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 public final class DriverRumble {
     public enum Output { OFF, AIMING, QUEUE_FULL }
 
-    /** Steady rumble power (0-1, both motors) while RT is held and the shot is not ready. */
+    /** Steady rumble power (0-1, both motors) while RT prepares and the shot is not ready. */
     public static final double AIMING_RUMBLE_POWER = 0.4;
     public static final double QUEUE_FULL_PULSE_POWER = 1.0;
     public static final int QUEUE_FULL_PULSE_MS = 150, QUEUE_FULL_GAP_MS = 120;

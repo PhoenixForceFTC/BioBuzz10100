@@ -181,7 +181,9 @@ public final class ShotCoordinator {
             lag.update(now, turret.reachableYawTarget(bearingNow),
                     turret.getEncoderAngleDegrees(), turret.getEncoderVelocityDegPerSec(), Math.toDegrees(pose.omega));
         }
-        double yawError = solution.valid ? Math.abs(Math.toDegrees(solution.yaw) - turret.getEncoderAngleDegrees()) : Double.POSITIVE_INFINITY;
+        // Wrapped pointing error: the target may sit on the equivalent branch (+190) of a wrapped bearing (-170).
+        double yawError = solution.valid ? Math.abs(ShotReadiness.pointingErrorDegrees(
+                Math.toDegrees(solution.yaw), turret.getEncoderAngleDegrees())) : Double.POSITIVE_INFINITY;
         boolean angleReady = ShotReadiness.angleReady(yawError);
         boolean tight = angleReady && turret.isHoodTracking() && turret.isShooterAtSpeed();
         boolean loose = angleReady && turret.isHoodTracking()
@@ -202,7 +204,7 @@ public final class ShotCoordinator {
         String reason = !preset.measured ? "Preset UNMEASURED: " + preset.name
                 : !valid ? "Preset requires home and fresh field reference" : "Preset ready";
         solution = ShotPlanner.Solution.invalid(reason);
-        boolean angle = ShotReadiness.angleReady(Math.abs(preset.yawDeg - turret.getEncoderAngleDegrees()));
+        boolean angle = ShotReadiness.pointingReady(preset.yawDeg, turret.getEncoderAngleDegrees());
         boolean tight = angle && turret.isHoodTracking() && turret.isShooterAtSpeed();
         boolean loose = angle && turret.isHoodTracking() && Math.abs(turret.getShooterCurrentRpm() - preset.outputRpm)
                 <= TurretSubsystem.SHOOTER_LOOSE_READY_TOLERANCE_RPM;
@@ -211,7 +213,7 @@ public final class ShotCoordinator {
     }
     static double visualTrackingYawDegrees(double measuredYawDeg, double txDeg, double cameraYawDeg) {
         // tx is right-positive; internal turret yaw and camera mounting yaw are left-positive.
-        // Dead-zone hold and long-way unwind are shared with odometry aiming.
+        // Nearest-equivalent branch selection is shared with odometry aiming.
         return TurretSubsystem.reachableYawDegrees(measuredYawDeg + cameraYawDeg - txDeg, measuredYawDeg);
     }
     public void updatePose(double now, MotionSample sample) {

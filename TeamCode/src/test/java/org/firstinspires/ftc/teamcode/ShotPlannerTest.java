@@ -63,11 +63,14 @@ public class ShotPlannerTest {
         MotionSample uncertain=new MotionSample(1,0,0,0,0,0,0,0,1,true,true,"uncertain");
         assertTrue(p.solve(1,uncertain,goal(2,0),profile()).valid);
     }
-    @Test public void uncalibratedOutOfRangeAndUnreachableTargetsAreRejected() {
+    @Test public void uncalibratedAndOutOfRangeTargetsAreRejectedButEveryBearingIsReachable() {
         ShotPlanner p=planner(mount()); MotionSample sample=pose(1,0,0,0,0,0,0);
         assertFalse(p.solve(1,sample,goal(2,0),ShotProfile.example()).valid);
         assertFalse(p.solve(1,sample,goal(6,0),profile()).valid);
-        assertFalse(p.solve(1,sample,goal(-2,0),profile()).valid);
+        // The turret covers more than a full turn, so straight behind is reachable now.
+        ShotPlanner.Solution behind=p.solve(1,sample,goal(-2,0),profile());
+        assertTrue(behind.reason,behind.valid);
+        assertEquals(Math.PI,Math.abs(behind.yaw),1e-9);
     }
     @Test public void turningRecomputesCurrentBearingWithoutFuturePrediction() {
         ShotPlanner p=planner(mount());

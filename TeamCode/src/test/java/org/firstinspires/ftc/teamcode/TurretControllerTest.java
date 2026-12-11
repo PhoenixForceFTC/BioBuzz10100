@@ -118,7 +118,8 @@ public class TurretControllerTest {
         assertFalse(c.hasAppliedEncoderCorrection());
     }
     @Test public void encoderAdjustmentIsBoundedByCorrectionAndMechanicalLimits() {
-        for (double target : new double[] { -175, -90, 90, 175 }) {
+        for (double target : new double[] { TurretSubsystem.ROTATION_MIN_ANGLE_DEG, -90, 90,
+                TurretSubsystem.ROTATION_MAX_ANGLE_DEG }) {
             TurretControl c = new TurretControl();
             c.setEncoderCorrectionEnabled(true);
             double measured = target - Math.copySign(100, target);
@@ -130,7 +131,8 @@ public class TurretControllerTest {
             for (int i = 1; i <= 100; i++) {
                 double command = c.updateYawCommand(.3 + i * .3, target, measured, 0, true, 0);
                 assertTrue(Math.abs(c.getEncoderCorrectionDegrees()) <= 25);
-                assertTrue(command >= -175 && command <= 175);
+                assertTrue(command >= TurretSubsystem.ROTATION_MIN_ANGLE_DEG
+                        && command <= TurretSubsystem.ROTATION_MAX_ANGLE_DEG);
             }
         }
     }
@@ -156,18 +158,19 @@ public class TurretControllerTest {
         assertEquals(a.updateYawCommand(.02, 90, 0), b.updateYawCommand(.02, 90, 0), 1e-8);
         for (int i = 2; i <= 100; i++) {
             double command = a.updateYawCommand(i * .02, 1000, 0);
-            assertTrue(command >= -175 && command <= 175);
+            assertTrue(command >= TurretSubsystem.ROTATION_MIN_ANGLE_DEG
+                    && command <= TurretSubsystem.ROTATION_MAX_ANGLE_DEG);
         }
-        assertEquals(175, a.updateYawCommand(3, 1000, 0), 0);
+        assertEquals(TurretSubsystem.ROTATION_MAX_ANGLE_DEG, a.updateYawCommand(3, 1000, 0), 0);
         for (int i = 1; i <= 100; i++) a.updateYawCommand(3 + i * .02, -1000, 0);
-        assertEquals(-175, a.updateYawCommand(6, -1000, 0), 0);
+        assertEquals(TurretSubsystem.ROTATION_MIN_ANGLE_DEG, a.updateYawCommand(6, -1000, 0), 0);
         a.reset();
         assertEquals(0, a.updateYawCommand(7, 0, 0), 0);
     }
     @Test public void manualAndAutomaticReleaseHoldTheServoTarget() {
         TurretControl c = new TurretControl();
         double target = c.manualYawTarget(0, 1, .1, false);
-        assertEquals(-60 / .115 * .1, target, 1e-8);
+        assertEquals(-TurretControl.MAX_YAW_DEG_PER_SECOND * .1, target, 1e-8);
         assertEquals(target, c.manualYawTarget(target, 0, .02, false), 0);
         assertEquals(target, c.manualYawTarget(target, .04, .02, false), 0);
         assertEquals(80, c.manualYawTarget(80, 1, .02, true), 0);
@@ -184,7 +187,7 @@ public class TurretControllerTest {
                 yaw += TurretControl.manualDelta(.5, 1.0 / hz);
                 c.updateYawCommand(i / (double) hz, 0, 15);
             }
-            assertEquals(30 / .115, yaw, 1e-8);
+            assertEquals(30 / .115 / TurretSubsystem.ROTATION_GEAR_RATIO, yaw, 1e-8);
             assertEquals(0, c.hoodError(15), 0);
         }
         TurretControl c = new TurretControl();
@@ -215,17 +218,19 @@ public class TurretControllerTest {
         h.start(3); h.update(4, 8000, 130); h.update(4.31, 8000, 130);
         assertTrue(h.ready()); assertTrue(h.reason().contains("no absolute"));
     }
-    @Test public void robotHeadingConventionWrapsAtFrontAndExcludesLeft() {
+    @Test public void robotHeadingConventionCoversTheFullCircleWithNoExcludedBand() {
         assertEquals(90, TurretControl.yawToRobotHeadingDegrees(0), 1e-8);
         assertEquals(0, TurretControl.yawToRobotHeadingDegrees(90), 1e-8);
         assertEquals(180, TurretControl.yawToRobotHeadingDegrees(-90), 1e-8);
         assertEquals(270, TurretControl.yawToRobotHeadingDegrees(180), 1e-8);
         assertEquals(275, TurretControl.yawToRobotHeadingDegrees(175), 1e-8);
         assertEquals(265, TurretControl.yawToRobotHeadingDegrees(-175), 1e-8);
+        // The 388.8-degree travel makes every heading reachable; 270 deg uses the -180 branch.
+        assertEquals(-180, TurretControl.robotHeadingToYawDegrees(270), 1e-8);
         for (int heading = 0; heading < 360; heading++) {
             double yaw = TurretControl.robotHeadingToYawDegrees(heading);
             assertEquals(heading, TurretControl.yawToRobotHeadingDegrees(yaw), 1e-8);
-            assertEquals(heading > 265 && heading < 275, Math.abs(yaw) > 175 + 1e-8);
+            assertTrue(Math.abs(yaw) <= TurretSubsystem.ROTATION_MAX_ANGLE_DEG);
         }
         assertEquals(2, TurretControl.robotHeadingToYawDegrees(359)
                 - TurretControl.robotHeadingToYawDegrees(1), 1e-8);
@@ -264,46 +269,73 @@ public class TurretControllerTest {
         assertEquals(-90, ShotCoordinator.visualTrackingYawDegrees(90, 0, 180), 1e-8);
         assertEquals(90, ShotCoordinator.visualTrackingYawDegrees(-90, 0, 180), 1e-8);
         assertEquals(-100, ShotCoordinator.visualTrackingYawDegrees(90, 10, 180), 1e-8);
-        assertEquals(-175, ShotCoordinator.visualTrackingYawDegrees(-170, 12, 0), 1e-8);
+        assertEquals(-182, ShotCoordinator.visualTrackingYawDegrees(-170, 12, 0), 1e-8);
     }
-    @Test public void visualHiveTrackingUsesClockwiseCameraErrorWithoutWrappingThroughLeft() {
+    @Test public void visualHiveTrackingUsesClockwiseCameraErrorOnTheNearestBranch() {
         assertEquals(-10, ShotCoordinator.visualTrackingYawDegrees(0, 10, 0), 1e-8);
         assertEquals(15, ShotCoordinator.visualTrackingYawDegrees(10, 0, 5), 1e-8);
         double desired = ShotCoordinator.visualTrackingYawDegrees(170, -12, 0);
-        assertEquals(175, TurretSubsystem.clampYawAngle(desired), 1e-8);
+        assertEquals(182, desired, 1e-8);
+        assertEquals(182, TurretSubsystem.clampYawAngle(desired), 1e-8);
     }
 
-    @Test public void automaticYawHoldsDeadZoneSideAndUnwindsPastHysteresis() {
-        double max = TurretSubsystem.ROTATION_MAX_ANGLE_DEG, hyst = TurretSubsystem.ROTATION_WRAP_HYSTERESIS_DEG;
+    @Test public void gearTrainAndEncoderRatiosMatchTheNewTeeth() {
+        double turretPerServo = (108.0 / 20.0) * (25.0 / 122.0);
+        assertEquals(turretPerServo, TurretSubsystem.ROTATION_SERVO_TO_TURRET_RATIO, 1e-12);
+        assertEquals(1.0 / turretPerServo, TurretSubsystem.ROTATION_GEAR_RATIO, 1e-12);
+        assertEquals(355 * turretPerServo, TurretSubsystem.ROTATION_TRAVEL_DEG, 1e-12);
+        assertTrue("total travel must exceed one turn", TurretSubsystem.ROTATION_TRAVEL_DEG > 360);
+        assertEquals(TurretSubsystem.ROTATION_TRAVEL_DEG / 2 - 2, TurretSubsystem.ROTATION_MAX_ANGLE_DEG, 1e-12);
+        assertEquals(-TurretSubsystem.ROTATION_MAX_ANGLE_DEG, TurretSubsystem.ROTATION_MIN_ANGLE_DEG, 0);
+        // The software limits keep two turret degrees of margin inside each servo endpoint.
+        assertEquals(2, TurretSubsystem.ROTATION_TRAVEL_DEG / 2 - TurretSubsystem.ROTATION_MAX_ANGLE_DEG, 1e-12);
+        assertEquals(.5 - TurretSubsystem.ROTATION_MAX_ANGLE_DEG * TurretSubsystem.ROTATION_GEAR_RATIO / 355,
+                TurretSubsystem.angleDegreesToRotationServoPos(TurretSubsystem.ROTATION_MAX_ANGLE_DEG), 1e-12);
+        assertEquals(122.0 / 40.0, TurretSubsystem.TURRET_TO_ENCODER_GEAR_RATIO, 1e-12);
+        assertEquals(8192 * 3.05, TurretSubsystem.TURRET_TICKS_PER_REV, 1e-9);
+        assertEquals(24985.6 / 360, TurretSubsystem.TURRET_TICKS_PER_DEGREE, 1e-9);
+        assertEquals(60 / .115 / TurretSubsystem.ROTATION_GEAR_RATIO, TurretControl.MAX_YAW_DEG_PER_SECOND, 1e-12);
+    }
+
+    @Test public void reachableYawUsesTheNearestEquivalentBranch() {
+        double max = TurretSubsystem.ROTATION_MAX_ANGLE_DEG;
         assertEquals(120, TurretSubsystem.reachableYawDegrees(120, 100), 1e-9);
         assertEquals(170, TurretSubsystem.reachableYawDegrees(530, 100), 1e-9); // Any wrap normalizes.
-        // Inside the rear dead zone: hold the limit on the side the turret is already on.
-        assertEquals(max, TurretSubsystem.reachableYawDegrees(178, 170), 1e-9);
-        assertEquals(max, TurretSubsystem.reachableYawDegrees(-178, 170), 1e-9);
-        assertEquals(-max, TurretSubsystem.reachableYawDegrees(178, -170), 1e-9);
-        // Just past the zone on the other side: keep holding until the hysteresis margin is cleared.
-        assertEquals(max, TurretSubsystem.reachableYawDegrees(-(max - hyst + .5), 174), 1e-9);
-        assertEquals(-(max - hyst - .5), TurretSubsystem.reachableYawDegrees(-(max - hyst - .5), 174), 1e-9);
-        assertEquals(-max, TurretSubsystem.reachableYawDegrees(max - hyst + .5, -174), 1e-9);
-        // Mid-unwind (turret near home) the far-side target stays committed even near the zone.
-        assertEquals(-(max - 1), TurretSubsystem.reachableYawDegrees(-(max - 1), 30), 1e-9);
-        assertTrue(Double.isNaN(TurretSubsystem.reachableYawDegrees(Double.NaN, 0)));
+        assertEquals(190, TurretSubsystem.reachableYawDegrees(-170, 190), 1e-9); // Same pointing as -170.
+        assertEquals(-170, TurretSubsystem.reachableYawDegrees(-170, -160), 1e-9);
+        assertEquals(180, TurretSubsystem.reachableYawDegrees(180, 0), 1e-9);
+        assertEquals(-180, TurretSubsystem.reachableYawDegrees(-180, 0), 1e-9);
+        assertEquals(Double.NaN, TurretSubsystem.reachableYawDegrees(Double.NaN, 0), 0);
+        // Every pointing is reachable from every current target, and the choice stays inside the hard endpoints.
+        for (double current : new double[] {Double.NaN, -max, -90, 0, 90, max})
+            for (double desired = -720; desired <= 720; desired += 7.3) {
+                double target = TurretSubsystem.reachableYawDegrees(desired, current);
+                assertTrue(target >= TurretSubsystem.ROTATION_MIN_ANGLE_DEG
+                        && target <= TurretSubsystem.ROTATION_MAX_ANGLE_DEG);
+                assertEquals(0, TurretSubsystem.normalizeAngleDegrees(target - desired), 1e-9);
+            }
     }
 
-    @Test public void deadZoneBearingFromTheFrontHalfTakesTheNearerLimit() {
+    @Test public void endpointBranchSwitchesOnlyWhenTheNearestEquivalentLeavesTheArc() {
         double max = TurretSubsystem.ROTATION_MAX_ANGLE_DEG;
-        // Freshly homed (0 deg) or anywhere in the front half: go to the limit next to the bearing.
-        assertEquals(-max, TurretSubsystem.reachableYawDegrees(-178, 0), 1e-9);
-        assertEquals(max, TurretSubsystem.reachableYawDegrees(178, 0), 1e-9);
-        assertEquals(-max, TurretSubsystem.reachableYawDegrees(-178, 60), 1e-9);
-        assertEquals(max, TurretSubsystem.reachableYawDegrees(178, -60), 1e-9);
-        assertEquals(-max, TurretSubsystem.reachableYawDegrees(-178, Double.NaN), 1e-9);
-        // Mid-unwind toward -172, a bearing that slips into the zone keeps the unwind going instead of reversing.
-        assertEquals(-max, TurretSubsystem.reachableYawDegrees(-177, 30), 1e-9);
-        assertEquals(max, TurretSubsystem.reachableYawDegrees(177, -30), 1e-9);
-        // In the rear half the turret still holds the side it already reached.
-        assertEquals(max, TurretSubsystem.reachableYawDegrees(-178, 120), 1e-9);
-        assertEquals(-max, TurretSubsystem.reachableYawDegrees(178, -120), 1e-9);
+        // Just inside the +endpoint: the same-pointing +branch is still the nearest.
+        assertEquals(max - .1, TurretSubsystem.reachableYawDegrees(-(360 - (max - .1)), max - 1), 1e-9);
+        // A tenth past the +endpoint: that branch is out, so the -branch is the only target.
+        double crossed = TurretSubsystem.reachableYawDegrees(-(360 - (max + .1)), max - .1);
+        assertEquals(max + .1 - 360, crossed, 1e-9);
+        // The target memory holds the new branch; endpoint noise cannot flip it back through 360 degrees.
+        assertEquals(crossed - .2, TurretSubsystem.reachableYawDegrees(crossed - .2, crossed), 1e-9);
+        // A long arc is traversed directly rather than crossing the endpoint discontinuity.
+        assertEquals(-100, TurretSubsystem.reachableYawDegrees(-100, max), 1e-9);
+    }
+
+    @Test public void readinessComparesWrappedPointingNotRawContinuousYaw() {
+        assertEquals(0, ShotReadiness.pointingErrorDegrees(190, -170), 1e-9);
+        assertTrue(ShotReadiness.pointingReady(190, -170));
+        assertTrue(ShotReadiness.pointingReady(-194, 166));
+        assertEquals(-4, ShotReadiness.pointingErrorDegrees(190, 194), 1e-9);
+        assertFalse(ShotReadiness.pointingReady(190, 194.1));
+        assertFalse(ShotReadiness.pointingReady(Double.NaN, 0));
     }
 
     /** Servo settles {@code shortDeg} short of its command; first-order 30 ms response. Returns {not-ready ticks, final correction}. */
@@ -316,7 +348,7 @@ public class TurretControllerTest {
             double command = c.updateYawCommand(t, target, measured, velocity, true);
             double next = measured + ((command - shortDeg) - measured) * -Math.expm1(-dt / .03);
             velocity = (next - measured) / dt; measured = next;
-            if (i >= 100 && !ShotReadiness.angleReady(target - measured)) notReady++;
+            if (i >= 100 && !ShotReadiness.pointingReady(target, measured)) notReady++;
         }
         return new double[] { notReady, c.getEncoderCorrectionDegrees(), target };
     }
@@ -340,24 +372,22 @@ public class TurretControllerTest {
         assertEquals(0, c.getEncoderCorrectionDegrees(), 0);
     }
 
-    @Test public void targetMemoryStopsDeadZoneFlappingFromTheFrontHalfAndMidUnwind() {
-        double max = TurretSubsystem.ROTATION_MAX_ANGLE_DEG, hyst = TurretSubsystem.ROTATION_WRAP_HYSTERESIS_DEG;
-        // Bearing straight behind, jittering across +/-180, with the turret starting at home.
-        double target = 0;
-        target = TurretSubsystem.reachableYawDegrees(179.6, target);
+    @Test public void targetMemoryStopsEndpointFlappingAndKeepsTheNewBranch() {
+        // Bearing straight behind, jittering across +/-180, with the turret starting at home. The target
+        // follows the same pointing on one branch; it must not jump 360 degrees every loop.
+        double target = 0, first = Double.NaN;
         for (int i = 0; i < 200; i++) {
-            target = TurretSubsystem.reachableYawDegrees(i % 2 == 0 ? -179.6 : 179.6, target);
-            assertEquals(max, target, 0);
+            target = TurretSubsystem.reachableYawDegrees(i % 2 == 0 ? 179.6 : -179.6, target);
+            if (Double.isNaN(first)) first = target;
+            assertTrue("target moved across the full turn: " + target, Math.abs(target - first) < 2);
         }
-        // Holding +175, the bearing moves past the edge on the other side: commit to the unwind once,
-        // then edge noise around (max - hysteresis) must not reverse it.
-        target = TurretSubsystem.reachableYawDegrees(-(max - hyst - .5), target);
-        assertEquals(-(max - hyst - .5), target, 0);
-        for (int i = 0; i < 200; i++) {
-            double desired = -(max - hyst) + (i % 2 == 0 ? .6 : -.6);
-            target = TurretSubsystem.reachableYawDegrees(desired, target);
-            assertTrue(target < 0);
-        }
+        // Once the bearing passes the +endpoint the target moves to the -branch; the next loop's noise
+        // must keep it there rather than flipping back through the endpoint.
+        double crossed = TurretSubsystem.reachableYawDegrees(
+                TurretSubsystem.ROTATION_MAX_ANGLE_DEG + .2, TurretSubsystem.ROTATION_MAX_ANGLE_DEG);
+        assertTrue(crossed < 0);
+        assertEquals(crossed + .1, TurretSubsystem.reachableYawDegrees(crossed + .1, crossed), 1e-9);
+        assertEquals(crossed - .1, TurretSubsystem.reachableYawDegrees(crossed - .1, crossed), 1e-9);
     }
     @Test public void releaseKeepsTheLearnedEncoderOffsetSoTheTurretDoesNotTwitch() {
         TurretControl c = new TurretControl(); c.setEncoderCorrectionEnabled(true);

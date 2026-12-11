@@ -27,7 +27,7 @@ Source of truth: `MecanumTeleOp` (both `RedMecanumTeleOp` / `BlueMecanumTeleOp` 
 | TeleOp control or behavior | Zenith action | Same code? | Difference / status |
 | --- | --- | --- | --- |
 | GP1 left stick (drive), right stick X (turn, full speed, no cap) | `path`, `driveHold`, `driveStop` | Pedro follower (`PedroDrive`), not `MecanumDrivetrain.driveRobotCentricRateLimited` | BY DESIGN. The reversal rate limiter is TeleOp-only. The TeleOp javadoc and `CompetitionTeleOp.md` claimed an RT turn cap the code does not have: **FIXED** (docs). |
-| GP1 right / left stick click | `depollinatorDeploy` / `depollinatorHome` | `DepollinatorSubsystem.deploy()/home()` | OK |
+| GP1 B / X | `depollinatorHome` / `depollinatorDeploy` | `DepollinatorSubsystem.deploy()/home()` | OK |
 | GP1 RT (auto-aim yaw, hood, RPM at the own cell on the robot's half) | `aim` with `side: NEAREST` | `ShotCoordinator` (`setFollowNearestCell`), `AutoAimAdjustments` | OK. Aim mode is `AUTONOMOUS_RELOCALIZING` (route tag corrections) vs TeleOp `TELEOP_ODOMETRY`: BY DESIGN ([plan](MatchAutonomousPlanCycle.md#autonomous-tag-relocalization)). |
 | GP1 RT with no calibrated solution: flywheel holds the manual RPM | `aim`, `volley`, `shoot` | was a gap: the auto left the flywheel at its last value (0 at START), so a `volley` FIRE fallback could feed into a stopped flywheel | **FIXED**: shared `CompetitionShotPipeline.holdManualRpmWithoutSolution`; the auto's manual RPM is the last positive `flywheelSetRpm`/`flywheelSpinUp`/`flywheelIdle`, else 3000. Test `automaticAimWithoutASolutionHoldsTeleOpsManualRpm`. |
 | GP1 RT + LT (fire when ready) | `volley`, `shoot` | shared `FiringCoordinator` (`CompetitionFeedController.firing()`, continuous) | OK |
@@ -75,7 +75,7 @@ Checked for every command: parameter names, types, `min`/`max`, defaults and enu
 | `depollinatorHome` | — | depollinator | — | OK |
 | `slideRaise`, `slideLower`, `waitSlideSettled` | timeoutSeconds (5) | slide | — | OK |
 | `turretHome` | timeoutSeconds (5) | turretYaw, gate, transfer | — | Clears trims now (B, fixed) |
-| `turretSetYaw`, `turretAdjustYaw`, `turretHold`, `waitTurretReady` | yawDeg [-175, 175], deltaDeg [-350, 350], timeoutSeconds | turretYaw | — | OK |
+| `turretSetYaw`, `turretAdjustYaw`, `turretHold`, `waitTurretReady` | yawDeg [-194.4139, 194.4139], deltaDeg [-388.8278, 388.8278], timeoutSeconds | turretYaw | — | OK; range widened 2026-12-10 for the new gear train (delta bound rounded inward inside the 388.827868... Java limit) |
 | `hoodSet`, `hoodAdjust`, `hoodHome`, `waitHoodReady` | travelDeg [0, 30], deltaDeg [-30, 30] | hood | — | OK |
 | `flywheelSetRpm`, `flywheelSpinUp`, `flywheelStop`, `flywheelIdle` | rpm [0 or 1, 6000] | flywheel (+gate, transfer for stop) | — | OK |
 | `selectTarget`, `aim`, `aimOff`, `aimTrim` | side, frame, spin; trims ±10/±5/±500 | turretYaw, hood, flywheel, gate, transfer | — | `aim` holds the manual RPM without a solution (B, fixed) |
@@ -110,7 +110,7 @@ There is no "empty" condition: the robot has no sensor that knows the queue is e
 | Field | Before | Now | Source of truth |
 | --- | --- | --- | --- |
 | `capacity` (`max`, `elementKind`) | missing: no CAPACITY check, no "full" reading | `{ pollen, 4 }` | FROM JAVA `TransferSubsystem.QUEUE_CAPACITY_BALLS` (new named constant for the existing "fourth ball" design; **UNMEASURED:** a counted test that full is confirmed at exactly 4) |
-| `shooter.turretRangeRad` | missing | still missing, on purpose | The turret cannot aim within 5° of the robot's left (+90°), a gap inside Zenith's one interval in (-π, π]; any interval would warn falsely or never. New team field `shooter.turretDeadZone` (FROM JAVA `ROTATION_DEADZONE_HALF_DEG`, `TURRET_ZERO_ROBOT_HEADING_OFFSET_DEG`, pivot `TURRET_PIVOT_FORWARD_MM`), checked by `npm run zenith:ledger` / `zenith:validate` (`TURRET_DEAD_ZONE`). |
+| `shooter.turretRangeRad` | missing | full circle (`-π..π`) since 2026-12-10 | The original 1:1 turret could not aim within 5° of the robot's left (+90°), so this field was withheld and `shooter.turretDeadZone` was invented. The new drive travels 392.8279° and reaches every bearing, so `shooter.turretDeadZone` and the team `TURRET_DEAD_ZONE` check were removed and the range is now FROM JAVA (`TurretSubsystem`). |
 | `shooter.settleS` | 0.35 s, labelled as the old timed-feed recovery | 0.15 s | FROM JAVA `ShootingConfiguration.READY_STABLE_SECONDS`. Zenith v0.1.2 never reads it (paths use `kinematics.settleS`). |
 | `mouths` (intake geometry) | missing | missing | **UNMEASURED** (side, width, depth, offset). Also: even with mouths, Zenith's intake checks only see a command with a `state` parameter (`zenith-core/dist/checks/intake.js` `intakeCall`); ours have none. Team decision needed. |
 | `heightIn` | 18 in, UNMEASURED EXAMPLE | unchanged | **UNMEASURED**. It matters: the hive cells' envelope starts at z = 25.5 in, so with 18 in the planner lets the robot drive under the hive cells (only the frame bars and legs block). Measure with the slide raised. |
@@ -157,7 +157,7 @@ Timing: unchanged except that steps after `driveStop`/`setFieldPose`/`stopAll`/`
 | 6 | C | Collection never counted unless a step says so | Upstream limitation (no command-level collect hint); `COLLECT_UNDECLARED` warning |
 | 7 | C | A `launches` hint turns a step's `expect.count` into a launch, collect counts included | Upstream (`ledger.js` `launchCount`); guarded: intake commands may not carry a hint |
 | 8 | C | The row says "launched 4" when fewer are held | Upstream (`ledger.js` reports the hint); EMPTY_SHOT warns, `zenith:ledger` explains, `expect.count` makes it exact |
-| 9 | C | Turret dead zone not expressible | Upstream (`checks/season.js` TURRET_RANGE, `checks/approachFix.js` `launcher`); team `TURRET_DEAD_ZONE` check |
+| 9 | C | Turret dead zone not expressible | Closed 2026-12-10: the new gear train reaches every bearing, so `shooter.turretRangeRad` is the full circle and both the custom field and the team `TURRET_DEAD_ZONE` check are gone; Zenith's own TURRET_RANGE now passes |
 | 10 | C | Volley failure paths (timeout without homed turret, SKIP, too late, inhibit) not visible | Inherent: the robot decides at run time; preview shows the success path |
 | 11 | C | `mouths`, `heightIn`, accel/turn rate, deployed depollinator footprint | Fixed but unmeasured: listed in section 9 |
 | 12 | C | `shooter.settleS` wrong provenance | Fixed (FROM JAVA; unused by Zenith) |
@@ -189,11 +189,11 @@ Why this one: it is what the robot does (a timed feed, no count), it works in th
 | `ledger.launches: 0` on `gateOpen` | Transfer stopped; UNMEASURED whether a ball at the gate leaves |
 | `ledger: "full"` on `queueFull`, `queueSensorHigh` | FROM JAVA (sensor placed at the fourth ball) |
 | `shooter.settleS: 0.15` | FROM JAVA (`ShootingConfiguration.READY_STABLE_SECONDS`) |
-| `shooter.turretDeadZone` (centre π/2, half-width 5°, pivot 1.995 in forward) | FROM JAVA (`TurretSubsystem`, `ShootingConfiguration`) |
+| `shooter.turretRangeRad` (`-π..π`) | FROM JAVA (`TurretSubsystem` limits; the 2026-12-10 gear train reaches every bearing). Replaced `shooter.turretDeadZone`, removed with the dead zone. |
 | `stationary: true` on 4 commands | FROM JAVA (they stop the drive) |
 | condition `commandSucceeded` | FROM JAVA (new supplier: last outcome SUCCESS) |
 
-`ZenithPlannerModelTest` (8 JUnit tests) keeps every FROM JAVA value equal to its constant. Pedro tuning, calibration, tag axes and the field file were not changed.
+`ZenithPlannerModelTest` (9 JUnit tests) keeps every FROM JAVA value equal to its constant. Pedro tuning, calibration, tag axes and the field file were not changed.
 
 ## 10. Guard against this class of gap
 
@@ -228,7 +228,7 @@ Add these to the [full-robot guide §6](archive/ZenithFullRobotGuide.md#6-first-
 4. **Ball timing**: time from the volley's first feed to each ball leaving; check that the 2.5 s default empties 4 (and whether a 1 s feed does).
 5. **Gate-only**: with a ball at the gate and the flywheel spinning, run `gateOpen`: does it leave?
 6. **Robot height with the slide raised** (for `heightIn`), then intake mouth geometry (`mouths`). The depollinator is already measured as a front-only extension (357.283 mm; 2026-11-29).
-7. **Turret dead zone**: aim at a target at the robot's left: the turret stops at ±175°.
+7. **Turret endpoints (changed 2026-12-10)**: aim across the robot's left and right; every bearing must be reachable, the turret must use the nearest equivalent branch and traverse the viable arc instead of crossing an endpoint, and the measured yaw must stop at ±194.4139°, two turret degrees inside each servo endpoint.
 8. Then the existing §6 list (fusion flywheel, slide, `intakeForce`, NEAREST, `relocalize`, lights).
 
 ## 13. Checks run
@@ -245,3 +245,22 @@ Add these to the [full-robot guide §6](archive/ZenithFullRobotGuide.md#6-first-
 | `.\tools\verify-teleop.ps1 -Sim -Scenario Competition,Mechanisms` | First run: Gradle stage passed (unit tests rerun, `assembleDebug`, `lintDebug`: 0 errors, 19 existing warnings, none in changed files), then the inventory step failed on the three stale baseline names (gap 22). After the baseline fix: the inventory step passes ("testDebugUnitTest verified: 369 tests, zero failures/errors/skips"); the script then runs the simulations and exits 1 on the same 3 recorded flywheel-model failures (25 of 28 pass). |
 | Simulation decision | TeleOp-shared code changed (`CompetitionShotPipeline`: a behavior-preserving extraction), so the simulation stage was run directly: `simTeleOpTest` `SimRuntimeTest` + `CompetitionSimTest` + `MechanismsSimTest`: 25 of 28 pass. The 3 failures are the ones already recorded (`TeleOpVerificationMatrix.md`, `ZenithVerification.md` 2026-11-21/23): flywheel 1281 vs 1400 RPM (Competition and bench) and the bench transfer cycle that never reaches readiness for the same flywheel-model reason. The bench OpMode uses none of the changed code. SimLoop has no autonomous scenario, so the auto changes are covered by unit tests only. |
 | Not run | Anything on the robot; the Zenith desktop editor (not reloaded or driven, as instructed); `-FullSim`. |
+
+## Update 2026-12-10: turret gear train and full-circle arc
+
+The turret now uses a `108T → 20T` gear compounded with `25T → 122T` (turret/servo `1.106557`, servo/turret
+`0.9037037`), and the encoder's `40T` gear meshes with the `122T` turret gear (`3.05x`, `24,985.6 ticks/rev`,
+`69.40444 ticks/deg`). The 355-degree servo span covers `392.8279` degrees of turret travel, and the 2-degree
+endpoint margin leaves software limits of `±194.4139` degrees. Sections above record the old 1:1, `±175` and rear
+dead-zone model; the current behavior is:
+
+- **Every bearing is reachable**, so `shooter.turretRangeRad` in `autos/robot.json` is the full circle
+  (`-π..π`) and the `shooter.turretDeadZone` team field was removed. `TURRET_DEAD_ZONE` is no longer emitted by
+  `zenith:ledger` or `zenith:validate`.
+- **Equivalent endpoint branches**: a bearing repeats every 360 degrees. Automatic aim picks the equivalent
+  nearest the previous target; when that branch leaves the arc it takes the other and traverses the viable arc.
+  Readiness compares wrapped pointing, not raw continuous yaw.
+- `turretSetYaw` accepts `-194.4139..194.4139`; `MAX_YAW_DEG_PER_SECOND` is `577.28` turret deg/s, and the
+  encoder-correction target-jump reset is `12` degrees (about one 50 Hz loop of rated travel).
+- `ZenithPlannerModelTest.turretRangeCoversTheFullCircleAndMatchesTheJavaLimits` and the Node ledger test cover
+  the new model.

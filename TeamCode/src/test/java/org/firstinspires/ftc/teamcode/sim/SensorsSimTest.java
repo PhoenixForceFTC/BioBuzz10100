@@ -182,7 +182,7 @@ class SensorsSimTest {
         }
     }
 
-    @Test void bothAlliancesSpinMoreThanOneTurnWhileAutoAimRespectsDeadZoneAndUnwinds() throws Exception {
+    @Test void bothAlliancesSpinMoreThanOneTurnWhileAutoAimRespectsEndpointsAndTraversesTheArc() throws Exception {
         for (String alliance : new String[]{"Red", "Blue"}) {
             BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot().withCamera(BioBuzzSimHardware.raisedAudienceTags(), true);
             float turn = alliance.equals("Red") ? .35f : -.35f; // Opposite spin directions cover both wraps.
@@ -201,14 +201,15 @@ class SensorsSimTest {
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE) {
                 if (!Double.isNaN(previous)) turned += org.firstinspires.ftc.teamcode.RobotMath.wrap(v.headingRad - previous);
                 previous = v.headingRad;
-                // Turret never enters the rear dead zone (measured, small servo overshoot allowed).
+                // Turret stays inside the hard endpoint arc (measured, small servo overshoot allowed).
                 assertTrue(Math.abs(v.yaw) <= TurretSubsystem.ROTATION_MAX_ANGLE_DEG + 1, "yaw " + v.yaw + " at " + v.tick + " " + s.diagnostic());
                 if (Math.abs(v.yaw) > 150) limitSide = Math.signum(v.yaw);
-                // After reaching one limit it swings back through home to the other side (the long way).
-                if (limitSide != 0 && Math.signum(v.yaw) == -limitSide && Math.abs(v.yaw) > 5) unwound = true;
+                // After reaching one endpoint it traverses the viable arc through home to the other branch.
+                // The bearing keeps moving while the chassis spins, so the turret may cross home only briefly.
+                if (limitSide != 0 && Math.signum(v.yaw) == -limitSide) unwound = true;
             }
             assertTrue(Math.abs(turned) > 2*Math.PI + .5, "robot turned only " + Math.toDegrees(turned) + " deg " + s.diagnostic());
-            assertTrue(unwound, "turret never unwound past home after reaching a limit " + s.diagnostic());
+            assertTrue(unwound, "turret never traversed through home after reaching a limit " + s.diagnostic());
             // After the spin stops, odometry still aims at the selected opening.
             TeleOpTrace.Sample end = s.trace.at(OpModePhase.ACTIVE, 550);
             assertTrue(end.telemetry.contains("Field localization : LOCALIZED"), s.diagnostic());
@@ -223,7 +224,7 @@ class SensorsSimTest {
     }
 
     /**
-     * Steady spin below the synthetic 180 deg/s turret slew: away from the rear dead zone and the long-way
+     * Steady spin below the synthetic 180 deg/s turret slew: away from the hard endpoints and the long-way
      * unwind, the measured turret yaw stays on the plant's true goal bearing every loop, not only after the
      * spin stops. Exercises same-loop servo writes and the aim lead; the sim turret has no servo lag, so this
      * cannot establish the robot's AIM_LEAD_SECONDS.
@@ -254,7 +255,7 @@ class SensorsSimTest {
                         TeleOpFieldReference.nearestSide(truth.y, TurretSubsystem.HiveSide.AUDIENCE));
                 double bearing = Math.toDegrees(TeleOpFieldReference.yawRadians(truth, goal, ShootingConfiguration.MOUNT));
                 double error = Math.abs(TurretSubsystem.normalizeAngleDegrees(bearing - v.yaw));
-                // The rear dead zone and the long-way unwind are excluded: the turret cannot point there.
+                // The endpoint regions and the long-way unwind are excluded: the turret cannot point there.
                 double edge = TurretSubsystem.ROTATION_MAX_ANGLE_DEG - 10;
                 settled = Math.abs(bearing) < edge && Math.abs(v.yaw) < edge && error < 10 ? settled + 1 : 0;
                 if (settled > 10) {
