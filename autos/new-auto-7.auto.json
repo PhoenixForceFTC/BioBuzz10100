@@ -1,0 +1,134 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "new-auto-7",
+  "title": "new-auto-7",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -48,
+      "yIn": 65.687,
+      "headingRad": 0,
+      "provenance": "SET FROM EDITOR"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "transfer",
+      "kind": "transfer",
+      "from": "partner",
+      "to": "hiveRedUpCell",
+      "expectedCount": 4
+    },
+    {
+      "id": "wait",
+      "kind": "wait",
+      "seconds": 6
+    },
+    {
+      "id": "volley",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "FIELD",
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "transferCopy",
+      "kind": "transfer",
+      "from": "robot",
+      "to": "hiveRedUpCell",
+      "expectedCount": 1
+    },
+    {
+      "id": "loadUntilFull",
+      "kind": "command",
+      "name": "loadUntilFull"
+    },
+    {
+      "id": "transfer-2",
+      "kind": "transfer",
+      "from": "flower1",
+      "to": "robot",
+      "expectedCount": 4
+    },
+    {
+      "id": "path1",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -37,
+            "yIn": 63.5,
+            "headingRad": -1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 0,
+        "toRad": 0
+      },
+      "notes": "Replace this path with the real opening move."
+    },
+    {
+      "id": "volley-2",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "FIELD",
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "transfer-3",
+      "kind": "transfer",
+      "from": "robot",
+      "to": "hiveRedUpCell",
+      "expectedCount": 4
+    },
+    {
+      "id": "path2",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -62.5,
+            "yIn": 47.5,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 0,
+        "toRad": 0
+      }
+    }
+  ]
+}
