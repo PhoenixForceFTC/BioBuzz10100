@@ -10,17 +10,21 @@ import java.util.function.DoubleSupplier;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 /**
- * Side linear slide: a single Axon MAX+ in continuous mode on Expansion Hub servo port 5, with its
- * analog feedback (white signal wire) on Control Hub analog port 1. Toggles between fully down and fully up.
+ * Side linear slide: a single Axon MAX+ in continuous mode on Expansion Hub servo port 5, powered from
+ * the 6 V servo injector since 2026-12-14 (it previously ran on the Hub rail), with its analog feedback
+ * (white signal wire) on Control Hub analog port 1. Toggles between fully down and fully up.
  * The shot blocker is permanently attached to the slide and has no servo (the claw was removed).
  *
- * <p>The analog angle only covers one turn, so turns are counted from INIT. The slide must be
- * fully down when the OpMode is initialized.
+ * <p>The 6 V supply gives the rated Axon MAX+ shaft speed (521.74 deg/s) instead of the 4.8 V
+ * Hub-rail speed (428.57 deg/s), about 22% faster. The analog feedback is a 0-3.3 V absolute angle
+ * over one turn and does not change with the servo supply; turns are counted from INIT. The slide
+ * must be fully down when the OpMode is initialized.
  */
 public class LinearSlideSubsystem {
 
     public static final String HW_SLIDE_SERVO = "slide_servo";
     public static final String HW_SLIDE_ENCODER = "slide_encoder";
+    public static final String SERVO_MODEL = "Axon MAX+ (continuous mode)";
     // Set both so that positive power raises the slide and the counted position increases going up.
     // The slide rises when the servo turns COUNTERCLOCKWISE viewed from its face, and the Axon's analog angle
     // FALLS going up (2026-11-20), so the encoder is inverted. On the robot (2026-11-20), REVERSE drove the slide
@@ -55,6 +59,8 @@ public class LinearSlideSubsystem {
     }
 
     private void readEncoder() {
+        // The Axon analog output is 0-3.3 V over one turn and is independent of the servo supply, so the
+        // 6 V injector does not change this scale; maxVoltage is the Control Hub's analog reference.
         voltage = encoder.getVoltage();
         double max = encoder.getMaxVoltage();
         double fraction = max > 0 ? voltage / max : 0.0;
@@ -115,6 +121,8 @@ public class LinearSlideSubsystem {
     }
 
     public void addTelemetry(Telemetry telemetry) {
+        telemetry.addData("Slide Servo", "%s | 6 V injector | %.1f deg/s rated",
+                SERVO_MODEL, LinearSlideController.RATED_SERVO_DEG_PER_SECOND);
         telemetry.addData("Slide State", "%s%s", controller.getState(),
                 controller.getFaultReason().isEmpty() ? "" : ": " + controller.getFaultReason());
         telemetry.addData("Slide Position / Target (deg)", "%.1f / %.1f",
@@ -124,5 +132,7 @@ public class LinearSlideSubsystem {
         telemetry.addData("Slide Power", "%+.2f", controller.getPower());
         telemetry.addData("Slide Max Travel (deg)", "%.1f (%s)", controller.getMaxTravelDeg(),
                 LinearSlideController.TRAVEL_MEASURED ? "measured" : "PLACEHOLDER");
+        telemetry.addData("Slide Rated Full Travel (s)", "%.2f at full power (unloaded, unmeasured)",
+                LinearSlideController.RATED_FULL_TRAVEL_SECONDS);
     }
 }

@@ -10,7 +10,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  * <ul>
  *     <li><b>GP2 Right Stick Click</b>: extend slide fully up (same as competition)</li>
  *     <li><b>GP2 Left Stick Click</b>: home slide fully down (same as competition)</li>
- *     <li><b>GP2 Left Stick Y (hold)</b>: manual slide power at half scale, no limits; push up = up.
+ *     <li><b>GP2 Left Stick Y (hold)</b>: manual slide power at 40% scale, no limits; push up = up.
  *         Release leaves it unpowered until the next extend/home. Use it to find the top.</li>
  *     <li><b>GP2 Back</b>: re-zero: current position becomes fully down</li>
  * </ul>
@@ -18,7 +18,9 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 @TeleOp(name = "Test: Linear Slide", group = "Test")
 public class LinearSlideTestOpMode extends LinearOpMode {
 
-    public static final double MANUAL_POWER_SCALE = 0.5;
+    // 0.4 at the injector's 6 V gives about the same physical manual speed as the old 0.5 at 4.8 V:
+    // 0.5 * 428.57 = 214.29 deg/s, 0.4 * 521.74 = 208.70 deg/s. Keeps the top-finding test controllable.
+    public static final double MANUAL_POWER_SCALE = 0.4;
     public static final double STICK_DEADBAND = 0.1;
 
     @Override
@@ -32,7 +34,7 @@ public class LinearSlideTestOpMode extends LinearOpMode {
                 loop.begin();
                 slide.trackWithoutDriving();
                 telemetry.addLine("Slide must be FULLY DOWN now (INIT = zero).");
-                telemetry.addLine("Exp Hub servo 5: slide_servo (CR) | CH analog 1: slide_encoder");
+                telemetry.addLine("Exp Hub servo 5: slide_servo (CR, 6 V injector) | CH analog 1: slide_encoder");
                 slide.addTelemetry(telemetry);
                 loop.addTelemetry(telemetry); telemetry.update();
             }

@@ -75,7 +75,7 @@ the upstream held-key interface. This is keyboard input, not physical USB gamepa
 
 Robot controls remain those of the selected OpMode. For competition: GP1 1 (A) or GP2 C requests manual
 feed; GP2 Z inhibits it; GP1 C prepares automatic aim/hood/RPM and C+Z requests
-shooting. GP2 2 (B) toggles continuous/staggered. Production unmeasured calibration blocks
+shooting. GP2 2 (B) has no competition function. Production unmeasured calibration blocks
 firing. Hold U for over 0.5 seconds to review full-queue behavior. Sensor keys are environment controls,
 recorded separately from gamepad input, and have no effect on mechanisms absent from the fixture.
 

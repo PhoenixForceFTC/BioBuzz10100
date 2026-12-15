@@ -76,7 +76,7 @@ final class BioBuzzSimHardware {
     }
     BioBuzzSimHardware withTurret() {
         yaw1 = servo("turret_servo_1"); yaw2 = servo("turret_servo_2"); hood = servo("turret_pitch");
-        // Independent team observation: 6100 RPM at 14 V, 28 ticks/rev, 1:1 drive.
+        // Independent team observation: 6100 motor RPM at 14 V, 28 ticks/rev, 20T:28T flywheel belt.
         // Response rate remains synthetic; no calibrated shot/load dynamics.
         flywheel = new FakeMotor(6100.0 / 60 * 28, 10, 28);
         map.register("turret_motor", flywheel);

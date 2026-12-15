@@ -1,6 +1,6 @@
 # BioBuzz SimLoop model and measurement provenance
 
-Updated November 5, 2026. Source: `BioBuzzSimHardware`, `BioBuzzSimModel`, production subsystem constants.
+Updated December 14, 2026. Source: `BioBuzzSimHardware`, `BioBuzzSimModel`, production subsystem constants.
 This is an SDK/lifecycle and coordination model, not a calibrated digital twin. Configuration values
 below are installed-code settings unless explicitly described as physical measurements. Do not tune
 real mechanisms from simulated speed, current, distances or shot outcomes.
@@ -13,11 +13,12 @@ real mechanisms from simulated speed, current, distances or shot outcomes.
 | Intake | intake_motor; no intake encoder; turret encoder on its Expansion Hub port 1 input | Operator-confirmed wiring November 13; turret removes SDK motor-direction sign; never reset shared feedback; no ball-contact model |
 | Transfer | transfer_motor_1 and _2, both FORWARD and mechanically linked on stage 1 (motor 2 moved off the removed back rollers 2026-11-18); motor 1's own encoder on port 2 | Stage 1 (both motors, one command) loads and feeds shots at full open-loop power; every scenario asserts the two motor powers never diverge; its encoder is telemetry only; fixture motor dynamics synthetic, no ball or linkage load |
 | Queue sensor | distance_sensor; digital HIGH, LOW default | Operator or test controls signal; production owns 0.5-second HIGH confirmation, immediate intake stop, 0.5-second stage-1 run-on and immediate LOW recovery |
-| Gate | gate_servo; REVERSE; PWM 500–2500 us, logical .5 closed/.2 open | Asserted physical .5/.8 and 1500/2100 us; .10-s competition gate delay (.20-s diagnostic/autonomous default) is code timing, not loaded clearance proof; direct Expansion Hub supply, no 6 V injection; electrical/loaded gate speed not modeled |
+| Gate | gate_servo; Axon MINI+ (model only, electrical speed unmodeled); REVERSE; PWM 500–2500 us, logical .5 closed/.2464788732 open | Asserted physical .5/.7535211268 and 1500/2007.04 us; .10-s gate delay is code timing, not loaded clearance proof; 6 V servo injector supply since 2026-12-14; electrical/loaded gate speed not modeled |
+| Linear slide | slide_servo; Axon MAX+ continuous (model only); analog feedback on Control Hub analog 1, 45.6 deg raw fully down, angle falls going up | Synthetic unloaded travel at the 6.0 V injector rating (521.74 deg/s, from the 2026-12-14 move), no gravity, friction, load or lag; 0 V before the first tick; actual loaded speed and supply behavior unmeasured |
 | Depollinator | depollinator; 30/355 home, 165/355 deployed; 500–2500 us | Position/PWM commands checked; linkage collision/travel not modeled |
 | Turret | turret_servo_1/_2; 108:20 compound 25:122 (2026-12-10), 355-deg servo span = 392.8279 deg turret travel, software limits ±194.4139 deg; encoder 8192 CPR *122/40 =69.40444 ticks/deg | Independent physical yaw approaches the PWM-derived target at synthetic 180 deg/s; jam freezes physical yaw |
 | Hood | turret_pitch; home .5+28/355; 2:1 servo/hood | Commands bounded by production code; no hood feedback sensor or loaded model |
-| Flywheel | turret_motor; goBILDA 5203 Yellow Jacket, 28 ticks/rev, 6100 observed motor RPM at 14 V; 1:1 output ratio | Team observation November 20 at 14 V (supersedes 5400 RPM, November 1); upstream response rate remains synthetic, no ball impulse or calibrated drag |
+| Flywheel | turret_motor; goBILDA 5203 Yellow Jacket, 28 ticks/rev, 6100 observed motor RPM at 14 V; 20T:28T belt (0.7142857 flywheel/motor) | Team observation November 20 at 14 V (supersedes 5400 RPM, November 1); upstream response rate remains synthetic, no ball impulse or calibrated drag |
 | Battery | Control Hub FakeVoltageSensor =14 V | Synthetic constant; not a battery-sag/electrical/thermal model |
 | Pinpoint | pinpoint; physical offsets +32,-74 mm, physical pod directions X FORWARD / Y REVERSED (hand-push measured 2026-11-13; earlier both REVERSED was an unmeasured assumption), 2000/(32*pi) ticks/mm | Chassis motion drives fake SDK I2C device; production config/reset/calibration/fault handling executes |
 | Camera | limelight; pivot forward50.68184865mm; camera forward from pivot -97.367mm, height332.539mm (from `CAMERA_HEIGHT_MM`), pitch up45deg (from `CAMERA_PITCH_UP_DEG`, updated 2026-12-03 from 50deg, itself from 55deg), yaw0 | Matches documented team mount (offset/height re-measured 2026-12-02); fixture translates/rotates the camera with physical turret yaw |

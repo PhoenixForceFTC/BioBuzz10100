@@ -1,18 +1,21 @@
 # Shooter speed and loaded tuning
 
 The shooter is a [goBILDA 5203 Yellow Jacket 6000 RPM motor](https://www.gobilda.com/5203-series-yellow-jacket-motor-1-1-ratio-24mm-length-8mm-rex-shaft-6000-rpm-3-3-5v-encoder/)
-with 1:1 motor-to-flywheel drive. `ShooterSpeed` configures 6000 RPM at 12 V and
-28 encoder counts/revolution. Motor RPM and flywheel output RPM are equal. The
-6000 RPM catalog no-load speed is a configuration estimate, not a loaded measurement.
+driving the flywheel through a 20T motor pulley and a 28T flywheel pulley (2026-12-14).
+`ShooterSpeed` configures 6000 motor RPM at 12 V and 28 encoder counts/revolution, and
+converts through the belt: 28 motor revolutions per 20 flywheel revolutions, i.e. flywheel
+RPM = motor RPM * 20/28 (0.7142857). Motor and flywheel RPM were equal under the old 1:1 drive.
+The 6000 RPM catalog no-load speed is a configuration estimate, not a loaded measurement.
 `BareMotorSpecifications` holds the separate goBILDA 5000 drivetrain baseline of
 5800 RPM; its [20:80 gear and 30:91 belt reduction](Drivetrain.md) applies only to
-the wheels. Shooter speed and encoder conversion use their own 1:1 configuration.
+the wheels. Shooter speed and encoder conversion use their own 20:28 belt configuration.
 
-Shooter commands, profiles and calibration allow up to 6000 flywheel RPM, with no
-software headroom reserve. Competition TeleOp idles at 3000 flywheel RPM (2026-11-19); the combined bench test
+Shooter commands, profiles and calibration allow up to 4285.714 flywheel RPM (6000 motor RPM
+through the 20:28 belt), with no software headroom reserve. Competition TeleOp idles at 3000 flywheel RPM (2026-11-19); the combined bench test
 has no idle (flywheel off unless RT is held), and its RT target starts at 3000 with +/-100 coarse and +/-10 fine steps. Readiness tolerances
 remain expressed in output RPM. A low battery or continuous ball load can reduce
-achievable speed. Do not widen readiness tolerance to hide that. Re-measure shot
+achievable speed. Do not widen readiness tolerance to hide that. The shot table and PIDF
+gains were not changed for the belt; the team will retune both. Re-measure shot
 rows and loaded PIDF response after this mechanical change; production profiles
 remain uncalibrated.
 
@@ -115,7 +118,7 @@ through the combined bench test's controller toggle. It switches the motor to RU
 loop's cached encoder sample; the hub PIDF loop is not active in that mode.
 
 - Speed error above 80 motor ticks/s (`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND`,
-  about 171 flywheel RPM): bang-bang. Full power when slow; zero power and a FLOAT
+  171 motor RPM and about 122 flywheel RPM at the 20:28 belt): bang-bang. Full power when slow; zero power and a FLOAT
   coast when fast, as the earlier plain bang-bang did. The team chose coasting over
   the reverse-power braking in the source description (November 11, 2026).
 - Error within 80 ticks/s: `(kS + kV * target + kP * error) * 12 / batteryVolts`,
@@ -297,23 +300,24 @@ speed is about 5440 RPM at 12 V. The two-point fit puts kS at 0.038-0.046, so th
 and implies 5621 RPM free at 12 V, above the measured ceiling. kS and kP are otherwise
 unchanged. This is an unloaded
 fit only: loaded sag, overshoot and recovery still require the RT + LT trials above.
-Two free-speed fits now coexist by design: `REPORTED_MAX_OBSERVED_RPM` (6100 RPM at
-14 V, 5229 RPM at 12 V) still drives the PIDF F coefficient and the `Shooter speed
-headroom estimate`, so that line reads about 101% at a 6000 RPM target on a 13.6 V pack
-even though the wheel reaches about 6154 RPM there; the fusion fit uses about 5440 RPM at
-12 V. The bench, both competition TeleOps and autonomous share the new default.
+Two free-speed fits now coexist by design: `REPORTED_MAX_OBSERVED_RPM` (6100 motor RPM at
+14 V, 5229 motor RPM at 12 V) still drives the PIDF F coefficient and the `Shooter speed
+headroom estimate`, so that line reads about 101% at a 4285.714 flywheel-RPM target (6000 motor RPM) on a 13.6 V pack
+even though the motor reaches about 6154 RPM there; the fusion fit uses about 5440 motor RPM at
+12 V. All of these gains and fits are motor-shaft values, so the 2026-12-14 20:28 belt
+changed the flywheel-RPM conversion but not the gains. The bench, both competition TeleOps and autonomous share the default.
 Verification: 390 unit tests pass; the two simulation suites keep their five documented
 pre-existing failures; no robot run.
 
 ## November 20 maximum-speed observation: 6100 RPM at 14 V
 
-The team measured the installed flywheel at 6100 RPM maximum at full power and 14 V,
+The team measured the installed flywheel motor at 6100 motor RPM maximum at full power and 14 V,
 superseding the November 1 report of 5400 RPM below. `REPORTED_MAX_OBSERVED_RPM` is now
 6100, which lowers the PIDF feedforward to about 13.429 at 12 V and the initial fusion kV to
 about 0.000392. The old 5400 RPM value overstated the power needed for a target speed, which
 is consistent with the fusion controller holding about 150 RPM above operating targets
-(inside the 80 ticks/s band, so it never coasted). The 6000 RPM command ceiling and
-100 RPM readiness tolerance are unchanged. These are still starting values: kV, kS and kP
+(inside the 80 ticks/s band, so it never coasted). The 6000 motor RPM command ceiling (4285.714
+flywheel RPM since the 2026-12-14 belt) and 100 RPM readiness tolerance are unchanged. These are still starting values: kV, kS and kP
 need the unloaded and loaded tuning passes on the robot.
 
 The same day the team tuned the fusion gains on the robot: kS 0.04, kV 0.00038404662763466,

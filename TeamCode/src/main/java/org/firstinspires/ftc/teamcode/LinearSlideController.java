@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode;
 /**
  * Hardware-free slide control: counts Axon analog turns and drives toward fully down (0) or
  * fully up ({@link #MAX_TRAVEL_DEG}). Positive power and positive position both mean UP.
+ * The slide servo has been powered from the 6 V servo injector since 2026-12-14, so the timeout
+ * and rated-travel figures below use the Axon MAX+ 6.0 V speed, not the old 4.8 V Hub-rail speed.
  * Called once per loop; never blocks.
  */
 public final class LinearSlideController {
@@ -14,6 +16,11 @@ public final class LinearSlideController {
     // slide can move another 70 deg, so 700 deg (about 1.94 turns).
     public static final double MAX_TRAVEL_DEG = 630.0 + 70.0;
     public static final boolean TRAVEL_MEASURED = true;
+
+    /** Axon MAX+ rated shaft speed on the slide's 6 V injector supply (deg/s). */
+    public static final double RATED_SERVO_DEG_PER_SECOND = AxonMaxPlus.DEGREES_PER_SECOND_AT_6V;
+    /** Unloaded full travel at the rated 6 V speed (s); the controller timeout keeps a 4x margin. */
+    public static final double RATED_FULL_TRAVEL_SECONDS = MAX_TRAVEL_DEG / RATED_SERVO_DEG_PER_SECOND;
 
     // Proportional power per degree of error; 100 deg of error requests full power.
     public static final double KP_POWER_PER_DEG = 0.01;
@@ -33,9 +40,12 @@ public final class LinearSlideController {
     public static final double STALL_MIN_PROGRESS_DEG = 5.0;
     // Moving this far the wrong way means SERVO_DIRECTION / ENCODER_INVERTED disagree.
     public static final double WRONG_WAY_DEG = 30.0;
-    // Overall limit: 1 s plus the travel at a quarter of the rated Axon MAX+ speed.
+    // Overall limit: 1 s plus the travel at a quarter of the rated Axon MAX+ speed on the 6 V injector
+    // (521.74 deg/s; the old 4.8 V Hub rail was 428.57 deg/s). At 6 V this is 6.37 s instead of 7.53 s,
+    // and the unloaded full-travel time is 1.34 s instead of 1.63 s.
+    public static final double TIMEOUT_SPEED_FRACTION = 0.25;
     public static final double MOVE_TIMEOUT_SECONDS =
-            1.0 + MAX_TRAVEL_DEG / (0.25 * AxonMaxPlus.DEGREES_PER_SECOND_AT_6V);
+            1.0 + MAX_TRAVEL_DEG / (TIMEOUT_SPEED_FRACTION * RATED_SERVO_DEG_PER_SECOND);
     // The analog angle is ambiguous past half a turn per loop.
     public static final double MAX_UNWRAP_STEP_DEG = 180.0;
 

@@ -3,12 +3,19 @@ package org.firstinspires.ftc.teamcode.sim;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import java.lang.reflect.Proxy;
+import org.firstinspires.ftc.teamcode.GateSubsystem;
 import org.horizon36596.simloop.opmode.GamepadScript;
 import org.horizon36596.simloop.opmode.OpModePhase;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class GateSimTest {
+    /** REVERSE maps the logical open position to 1-open on the wire; the fake reports that pulse in microseconds. */
+    private static double openPulseUs() {
+        return GateSubsystem.MIN_PULSE_US + (1 - GateSubsystem.OPEN_POSITION)
+                * (GateSubsystem.MAX_PULSE_US - GateSubsystem.MIN_PULSE_US);
+    }
+
     private TeleOpScenario gate(String name, double dt, int ticks, GamepadScript script) throws Exception {
         TeleOpScenario s = new TeleOpScenario(name, "GateTestOpMode", BioBuzzSimHardware.gate(), dt, 2, ticks, script);
         s.run();
@@ -30,17 +37,16 @@ class GateSimTest {
                 g.left_trigger = t == 0 ? .099f : t == 1 ? .101f : 0);
         assertEquals(1500, s.trace.at(OpModePhase.ACTIVE, 0).gatePulseUs, 0);
         TeleOpTrace.Sample opened = s.trace.at(OpModePhase.ACTIVE, 1);
-        assertEquals(.2, opened.gatePosition, 1e-9, s.diagnostic());
-        assertEquals(.8, opened.gatePhysical, 1e-9, s.diagnostic());
-        assertEquals(2100, opened.gatePulseUs, 0, s.diagnostic());
+        assertEquals(GateSubsystem.OPEN_POSITION, opened.gatePosition, 1e-9, s.diagnostic());
+        assertEquals(1 - GateSubsystem.OPEN_POSITION, opened.gatePhysical, 1e-9, s.diagnostic());
+        assertEquals(openPulseUs(), opened.gatePulseUs, 1, s.diagnostic());
         assertFalse(opened.feedAllowed);
         assertEquals(1500, s.trace.at(OpModePhase.ACTIVE, 2).gatePulseUs, 0);
     }
 
     @Test void repeatedOpenDoesNotRestartDelayButCloseReopenDoes() throws Exception {
         for (double dt : new double[] {.02, .01}) {
-            int delayTicks = (int) Math.round(
-                    org.firstinspires.ftc.teamcode.GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS / dt);
+            int delayTicks = (int) Math.round(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS / dt);
             int closeTick = delayTicks + 3, reopenTick = closeTick + 1;
             TeleOpScenario s = gate("gate-delay", dt, reopenTick + delayTicks + 2, (p, t, g, g2) ->
                     g.left_trigger = t == closeTick ? 0 : 1);
@@ -55,7 +61,7 @@ class GateSimTest {
 
     @Test void stopWhileOpenAndBeforeStartClosesGate() throws Exception {
         TeleOpScenario open = gate("gate-stop-open", .02, 4, (p, t, g, g2) -> g.left_trigger = 1);
-        assertEquals(2100, open.trace.at(OpModePhase.ACTIVE, 3).gatePulseUs, 0);
+        assertEquals(openPulseUs(), open.trace.at(OpModePhase.ACTIVE, 3).gatePulseUs, 1);
         gate("gate-stop-before-start", .02, 0, (p, t, g, g2) -> g.left_trigger = 1);
     }
 

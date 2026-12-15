@@ -77,7 +77,7 @@ Checked for every command: parameter names, types, `min`/`max`, defaults and enu
 | `turretHome` | timeoutSeconds (5) | turretYaw, gate, transfer | — | Clears trims now (B, fixed) |
 | `turretSetYaw`, `turretAdjustYaw`, `turretHold`, `waitTurretReady` | yawDeg [-194.4139, 194.4139], deltaDeg [-388.8278, 388.8278], timeoutSeconds | turretYaw | — | OK; range widened 2026-12-10 for the new gear train (delta bound rounded inward inside the 388.827868... Java limit) |
 | `hoodSet`, `hoodAdjust`, `hoodHome`, `waitHoodReady` | travelDeg [0, 30], deltaDeg [-30, 30] | hood | — | OK |
-| `flywheelSetRpm`, `flywheelSpinUp`, `flywheelStop`, `flywheelIdle` | rpm [0 or 1, 6000] | flywheel (+gate, transfer for stop) | — | OK |
+| `flywheelSetRpm`, `flywheelSpinUp`, `flywheelStop`, `flywheelIdle` | rpm [0 or 1, 4285.714] | flywheel (+gate, transfer for stop) | — | OK (2026-12-14 20T:28T belt cap) |
 | `selectTarget`, `aim`, `aimOff`, `aimTrim` | side, frame, spin; trims ±10/±5/±500 | turretYaw, hood, flywheel, gate, transfer | — | `aim` holds the manual RPM without a solution (B, fixed) |
 | `shoot` | seconds | 5 shooter channels | **L 4** | Launch model: **C, fixed** |
 | `prepareShotPreset` | preset | 5 shooter channels | — | OK |

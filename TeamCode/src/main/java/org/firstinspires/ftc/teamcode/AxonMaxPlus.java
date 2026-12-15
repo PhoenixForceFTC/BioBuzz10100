@@ -1,6 +1,9 @@
 package org.firstinspires.ftc.teamcode;
 
-/** Shared Axon MAX+ specification for turret rotation, hood, and depollinator; excludes the gate. */
+/**
+ * Shared Axon MAX+ specification for turret rotation, hood, depollinator and the continuous slide.
+ * The gate is a separate Axon model since 2026-12-13; see {@link AxonMiniPlus}.
+ */
 public final class AxonMaxPlus {
     private AxonMaxPlus() { }
 

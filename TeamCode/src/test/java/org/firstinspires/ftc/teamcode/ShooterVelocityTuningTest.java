@@ -86,9 +86,11 @@ public class ShooterVelocityTuningTest {
         assertEquals(base, ShooterVelocityTuning.feedforward(12, Double.NaN), 1e-9);
     }
     @Test public void fullSpeedTargetUsesTheConfiguredMaximumWithoutReserve() {
-        assertEquals(1, ShooterVelocityTuning.estimatedFreeSpeedUsage(6100, 14), 1e-9);
-        assertEquals(6000.0 / 6100, ShooterVelocityTuning.estimatedFreeSpeedUsage(6000, 14), 1e-9);
-        assertEquals(6000, ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM, 0);
+        assertEquals(1, ShooterVelocityTuning.estimatedFreeSpeedUsage(
+                ShooterSpeed.REPORTED_MAX_OBSERVED_FLYWHEEL_RPM, 14), 1e-9);
+        assertEquals(6000.0 / 6100, ShooterVelocityTuning.estimatedFreeSpeedUsage(
+                ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM, 14), 1e-9);
+        assertEquals(6000.0 * 20 / 28, ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM, 1e-9);
         assertTrue(ShooterVelocityTuning.estimatedFreeSpeedUsage(ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM, 10) > 1);
         assertEquals(0, ShooterVelocityTuning.estimatedFreeSpeedUsage(0, 12), 0);
     }

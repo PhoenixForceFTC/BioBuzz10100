@@ -34,15 +34,13 @@
       }
     },
     {
-      "id": "intakeOn",
+      "id": "loadUntilFull",
       "kind": "command",
-      "name": "intakeOn",
-      "notes": "Intake runs through the drive so the garden line is swept as the robot passes it, not after."
-    },
-    {
-      "id": "loadOn",
-      "kind": "command",
-      "name": "loadOn"
+      "name": "loadUntilFull",
+      "args": {
+        "seconds": 3
+      },
+      "notes": "Bounded settle after the garden pass; ends early on a confirmed full queue."
     },
     {
       "id": "path1",
@@ -65,15 +63,6 @@
         "toRad": 3.1416
       },
       "speedFraction": 0.3
-    },
-    {
-      "id": "loadUntilFull",
-      "kind": "command",
-      "name": "loadUntilFull",
-      "args": {
-        "seconds": 3
-      },
-      "notes": "Bounded settle after the garden pass; ends early on a confirmed full queue."
     },
     {
       "id": "transfer-garden",
