@@ -1418,3 +1418,55 @@ section (corner rehome at INIT, fusion flywheel RPM, field rehome).
 Limits: no robot run with the new gear train. The simulated plant uses the commanded geometry, not
 measured gear backlash, servo deadband or loaded speed; endpoint margin and encoder sign still need
 the on-robot check in [ZenithParityAudit.md](ZenithParityAudit.md) item 7.
+
+## Limelight lens height and pivot offset re-measured (2026-12-13)
+
+Change: the lens center is now **334 mm** above the tiles (was 332.539) and **98.65073001 mm** behind
+the turret pivot along the muzzle axis (was 97.367), both measured with the turret facing robot-forward.
+Mount pitch remains **45 degrees**, yaw remains 0 relative to the muzzle, and nothing on the Limelight
+hardware configuration page changed: pipeline 0, 36h11 tags, 3.25-in. tag size and the camera settings
+stay as before.
+
+`ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM` is now `-98.65073001` and
+`ShootingConfiguration.CAMERA_HEIGHT_MM` is now `334`. They feed `ShootingConfiguration.MOUNT`, so
+`ShotCoordinator` in `RedMecanumTeleOp`, `BlueMecanumTeleOp`, `AutoAimTestOpMode`, `BioBuzzRobot` and
+`PlannerRobot`, plus `TurretSubsystem.LIMELIGHT_LENS_HEIGHT_MM`, `GoalStateObserver` /
+`GoalStateTestOpMode`, `LimelightObservation`, `ShotCalibrationExport`, `BioBuzzSimHardware` and every
+camera observation path use the new geometry. The competition wrappers, both camera-only test OpModes,
+the bench tests that read `MOUNT`, and autonomous are unchanged in behavior; only the shared mount
+constants moved. Autonomous aiming still uses field odometry and does not apply TeleOp vision pose
+correction.
+
+Updated `autos/robot.json` (`shooter.robotGeometry.limelight`: `fromPivotMm.forwardMm = -98.65073001`,
+`heightMm = 334`, derived `fromPivotIn` / `positionAtHomeIn`) and deployed the managed Zenith assets
+(`TeamCode/src/main/assets/autos/robot.json`, `deployment-manifest.json`), so every pre-existing auto
+and the Zenith planner model carry the new mount. Updated
+`tools/path-planner/biobuzz-path-planner-v4.html` (`fromPivotForwardMm: -98.65073001`, `heightMm: 334`)
+and `GeometryAndPoseTest` (home/lens position and the robot-centre offset, now 47.96888136 mm behind
+robot centre with the muzzle forward). `AimAngleSensitivityTest` now reads the shared camera-forward
+constant instead of a literal. `PhysicalLimelightFrameTest` keeps its explicit 55-degree capture-time
+mount (99.53073974 mm behind the pivot, 337 mm high) so the recorded 2026-11-05 / 2026-11-13 frames
+keep their own geometry.
+
+Updated documentation in `README.md`, `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md`,
+`doc/CompetitionTeleOp.md`, `doc/SoftwareConfiguration.md`, `doc/LimelightGoalStateDiagnostics.md`,
+`doc/SimLoopRobotModel.md`, `doc/ZenithIntegrationAudit.md`, `doc/HardwareReviewImplementationPlan.md`,
+`doc/HardwareReviewImplementationStatus.md`, `doc/HardwareSoftwareReview.md` and
+`doc/TurretAimAngleAudit.md`.
+
+Verification: `npm run zenith:validate` (0 errors; the same routine warnings as before),
+`npm run zenith:test` (21/21), `npm run zenith:deploy` and `npm run zenith:check` (0 writes/removals),
+`:TeamCode:testDebugUnitTest` (51 suites, 410 tests, 0 failures/errors/skips),
+`:TeamCode:assembleDebug`, `:TeamCode:lintDebug` and `scripts/check-zenith-apk.ps1` (10 packaged
+assets match the manifest). `:TeamCode:simTeleOpTest --tests "*SensorsSimTest"` passed 9/9 with the new
+height/offset. `:TeamCode:simTeleOpTest --tests "*CompetitionSimTest"` ran 17 tests with 14 passing;
+the same three pre-existing failures remain (`bothAlliancesCornerRehomeDuringInitCalibrationWaitsForSettledPinpoint`,
+`bothAlliancesRegulateTheFlywheelWithBangBangFusion` at 1281.47 vs 1400 RPM, and
+`bothAlliancesFieldRehomeInInitAndActiveUsesPressEdgesWithoutCamera` at -1.643625 vs -1.566319 m).
+
+Limits: these are measured mount values, not a physical acceptance run. The synthetic camera model and
+all desktop checks now use 334 mm / 98.65073001 mm, but no new on-robot frames have been captured at
+this position. Verify with `Test: Limelight Goal State 3D` that the computed tag heights and planes
+shift by the expected 1.461 mm and that corner/field rehome still refines, then confirm aim and range in
+`Test: Auto Aim`. No OpMode or simulation test was added or renamed, so `simloop/opmode-coverage.json`
+and `tools/teleop-test-baseline.json` are unchanged.

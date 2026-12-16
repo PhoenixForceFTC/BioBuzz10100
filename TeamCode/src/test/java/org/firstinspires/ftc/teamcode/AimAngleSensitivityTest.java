@@ -304,7 +304,7 @@ public class AimAngleSensitivityTest {
     @Test public void cameraYawOffsetIsConstantAcrossTheSweep() {
         double[] error = new double[BETA_DEG.length];
         for (int i = 0; i < BETA_DEG.length; i++) {
-            PoseHistory history = localize(BETA_DEG[i],1,mount(45,3,-97.367));
+            PoseHistory history = localize(BETA_DEG[i],1,mount(45,3,ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM));
             assertNotNull(history);
             error[i] = commandedDeg(history) - internalYaw(BETA_DEG[i]);
         }
@@ -319,10 +319,10 @@ public class AimAngleSensitivityTest {
      * a self-check, not a candidate for a silent 15 deg miss.
      */
     @Test public void cameraPitchErrorIsRejectedOrHarmless() {
-        assertNotNull("1 deg pitch error passes the geometry check",localize(30,1,mount(46,0,-97.367)));
-        assertNotNull("3 deg pitch error passes the geometry check",localize(30,1,mount(48,0,-97.367)));
-        assertNull("5 deg pitch error is rejected",localize(30,1,mount(50,0,-97.367)));
-        PoseHistory accepted = localize(30,1,mount(48,0,-97.367));
+        assertNotNull("1 deg pitch error passes the geometry check",localize(30,1,mount(46,0,ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM)));
+        assertNotNull("3 deg pitch error passes the geometry check",localize(30,1,mount(48,0,ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM)));
+        assertNull("5 deg pitch error is rejected",localize(30,1,mount(50,0,ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM)));
+        PoseHistory accepted = localize(30,1,mount(48,0,ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM));
         assertEquals("An accepted pitch error does not move the aim command",
                 internalYaw(30),commandedDeg(accepted),.05);
     }

@@ -84,6 +84,12 @@ unchanged. From the corner-rehome pose the same-side raised tags now sit about 1
 The lower edge of the 41-deg vertical FOV is now 24.5 deg above horizontal and reaches roughly 81 in
 horizontal camera distance, pending on-field confirmation with `Test: Limelight Goal State 3D`.
 
+Hardware re-measure (2026-12-13): the lens center is now **334 mm above the tiles** (was 332.539) and
+**98.65073001 mm behind the turret pivot** along the muzzle axis (was 97.367);
+`ShootingConfiguration.CAMERA_HEIGHT_MM` / `CAMERA_FORWARD_FROM_PIVOT_MM` and the SimLoop/Zenith
+geometry use those values. The 45-degree pitch, lens yaw, pipeline 0, 36h11 / 3.25-in. tags and the
+camera settings are unchanged; nothing on the Limelight hardware configuration page changed.
+
 Competition/Auto Aim `Vision decision` describes current processing, while
 `Pose fusion decision` preserves the pose-history result separately.
 `Field localization` distinguishes a fresh field reference, stale/unready odometry with
