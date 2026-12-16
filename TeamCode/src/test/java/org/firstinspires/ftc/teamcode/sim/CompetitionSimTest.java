@@ -584,7 +584,7 @@ class CompetitionSimTest {
                 } else openedAt = Double.NaN;
                 if (v.tick >= 160 && v.tick < 170) assertEquals(1, v.transfer1Power, s.diagnostic());
             }
-            assertEquals(165.0/355, s.trace.at(OpModePhase.ACTIVE, 55).depollinator, 1e-9);
+            assertEquals(150.0/355, s.trace.at(OpModePhase.ACTIVE, 55).depollinator, 1e-9);
             assertStopped(h);
         }
     }

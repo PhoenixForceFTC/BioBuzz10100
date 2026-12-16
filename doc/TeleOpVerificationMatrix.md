@@ -1592,3 +1592,23 @@ Verification: `npm run zenith:validate` (0 errors), `npm run zenith:deploy` (2 w
 debug APK packaged) and full `:TeamCode:simTeleOpTest` (6 suites / 51 tests, 0 failures). No robot
 run or deployment; the 41-degree-from-vertical measurement and the corner fallback still need
 on-robot confirmation with `Test: Limelight Goal State 3D`.
+
+## Depollinator deployment reduced to 120 degrees (2026-12-16)
+
+Change: the depollinator's clockwise deployment travel is reduced from **135 to 120 degrees**
+(`DepollinatorSubsystem.DEPLOY_TRAVEL_CW_DEG = 120.0`), so deployed is 150 degrees (`0.42254` PWM)
+instead of 165 degrees (`0.46479`) from the 30-degree (`0.08451`) home; reduced from 165 to clear the
+turret. Applied from the `V1.0.1` stash (`!!GitHub_Desktop<V1.0.1>`) onto V1, where `TUNING_VERIFIED`
+was already true. `TurretAllianceTest`, `CompetitionSimTest` and `MechanismsSimTest` expect the
+150/355 commanded position; `autos/robot.json` (and its deployed asset) update the
+`depollinatorDeploy` summary; docs updated in `TeamCode/.../readme.md`, `MecanumTeleOp` javadoc,
+`CompetitionTeleOp.md`, `SimLoopRobotModel.md`, `SoftwareConfiguration.md` (0.23 s for 120 degrees),
+`ZenithAutonomousImplementationPlan.md`, `ZenithIntegrationAudit.md` and
+`doc/archive/ZenithAuthoringGuide.md`.
+
+Verification: `npm run zenith:validate` (0 errors), `npm run zenith:test` (21/21),
+`npm run zenith:deploy` (1 write: manifest), `npm run zenith:check` (0 writes/removals),
+`:TeamCode:testDebugUnitTest :TeamCode:assembleDebug` (51 suites / 411 tests, 0 failures/errors/skips;
+debug APK packaged), `:TeamCode:simTeleOpTest --tests '*CompetitionSimTest' --tests '*MechanismsSimTest'`
+(2 suites / 29 tests, 0 failures). No robot run or deployment; loaded depollinator travel and turret
+clearance still need on-robot confirmation.

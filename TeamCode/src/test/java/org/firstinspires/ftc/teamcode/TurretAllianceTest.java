@@ -57,8 +57,8 @@ public class TurretAllianceTest {
 
     @Test public void depollinatorDeploysClockwiseFromThirtyDegreeUpPosition() {
         assertEquals(30.0 / 355.0, DepollinatorSubsystem.HOME_ANGLE_DEG / DepollinatorSubsystem.SERVO_TRAVEL_DEG, 1e-9);
-        assertEquals(135.0, DepollinatorSubsystem.DEPLOYED_ANGLE_DEG - DepollinatorSubsystem.HOME_ANGLE_DEG, 1e-9);
-        assertEquals(165.0 / 355.0, DepollinatorSubsystem.DEPLOYED_ANGLE_DEG / DepollinatorSubsystem.SERVO_TRAVEL_DEG, 1e-9);
+        assertEquals(120.0, DepollinatorSubsystem.DEPLOYED_ANGLE_DEG - DepollinatorSubsystem.HOME_ANGLE_DEG, 1e-9);
+        assertEquals(150.0 / 355.0, DepollinatorSubsystem.DEPLOYED_ANGLE_DEG / DepollinatorSubsystem.SERVO_TRAVEL_DEG, 1e-9);
         assertEquals(com.qualcomm.robotcore.hardware.Servo.Direction.FORWARD, DepollinatorSubsystem.SERVO_DIRECTION);
     }
 }

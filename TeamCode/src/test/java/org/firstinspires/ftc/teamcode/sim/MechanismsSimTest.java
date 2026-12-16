@@ -77,7 +77,7 @@ class MechanismsSimTest {
             a.b = p == OpModePhase.ACTIVE && t >= 30;   // B homes and wins over the held X
         });
         s.run();
-        assertEquals(165.0/355, s.trace.at(OpModePhase.ACTIVE, 20).depollinator, 1e-9);
+        assertEquals(150.0/355, s.trace.at(OpModePhase.ACTIVE, 20).depollinator, 1e-9);
         assertEquals(30.0/355, s.trace.at(OpModePhase.ACTIVE, 40).depollinator, 1e-9);
         assertEquals(Math.round(500 + 2000 * 30.0/355), s.hardware.depollinator.getPulseWidth(), 1e-6);
     }

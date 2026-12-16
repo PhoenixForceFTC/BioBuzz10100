@@ -18,7 +18,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  * <ul>
  *     <li><b>Gamepad 1 Left Stick</b>: Forward / Backward & Strafe translation</li>
  *     <li><b>Gamepad 1 Right Stick X</b>: Chassis rotation at full stick speed, also while RT auto-aims (no turn cap)</li>
- *     <li><b>Gamepad 1 B / X</b>: Home the depollinator to 30 deg (arm up) / deploy it 135 deg CW to 165 deg (arm down). Home wins when both are held</li>
+ *     <li><b>Gamepad 1 B / X</b>: Home the depollinator to 30 deg (arm up) / deploy it 120 deg CW to 150 deg (arm down). Home wins when both are held</li>
  *     <li><b>Gamepad 1 / 2 Right / Left Stick Click</b>: Linear slide (shot blocker) fully up / fully down</li>
  *     <li><b>Turret aim</b>: GP1 RT aims at the nearest cell of the alliance hive, following the side of the
  *         field the robot is on (5 cm midline hysteresis). GP2 RS-X jogs the turret while RT is released;
@@ -270,7 +270,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 double yaw = gamepad1.right_stick_x; // Full rotation speed, also while auto aiming.
 
                 drivetrain.driveRobotCentricRateLimited(axial, lateral, yaw, dt); // Ramps reversals: gear slip.
-                // GP1 B homes the depollinator (30 deg, arm up); GP1 X deploys it (165 deg, arm down).
+                // GP1 B homes the depollinator (30 deg, arm up); GP1 X deploys it (150 deg, arm down).
                 // Home wins simultaneous presses.
                 boolean homeDepollinator = gamepad1.b;
                 boolean deployDepollinator = gamepad1.x;

@@ -440,7 +440,7 @@
     },
     {
       "name": "depollinatorDeploy",
-      "summary": "Latch 135-degree CW deployment from 30-degree home; settle is a 1-second UNMEASURED estimate. The editor checks the depollinator-up box only: footprint.expandedIn is the measured up envelope, and the deployed 357.283 mm front (542.458 mm total) is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn for the planner overlay. Deploy after leaving the wall.",
+      "summary": "Latch 120-degree CW deployment (to 150 degrees) from 30-degree home; settle is a 1-second UNMEASURED estimate. The editor checks the depollinator-up box only: footprint.expandedIn is the measured up envelope, and the deployed 357.283 mm front (542.458 mm total) is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn for the planner overlay. Deploy after leaving the wall.",
       "estimateS": "0",
       "requires": [
         "depollinator"

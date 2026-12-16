@@ -16,10 +16,10 @@ public class DepollinatorSubsystem {
     // Match the existing Axon MAX+ configuration: positional mode, 355-degree programmed travel.
     public static final double SERVO_TRAVEL_DEG = AxonMaxPlus.PROGRAMMED_TRAVEL_DEG;
     public static final double HOME_ANGLE_DEG = 30.0;
-    public static final double DEPLOY_TRAVEL_CW_DEG = 135.0;
+    public static final double DEPLOY_TRAVEL_CW_DEG = 120.0;
     public static final double DEPLOYED_ANGLE_DEG = HOME_ANGLE_DEG + DEPLOY_TRAVEL_CW_DEG;
     // Viewed from the output shaft: program increasing PWM = CW, with no direction inversion.
-    // Home/up is 30/355 = 0.08451; deployed is 165/355 = 0.46479 (135 deg CW).
+    // Home/up is 30/355 = 0.08451; deployed is 150/355 = 0.42254 (120 deg CW; reduced from 165 to clear the turret).
     public static final Servo.Direction SERVO_DIRECTION = Servo.Direction.FORWARD;
     // Conservative SET BY HAND estimate, not measured travel or position feedback.
     public static final double SETTLE_ESTIMATE_SECONDS = 1.0;
