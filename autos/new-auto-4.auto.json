@@ -3,13 +3,14 @@
   "formatVersion": 4,
   "name": "new-auto-4",
   "title": "new-auto-4",
+  "description": "Red solo 3-volley route: preload into the raised SOUTH cell, flower0, far volley, flower1, then the far volley that tips the hive back for TeleOp. Every pose is authored and unmeasured.",
   "alliance": "RED",
   "start": {
     "pose": {
-      "xIn": -13.5,
-      "yIn": -65.687,
-      "headingRad": 3.1416,
-      "provenance": "SET FROM EDITOR"
+      "xIn": -31.5,
+      "yIn": -64.71,
+      "headingRad": 1.5708,
+      "provenance": "SET BY HAND (unmeasured): rear face flush with the audience wall (y = -72), facing +Y so the first move drives straight off the wall without turning."
     },
     "holds": {
       "pollen": 4
@@ -17,65 +18,51 @@
   },
   "steps": [
     {
-      "id": "volley",
+      "id": "volley-south",
       "kind": "command",
       "name": "volley",
       "args": {
-        "side": "NEAREST",
+        "side": "AUDIENCE",
         "frame": "FIELD",
         "seconds": 1.5,
-        "readyTimeoutSeconds": 1,
+        "readyTimeoutSeconds": 2.5,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
-      }
+      },
+      "expect": {
+        "launchesInto": "hiveRedUpCell",
+        "count": 4
+      },
+      "notes": "SOUTH cell starts up with 3 nectar: the 4-pollen preload tips it. The cell dumps into floorRedGardenSide and the hive faces NORTH, which needs 8 pollen to tip again."
     },
     {
-      "id": "loadUntilFull",
-      "kind": "command",
-      "name": "loadUntilFull"
-    },
-    {
-      "id": "path1",
+      "id": "path-exit-wall",
       "kind": "path",
       "segments": [
         {
-          "kind": "bezier",
+          "kind": "line",
           "from": "current",
-          "control": [
-            {
-              "xIn": -37.5,
-              "yIn": -59,
-              "provenance": "SET FROM EDITOR"
-            }
-          ],
           "to": {
-            "xIn": -62.09,
-            "yIn": -65.687,
+            "xIn": -31.5,
+            "yIn": -53,
             "headingRad": 1.5708,
-            "provenance": "SET FROM EDITOR"
+            "provenance": "SET BY HAND (unmeasured): 19 in off the audience wall, past the half-diagonal, so the next path may turn without a corner crossing the wall."
           }
         }
       ],
       "heading": {
-        "mode": "linear",
-        "fromRad": 3.1416,
-        "toRad": 3.1416
+        "mode": "constant",
+        "headingRad": 1.5708
       },
-      "notes": "Replace this path with the real opening move."
+      "speedFraction": 0.6,
+      "notes": "Straight forward off the wall before any turn; the robot starts with its rear flush against it."
     },
     {
-      "id": "transfer-4",
-      "kind": "transfer",
-      "from": "gardenRed",
-      "to": "robot",
-      "expectedCount": 4
-    },
-    {
-      "id": "path2",
+      "id": "path-flower0",
       "kind": "path",
       "segments": [
         {
@@ -83,289 +70,194 @@
           "from": "current",
           "control": [
             {
-              "xIn": -44.5,
-              "yIn": 33,
-              "provenance": "SET FROM EDITOR"
+              "xIn": -45,
+              "yIn": -24,
+              "provenance": "SET BY HAND (unmeasured): swings west of the hive and arrives facing the west wall."
+            }
+          ],
+          "to": {
+            "xIn": -55.8,
+            "yIn": -24,
+            "headingRad": 3.1416,
+            "provenance": "SET BY HAND (unmeasured): head-on at flower0, 1.4 in short of its foot for the up envelope; the deployed depollinator reaches into the retrieval opening."
+          }
+        }
+      ],
+      "heading": {
+        "mode": "tangent"
+      },
+      "notes": "Turns only after path-exit-wall has cleared the audience wall; ends facing flower0."
+    },
+    {
+      "id": "depollinatorDeploy-flower0",
+      "kind": "command",
+      "name": "depollinatorDeploy",
+      "notes": "Deploy at the flower so the arm sweeps into the retrieval opening; the 1 s settle is unmeasured and load-flower0 covers it."
+    },
+    {
+      "id": "load-flower0",
+      "kind": "command",
+      "name": "loadUntilFull",
+      "args": {
+        "seconds": 2.5
+      },
+      "expect": {
+        "collectFrom": "flower0",
+        "count": 4
+      },
+      "notes": "Bounded intake/load at flower0; ends early on a confirmed full queue. Declares the four flower pollen so the ledger tracks them."
+    },
+    {
+      "id": "depollinatorHome-flower0",
+      "kind": "command",
+      "name": "depollinatorHome",
+      "notes": "Retract before reversing away from the flower."
+    },
+    {
+      "id": "path-retreat",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -45,
+            "yIn": -24,
+            "headingRad": 3.1416,
+            "provenance": "SET BY HAND (unmeasured): backs straight east, 27 in clear of the west wall, before the next turn."
+          }
+        }
+      ],
+      "heading": {
+        "mode": "constant",
+        "headingRad": 3.1416
+      },
+      "speedFraction": 0.5,
+      "notes": "Reverse straight back: turning at the flower would sweep a corner through its foot."
+    },
+    {
+      "id": "path-staging",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -40,
+              "yIn": -4,
+              "provenance": "SET BY HAND (unmeasured): stays west of the hive frame bar and its west foot, and of the loading zone."
             }
           ],
           "to": {
             "xIn": -24,
-            "yIn": 44,
-            "headingRad": -3.1416,
-            "provenance": "SET FROM EDITOR"
+            "yIn": 50,
+            "headingRad": 1.283,
+            "provenance": "SET BY HAND (unmeasured): NORTH-side staging pose, legal for the raised FAR cell (y >= 24.58)."
           }
         }
       ],
       "heading": {
-        "mode": "linear",
-        "fromRad": 3.1416,
-        "toRad": 1.3212
-      }
-    },
-    {
-      "id": "depollinatorDeploy",
-      "kind": "command",
-      "name": "depollinatorDeploy"
-    },
-    {
-      "id": "transfer-2Copy",
-      "kind": "transfer",
-      "from": "robot",
-      "to": "hiveRedUpCell",
-      "expectedCount": 4
-    },
-    {
-      "id": "volley-2",
-      "kind": "command",
-      "name": "volley",
-      "args": {
-        "side": "FAR",
-        "frame": "FIELD",
-        "seconds": 1.5,
-        "readyTimeoutSeconds": 1,
-        "onTimeout": "FIRE",
-        "after": "KEEP",
-        "yawTrimDeg": 0,
-        "hoodTrimDeg": 0,
-        "rpmTrim": 0,
-        "latestStartS": 0
-      }
-    },
-    {
-      "id": "transfer-4Copy",
-      "kind": "transfer",
-      "from": "robot",
-      "to": "hiveRedUpCell",
-      "expectedCount": 4
-    },
-    {
-      "id": "transfer",
-      "kind": "transfer",
-      "from": "robot",
-      "to": "hiveRedUpCell",
-      "expectedCount": 4
-    },
-    {
-      "id": "loadUntilFull-2",
-      "kind": "command",
-      "name": "loadUntilFull"
-    },
-    {
-      "id": "path3",
-      "kind": "path",
-      "segments": [
-        {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -27.5,
-            "yIn": 56,
-            "headingRad": 1.3212,
-            "provenance": "SET FROM EDITOR"
-          }
-        }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": 1.3212,
-        "toRad": 1.3212
-      }
-    },
-    {
-      "id": "volley-3",
-      "kind": "command",
-      "name": "volley",
-      "args": {
-        "side": "FAR",
-        "frame": "FIELD",
-        "seconds": 1.5,
-        "readyTimeoutSeconds": 1,
-        "onTimeout": "FIRE",
-        "after": "KEEP",
-        "yawTrimDeg": 0,
-        "hoodTrimDeg": 0,
-        "rpmTrim": 0,
-        "latestStartS": 0
-      }
-    },
-    {
-      "id": "transfer-4CopyCopy",
-      "kind": "transfer",
-      "from": "flower1",
-      "to": "robot",
-      "expectedCount": 4
-    },
-    {
-      "id": "transfer-4CopyCopyCopy",
-      "kind": "transfer",
-      "from": "robot",
-      "to": "hiveRedUpCell",
-      "expectedCount": 4
-    },
-    {
-      "id": "path4",
-      "kind": "path",
-      "segments": [
-        {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -29,
-            "yIn": 44.5,
-            "headingRad": 1.3212,
-            "provenance": "SET FROM EDITOR"
-          }
-        }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": 1.3212,
-        "toRad": 1.3212
-      }
-    },
-    {
-      "id": "path5",
-      "kind": "path",
-      "segments": [
-        {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -52.913,
-            "yIn": -11.597,
-            "headingRad": 1.3212,
-            "provenance": "SET FROM EDITOR"
-          }
-        }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": 2.2934,
-        "toRad": 3.6774
-      }
-    },
-    {
-      "id": "transfer-3CopyCopy",
-      "kind": "transfer",
-      "from": "robot",
-      "to": "hiveRedUpCell",
-      "expectedCount": 4
-    },
-    {
-      "id": "loadUntilFull-3",
-      "kind": "command",
-      "name": "loadUntilFull"
-    },
-    {
-      "id": "path6",
-      "kind": "path",
-      "segments": [
-        {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -57.5,
-            "yIn": -14,
-            "headingRad": -2.6058,
-            "provenance": "SET FROM EDITOR"
-          }
-        }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": -2.6058,
-        "toRad": -2.6058
-      }
-    },
-    {
-      "id": "path7",
-      "kind": "path",
-      "segments": [
-        {
-          "kind": "bezier",
-          "from": "current",
-          "control": [
-            {
-              "xIn": -50.336,
-              "yIn": -36.081,
-              "provenance": "SET FROM EDITOR"
-            }
-          ],
-          "to": {
-            "xIn": -19,
-            "yIn": -43,
-            "headingRad": -2.6058,
-            "provenance": "SET FROM EDITOR"
-          }
-        }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": -2.6058,
-        "toRad": -0.3316
+        "mode": "tangent"
       },
-      "markers": [
-        {
-          "at": {
-            "t": 0.7268198581982389
-          },
-          "command": {
-            "name": "depollinatorHome"
-          }
-        }
-      ]
+      "notes": "Nose follows the path, so the long leg is driven forward; ends pointing roughly along the final tangent toward flower1."
     },
     {
-      "id": "transfer-3Copy",
-      "kind": "transfer",
-      "from": "robot",
-      "to": "hiveRedUpCell",
-      "expectedCount": 4
-    },
-    {
-      "id": "volley-4",
+      "id": "volley-far-1",
       "kind": "command",
       "name": "volley",
       "args": {
-        "side": "NEAREST",
+        "side": "FAR",
         "frame": "FIELD",
         "seconds": 1.5,
-        "readyTimeoutSeconds": 1,
+        "readyTimeoutSeconds": 2,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
-      }
+      },
+      "expect": {
+        "launchesInto": "hiveRedUpCell",
+        "count": 4
+      },
+      "notes": "Four flower0 pollen into the NORTH cell: 4 of the 8 it takes to tip."
     },
     {
-      "id": "path8",
+      "id": "depollinatorDeploy-flower1",
+      "kind": "command",
+      "name": "depollinatorDeploy",
+      "notes": "Deploy at flower1 after the far volley; the approach and load below cover the unmeasured settle."
+    },
+    {
+      "id": "path-flower1",
       "kind": "path",
       "segments": [
         {
-          "kind": "bezier",
+          "kind": "line",
           "from": "current",
-          "control": [
-            {
-              "xIn": -57.906,
-              "yIn": -17.879,
-              "provenance": "SET FROM EDITOR"
-            }
-          ],
           "to": {
-            "xIn": -59.678,
-            "yIn": 24.161,
-            "headingRad": -0.3316,
-            "provenance": "SET FROM EDITOR"
+            "xIn": -24,
+            "yIn": 55.8,
+            "headingRad": 1.5708,
+            "provenance": "SET BY HAND (unmeasured): head-on at flower1, 1.4 in short of its foot for the up envelope; the deployed depollinator reaches into the retrieval opening."
           }
         }
       ],
       "heading": {
-        "mode": "linear",
-        "fromRad": -0.3316,
-        "toRad": -0.0227
-      }
+        "mode": "constant",
+        "headingRad": 1.5708
+      },
+      "speedFraction": 0.3,
+      "notes": "Short head-on approach with the depollinator deployed."
+    },
+    {
+      "id": "load-flower1",
+      "kind": "command",
+      "name": "loadUntilFull",
+      "args": {
+        "seconds": 2.5
+      },
+      "expect": {
+        "collectFrom": "flower1",
+        "count": 4
+      },
+      "notes": "Bounded intake/load at flower1; ends early on a confirmed full queue."
+    },
+    {
+      "id": "depollinatorHome-flower1",
+      "kind": "command",
+      "name": "depollinatorHome",
+      "notes": "Retract before the last volley and the end of the routine; the up envelope is the one Zenith checks."
+    },
+    {
+      "id": "volley-far-2",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "FIELD",
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      },
+      "expect": {
+        "launchesInto": "hiveRedUpCell",
+        "count": 4
+      },
+      "notes": "Four flower1 pollen into the NORTH cell: 8 of 8, so the hive tips and dumps into floorRedLoadingSide, leaving the SOUTH cell up for TeleOp."
+    },
+    {
+      "id": "stop",
+      "kind": "command",
+      "name": "stopAll",
+      "notes": "Terminal stop: zero drive and motors, gate closed, turret reference retained."
     }
   ]
 }

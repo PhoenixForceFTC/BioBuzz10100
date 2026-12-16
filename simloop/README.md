@@ -74,14 +74,14 @@ the upstream held-key interface. This is keyboard input, not physical USB gamepa
 | V held | Freeze physical turret yaw; encoder stays at the physical angle |
 
 Robot controls remain those of the selected OpMode. For competition: GP1 1 (A) or GP2 C requests manual
-feed; GP2 Z inhibits it; GP1 C prepares automatic aim/hood/RPM and C+Z requests
+feed; GP2 Z inhibits it; GP1 C aims and prepares automatic hood/RPM and C+Z requests
 shooting. GP2 2 (B) has no competition function. Production unmeasured calibration blocks
 firing. Hold U for over 0.5 seconds to review full-queue behavior. Sensor keys are environment controls,
 recorded separately from gamepad input, and have no effect on mechanisms absent from the fixture.
 
 Competition GP2 Left Arrow requests alliance-corner rehome and a three-second
 Limelight refinement; the turret points toward its hive. Keep the chassis still
-until telemetry reports VISION REFINED or CORNER ONLY (with the 45-degree camera the same-side raised tags are just inside the image at about 16-19 deg below the lens axis, so the Sensors physical corner scenarios assert VISION REFINED; the test-only inverted-normal fixture still asserts CORNER ONLY). Five fresh compatible
+until telemetry reports VISION REFINED or CORNER ONLY (with the 49-degree camera the same-side raised tags sit about 20-23 deg below the lens axis, just outside the ~20.5-deg half image height, so the Sensors physical corner scenarios assert CORNER ONLY; the test-only inverted-normal fixture also asserts CORNER ONLY). Five fresh compatible
 frames after measured turret settling refine position with the corner prior.
 GP2 yaw input or turret home cancels refinement; automatic feed waits while
 pending. The built-in raised-audience profile has no red-far raised tags; use
@@ -96,7 +96,7 @@ Profiles:
 Both profiles report poses in the inverted sensor frame of the upside-down Limelight (Rz(pi) about the optical
 axis), as the physical camera does; SimLoop's upright stickers already match how the robot sees the field's.
 
-Raised profiles start at alliance X = +/-12.75 in, Y = -40 in (`RAISED_TAG_VIEW_Y_INCHES`; the 45-degree camera's lower 41-deg VFOV edge reaches roughly 81 in horizontally from the lens), heading = pi, with audience cells raised.
+Raised profiles start at alliance X = +/-12.75 in, Y = -40 in (`RAISED_TAG_VIEW_Y_INCHES`; the 49-degree camera's lower 41-deg VFOV edge reaches roughly 68 in horizontally from the lens at raised-tag height), heading = pi, with audience cells raised.
 They require a camera-equipped fixture. The robot is not handed this field pose: it must acquire a
 reference from camera observations. Camera settings, visibility, latency and finite turret response
 remain simulated. Neither profile invents measured shot rows or scores real balls.

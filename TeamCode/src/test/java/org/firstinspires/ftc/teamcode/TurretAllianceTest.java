@@ -33,21 +33,21 @@ public class TurretAllianceTest {
                 TurretSubsystem.Alliance.BLUE, Collections.emptyList()));
     }
 
-    @Test public void gateHomeIsCenteredAndOpenTravelIsNinetyDegrees() {
+    @Test public void gateHomeIsCenteredAndOpenTravelIsOneHundredDegrees() {
         // Axon MINI+ (2026-12-13): 355 degrees over 500-2500 us, replacing the goBILDA's 300-degree span.
         assertEquals(355.0, GateSubsystem.SERVO_TRAVEL_DEG, 0);
         assertEquals(500, GateSubsystem.MIN_PULSE_US);
         assertEquals(2500, GateSubsystem.MAX_PULSE_US);
-        // Closed stays at the servo's electrical center; the gate swings 90 degrees.
+        // Closed stays at the servo's electrical center; the gate swings 100 degrees.
         assertEquals(0.5, GateSubsystem.CLOSED_POSITION, 1e-12);
-        assertEquals(-90.0, GateSubsystem.OPEN_ANGLE_DEG - GateSubsystem.CLOSED_ANGLE_DEG, 1e-9);
-        assertEquals(0.5 - 90.0 / 355.0, GateSubsystem.OPEN_POSITION, 1e-12);
-        // 90 degrees is 0.2535 of the Axon span, not the goBILDA's 0.3000.
-        assertEquals(90.0 / 355.0, GateSubsystem.CLOSED_POSITION - GateSubsystem.OPEN_POSITION, 1e-12);
+        assertEquals(-100.0, GateSubsystem.OPEN_ANGLE_DEG - GateSubsystem.CLOSED_ANGLE_DEG, 1e-9);
+        assertEquals(0.5 - 100.0 / 355.0, GateSubsystem.OPEN_POSITION, 1e-12);
+        // 100 degrees is 0.2817 of the Axon span, not the goBILDA's 0.3000.
+        assertEquals(100.0 / 355.0, GateSubsystem.CLOSED_POSITION - GateSubsystem.OPEN_POSITION, 1e-12);
         // Opening still increases PWM (clockwise with REVERSE); the travel change must not flip direction.
         assertTrue(GateSubsystem.OPEN_POSITION < GateSubsystem.CLOSED_POSITION);
-        // 6 V injector catalog reference: 0.090 s/60 degrees at 6.0 V, so 90 degrees takes 0.135 s.
-        assertEquals(0.135, GateSubsystem.RATED_OPEN_TRAVEL_SECONDS, 1e-9);
+        // 6 V injector catalog reference: 0.090 s/60 degrees at 6.0 V, so 100 degrees takes 0.15 s.
+        assertEquals(0.15, GateSubsystem.RATED_OPEN_TRAVEL_SECONDS, 1e-9);
         // The operator-tuned command-to-feed delay is intentionally unchanged by the hardware swap.
         assertEquals(0.10, GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, 0);
         assertEquals(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS,

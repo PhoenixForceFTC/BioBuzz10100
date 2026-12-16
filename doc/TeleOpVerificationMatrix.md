@@ -1519,3 +1519,76 @@ Verification: `ShooterSpeedTest`, `ShooterVelocityTuningTest`, `PedroAdapterTest
 `ZenithPlannerModelTest`, `AutonomousIntegrationTest` and `IntakeShooterTestControllerTest` passed;
 `:TeamCode:assembleDebug` passed; `zenith:test` 21/21 passed. Not run: robot physical measurement or
 `simTeleOpTest` simulation.
+
+## RT-gated competition auto aim restored (2026-12-15)
+
+Change: competition auto aim returned to the 2026-11-20 (`91041b3`) input contract. The later
+continuous turret tracking was removed, so `shot.aim` and `shot.controlYaw` are true only while
+GP1 RT is held, and `updateCompetitionManualYaw` receives that same RT state (plus a pending field
+rehome). GP2 RS-X therefore jogs the turret manually whenever RT is released, and becomes the yaw
+trim only while RT is held. `shot.controlHood` / `shot.controlRpm` remain RT-gated, so releasing RT
+returns the manual hood and the 3000-RPM idle target. Automatic feed still requires RT + LT; LT alone
+neither aims nor prepares, and manual feed on GP1 A / GP2 RT plus the GP2 LT inhibit are unchanged.
+The Axon MINI+ gate, 6 V slide, 20T:28T flywheel and autonomous output arbitration were not changed.
+
+Simulation decision: add `CompetitionSimTest#bothAlliancesDoNotAutoAimWithoutRt` for both wrappers.
+It starts 8 inches off the hive centerline with a valid synthetic profile, holds LT alone, and
+asserts the turret servo stays at the manual home target instead of taking the hive bearing, the
+hood stays at the manual angle, the flywheel target stays 3000 output RPM, the gate stays closed and
+`Shot` reads OFF. It then jogs GP2 RS-X with RT released, proving manual yaw still works and holds
+its target on release.
+
+Verification: `:TeamCode:testDebugUnitTest :TeamCode:assembleDebug` passed (51 suites / 411 tests,
+0 failures/errors/skips; debug APK packaged). Full `:TeamCode:simTeleOpTest` passed (6 suites /
+51 tests, 0 failures), including `CompetitionSimTest` 18/18 and `SensorsSimTest` 9/9. Docs updated:
+[CompetitionTeleOp.md](CompetitionTeleOp.md), [SoftwareConfiguration.md](SoftwareConfiguration.md),
+[TeleOpConsistencyChecklist.md](TeleOpConsistencyChecklist.md), the team readme and
+[simloop/README.md](../simloop/README.md). No robot run or deployment; no physical aim or feed
+accuracy is claimed.
+
+## Limelight lens axis re-measured to 41 degrees from vertical (2026-12-16)
+
+Change: the team measured the lens axis as **41 degrees from vertical**, i.e. **49 degrees above
+horizontal** (front glass 41 degrees from horizontal / 49 degrees from vertical; the tilted
+perpendicular to the glass is the lens axis). This replaces the 45-degree mount value (set
+2026-12-03 from 50, itself from 55). It is the only new Limelight change: pipeline 0, 36h11 / 3.25-in.
+tags, camera settings and the 0-degree yaw are unchanged; this change merges with the 2026-12-13
+re-measure that puts the lens center **334 mm** above the tiles (was 332.539) and **98.65073001 mm**
+behind the turret pivot (was 97.367). `ShootingConfiguration.CAMERA_PITCH_UP_DEG` is now `49` and feeds
+`ShootingConfiguration.MOUNT` (the competition TeleOps, `AutoAimTestOpMode`, `GoalStateTestOpMode`,
+`BioBuzzRobot`, `PlannerRobot`), `TurretSubsystem.LIMELIGHT_MOUNT_ANGLE_DEG`, `GoalStateObserver`,
+`ShotCalibrationExport` and `BioBuzzSimHardware`. `GeometryAndPoseTest` pins 49 degrees;
+`AimAngleSensitivityTest` now derives its nominal pitch from `MOUNT.cameraPitch` instead of
+hardcoding 45, so its 1-/3-/5-degree error cases remain deltas from the configured mount.
+`PhysicalLimelightFrameTest` keeps its explicit 55-degree capture-time mount for the recorded
+2026-11-05 / 2026-11-13 frames.
+
+Updated `autos/robot.json` (`shooter.robotGeometry.limelight.pitchUpDeg = 49.0`), deployed the
+managed Zenith assets (`TeamCode/src/main/assets/autos/robot.json`, `deployment-manifest.json`) and
+updated `tools/path-planner/biobuzz-path-planner-v4.html` (`pitchUpDeg: 49`). Updated documentation
+in `README.md`, `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/readme.md`,
+`simloop/README.md`, `doc/CompetitionTeleOp.md`, `doc/SoftwareConfiguration.md`,
+`doc/LimelightGoalStateDiagnostics.md`, `doc/SimLoopRobotModel.md`, `doc/ZenithIntegrationAudit.md`,
+`doc/TurretAimAngleAudit.md`, `doc/HardwareReviewImplementationPlan.md`,
+`doc/HardwareReviewImplementationStatus.md` and `doc/HardwareSoftwareReview.md`.
+
+Physical consequence: the 4-degree rise moves the lower edge of the 41-degree vertical FOV from 24.5
+to 28.5 degrees above horizontal, so the straight-on reach at raised-tag height falls from roughly 81
+to 68 in. From the corner-rehome pose the same-side raised tags now sit about 20-23 degrees below the
+lens axis, outside the ~20.5-degree half image height, so corner refinement times out to
+**CORNER ONLY** instead of **VISION REFINED**. `SensorsSimTest` was updated accordingly:
+`bothAllianceCornerRehomesFallBackWhenTheRaisedTagsAreOutsideTheImage` (renamed from
+`bothAllianceCornerRehomesRefineFromRaisedTagsOrFallBackWhenRejected`) and
+`syntheticCornerFeedWaitsForTheRefinementFallbackThenFeeds` (renamed from
+`syntheticCornerRefinementHoldsAutomaticFeedUntilVisionRefinementCompletes`) assert the timeout
+fallback and that automatic feed still waits for it. `tools/teleop-test-baseline.json` carries the
+new names.
+
+Simulation decision: run, because the shared Limelight projection feeds both competition TeleOps,
+`AutoAimTestOpMode`, `GoalStateTestOpMode`, autonomous vision helpers and the SimLoop camera fixture.
+Verification: `npm run zenith:validate` (0 errors), `npm run zenith:deploy` (2 writes),
+`npm run zenith:check` (0 writes/removals), `npm run zenith:test` (21/21),
+`:TeamCode:testDebugUnitTest :TeamCode:assembleDebug` (51 suites / 411 tests, 0 failures/errors/skips;
+debug APK packaged) and full `:TeamCode:simTeleOpTest` (6 suites / 51 tests, 0 failures). No robot
+run or deployment; the 41-degree-from-vertical measurement and the corner fallback still need
+on-robot confirmation with `Test: Limelight Goal State 3D`.

@@ -2,8 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 /**
  * Competition TeleOp's shot, feed, transfer and intake arbitration as one shared coordinator. {@link MecanumTeleOp}
- * drives it from the gamepads (continuous turret aim, RT hood/RPM prepare, GP1 LT automatic fire, GP1 A / GP2 RT
- * manual feed, GP2 LT inhibit, bumpers);
+ * drives it from the gamepads (RT aim, RT + LT automatic fire, GP1 A / GP2 RT manual feed, GP2 LT inhibit, bumpers);
  * {@link PlannerRobot} drives it from path-planner steps (volley, aim, spin, shoot, intake, transfer, gate), so a
  * planner auto aims, spins up, waits for readiness and feeds with exactly the code TeleOp uses. Zenith autos
  * ({@link AutonomousOutputCoordinator}) use its {@link #feed} (gate, transfer and intake arbitration) and
@@ -37,12 +36,15 @@ public final class CompetitionShotPipeline {
     public static final class Request {
         /**
          * TeleOp: automatic aim with ShotCoordinator (Limelight-corrected pose when available). The competition
-         * TeleOps leave it on for continuous hive aiming, and clear it only while GP2 RS-X jogs the turret.
+         * TeleOps hold it while GP1 RT is down and clear it when RT is released or GP2 RS-X jogs the turret.
          */
         public boolean aim;
-        /** Channels automatic aim controls. TeleOp: all three. Planner aim-only / spin-up-only clear some. */
+        /**
+         * Channels automatic aim controls. TeleOp: all three while RT is held, all cleared on release.
+         * Planner aim-only / spin-up-only clear some.
+         */
         public boolean controlYaw = true, controlHood = true, controlRpm = true;
-        /** TeleOp GP1 LT: feed once the turret, hood and flywheel are ready and stable. */
+        /** TeleOp GP1 RT + LT: feed once the turret, hood and flywheel are ready and stable. */
         public boolean automaticFeed;
         /** TeleOp GP1 A / GP2 RT: continuous feed now, readiness bypassed. */
         public boolean manualFeed;

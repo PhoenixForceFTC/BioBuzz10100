@@ -30,7 +30,7 @@ The user's latest decision to keep the newer working-tree controls is authoritat
 | Input / default | Both competition TeleOps |
 | --- | --- |
 | GP1 sticks | Robot-centric translation and rotation |
-| GP1 RT | Automatic yaw, hood and distance RPM preparation; ordinary collection continues |
+| GP1 RT | Auto-aim at the nearest alliance cell plus hood and distance RPM preparation; ordinary collection continues; releasing RT stops auto aim |
 | GP1 RT + LT | Readiness-checked automatic fire request while both are held; LT alone does nothing and releasing either trigger stops the shot; ordinary collection pauses |
 | GP1 A or GP2 RT | Explicit manual readiness bypass; immediate continuous feed (gate and both linked stage-1 motors together) |
 | GP2 LT | Close gate, stop transfer and pause automatic intake; explicit intake bumper overrides remain available |
@@ -42,7 +42,8 @@ The user's latest decision to keep the newer working-tree controls is authoritat
 | GP2 X | Turret rehome with auto aim released |
 | GP2 Dpad Left | Explicit alliance-corner field reference and optional camera refinement |
 | GP2 Back | Show/hide full diagnostics telemetry; the short driver view is always on top |
-| GP1 RS click / LS click | Deploy / home depollinator; home priority |
+| GP1 B / X | Home / deploy depollinator; home priority |
+| Either RS / LS click | Linear slide fully up / fully down |
 | Either controller RB / LB | Force intake + stage 1 forward / reverse intake and pause stage 1; GP1 RB + LB purge reverses intake and stage 1 together at full power; other opposing bumpers stop collection |
 | GP1 rumble (2026-11-19) | `DriverRumble`: two pulses when the queue becomes full; steady rumble while RT is held until the shot is ready. GP2 does not rumble |
 | Fault lights (2026-11-19) | A new turret homing, slide, Pinpoint or firing fault blinks all three lights red for 2 s. See [CompetitionTeleOp.md](CompetitionTeleOp.md#gp1-rumble-and-fault-lights-november-19) |
@@ -155,6 +156,6 @@ commands and timing are observable; loaded RPM, actual balls,
 servo load and optical color are not modeled.
 
 
-November 5 gate policy (wiring updated 2026-12-13/14): The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2464788732`, a 90° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference only; actual loaded speed is unmeasured.
+November 5 gate policy (wiring updated 2026-12-13/14): The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2183098592`, a 100° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference only; actual loaded speed is unmeasured.
 
 Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the full-power transfer command (both linked transfer motors) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.10 s, and closes the gate after the shared 0.20 s feed (0.30 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the shared 0.10 s delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged.

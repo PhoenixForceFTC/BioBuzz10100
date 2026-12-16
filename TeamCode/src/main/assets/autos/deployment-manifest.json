@@ -4,31 +4,28 @@
   "runtimeVersion": "v0.1.2",
   "pedroVersion": "3.0.0-20260828.185437-17",
   "sources": {
-    "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenAuto.java": "fc3dec9a3624bc61fb6cd178909c89c40db7423dd408784f74cf283112a0e748",
-    "autos/field/biobuzz.field.json": "9eed158444a5a82da6c4d42594b00a6ecae8c978dc92de9ce9a83f8b8c01e0d3",
-    "autos/field/pollen-test.field.json": "7143b323e33216cf9eaf1151f0fee4aadb539bf1463fd2c069982953e5959971",
-    "autos/new-auto-2.auto.json": "56bc96edbb730e474805cde545efce31b92e55531b8d3a2d157f4398a9d2fdfa",
-    "autos/new-auto-3.auto.json": "725538ac6005f4bcae7986ea20bc718fd0416c0f5bdbbdc5e29b69d48fc8ee75",
+    "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenAuto.java": "bdb1155d608583fcaf17a07f9a89309ff355999bf66c9e601b1b4715c846dbe9",
+    "autos/field/biobuzz.field.json": "682289f4c5bd6e3b6fd1f11dd15be413f0b3bb86f5456d6b0cd1655067795f50",
+    "autos/field/pollen-test.field.json": "2188bed547e7ec0a639906a84bfca563ebbafffb0fe5ee0bddb3a1f4cf72685e",
+    "autos/new-auto-4.auto.json": "95135df12c689c0fd2607660b96a1226cad306cc0d147d2e6fe962c91ea500c3",
     "autos/new-auto.auto.json": "514d8b6907c0a51e23a6d2dec0b7c069aea67312c5f4967fd40be322a6c4f432",
     "autos/pollen-navigation-test.auto.json": "79a57890d1066dddb9cd59d5ddb3875b9e6785b1031e40f090f8fb4cd5b1282c",
-    "autos/robot.json": "1d7d4217666a89eb0af75822c99bd8b1fd79f5d12c793483ab57d1af6a203df9",
+    "autos/robot.json": "d2e83bbaaefdc1657bf7c19fd488fb8cf545f62a32c6f49089a4f875920f8615",
     "autos/routines.json": "ec8bd1fbca1f70ff3d38662bd0dad6e0aac5886b7f173f04aec853708f40b3f6",
     "autos/waypoints.json": "5569a34bddbce7ea6f077936552a4358f9f22597c4d3f15c79ca3fbda16c3c04",
     "package-lock.json": "fbd7eb3347fd03c52dcfc74a29b35860e830699bbe6b9db0ecdacadef7216ea0",
-    "zenith.json": "6332336b639cf6e0273ba55947d5a127a1805a8236206e442e4f2422a8855146"
+    "zenith.json": "85fe96355acd51f6b83e5398dcc1729701b2b8757354cc672f12f1b5e86d8880"
   },
   "outputs": {
-    "TeamCode/src/main/assets/autos/biobuzz.field.json": "9eed158444a5a82da6c4d42594b00a6ecae8c978dc92de9ce9a83f8b8c01e0d3",
-    "TeamCode/src/main/assets/autos/new-auto-2.auto.json": "56bc96edbb730e474805cde545efce31b92e55531b8d3a2d157f4398a9d2fdfa",
-    "TeamCode/src/main/assets/autos/new-auto-3.auto.json": "725538ac6005f4bcae7986ea20bc718fd0416c0f5bdbbdc5e29b69d48fc8ee75",
+    "TeamCode/src/main/assets/autos/biobuzz.field.json": "682289f4c5bd6e3b6fd1f11dd15be413f0b3bb86f5456d6b0cd1655067795f50",
+    "TeamCode/src/main/assets/autos/new-auto-4.auto.json": "95135df12c689c0fd2607660b96a1226cad306cc0d147d2e6fe962c91ea500c3",
     "TeamCode/src/main/assets/autos/new-auto.auto.json": "514d8b6907c0a51e23a6d2dec0b7c069aea67312c5f4967fd40be322a6c4f432",
     "TeamCode/src/main/assets/autos/pollen-navigation-test.auto.json": "79a57890d1066dddb9cd59d5ddb3875b9e6785b1031e40f090f8fb4cd5b1282c",
     "TeamCode/src/main/assets/autos/pollen-test.field.json": "2188bed547e7ec0a639906a84bfca563ebbafffb0fe5ee0bddb3a1f4cf72685e",
-    "TeamCode/src/main/assets/autos/robot.json": "1d7d4217666a89eb0af75822c99bd8b1fd79f5d12c793483ab57d1af6a203df9",
+    "TeamCode/src/main/assets/autos/robot.json": "d2e83bbaaefdc1657bf7c19fd488fb8cf545f62a32c6f49089a4f875920f8615",
     "TeamCode/src/main/assets/autos/routines.json": "ec8bd1fbca1f70ff3d38662bd0dad6e0aac5886b7f173f04aec853708f40b3f6",
     "TeamCode/src/main/assets/autos/waypoints.json": "5569a34bddbce7ea6f077936552a4358f9f22597c4d3f15c79ca3fbda16c3c04",
-    "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/NewAuto2Auto.java": "4d118987d17ee625cb9e679d116525cc84fefa9665f3221c8797dbde52340161",
-    "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/NewAuto3Auto.java": "96bddb2446bc64c7a1848eda830806aa696b6e6f56f7693a3fc45ba66659afd1",
+    "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/NewAuto4Auto.java": "50cce6ea3b5f940602c6821b078215d252f336bde1ca048ae6242d6f70dfa763",
     "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/NewAutoAuto.java": "12f9121b1f28d14e8ceabc6c787b9d22602fda7696081016f421cb501547c1c8"
   }
 }

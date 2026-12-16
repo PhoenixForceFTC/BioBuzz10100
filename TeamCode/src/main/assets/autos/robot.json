@@ -210,9 +210,9 @@
           "leftIn": 3.883887008267717,
           "heightIn": 13.1496062992126
         },
-        "pitchUpDeg": 45.0,
+        "pitchUpDeg": 49.0,
         "yawFromMuzzleDeg": 0.0,
-        "provenance": "FROM JAVA ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM / LEFT_MM (turret-local +X along the muzzle, +Y left), CAMERA_HEIGHT_MM 334 mm above the tiles (re-measured 2026-12-13; was 332.539, 337, earlier 335) and CAMERA_PITCH_UP_DEG 45 (hardware updated 2026-12-03 from 50; was 55 measured 2026-11-05, set 50 on 2026-12-02); the camera offset (98.65073001 mm behind the pivot) was re-measured 2026-12-13 from 97.367. positionAtHomeIn is pivot + the camera vector rotated by mountZeroYawDeg (-90 deg): the right-facing home puts the lens 3.884 in left of centre. The turret rotates the lens around the pivot; the inverted-camera frame conversion stays in LimelightObservation."
+        "provenance": "FROM JAVA ShootingConfiguration.CAMERA_FORWARD_FROM_PIVOT_MM / LEFT_MM (turret-local +X along the muzzle, +Y left), CAMERA_HEIGHT_MM 334 mm above the tiles (re-measured 2026-12-13; was 332.539, 337, earlier 335) and CAMERA_PITCH_UP_DEG 49 (lens axis re-measured 2026-12-16 as 41 deg from vertical, i.e. 49 deg above horizontal; hardware was 45 from 2026-12-03, 50 from 2026-12-02, 55 measured 2026-11-05); the camera offset (98.65073001 mm behind the pivot) was re-measured 2026-12-13 from 97.367. positionAtHomeIn is pivot + the camera vector rotated by mountZeroYawDeg (-90 deg): the right-facing home puts the lens 3.884 in left of centre. The turret rotates the lens around the pivot; the inverted-camera frame conversion stays in LimelightObservation."
       }
     }
   },

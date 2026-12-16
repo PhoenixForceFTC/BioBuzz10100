@@ -12,9 +12,9 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
  * (injector-powered since 2026-12-14; it previously ran on the Hub rail).
  *
  * <p>Hardware history: a goBILDA 2000 Series Dual Mode Super Speed (2000-0025-0004) was replaced by an
- * Axon MINI+ on 2026-12-13. The gate keeps its 90-degree swing in the same direction (clockwise from the
- * output shaft, opening still increasing PWM). The MINI+'s 355-degree span puts that swing at
- * 0.5-&gt;0.2464788732. Closed stays at the servo's electrical center (0.5), and the horn must be splined
+ * Axon MINI+ on 2026-12-13. The gate keeps the same opening direction (clockwise from the output shaft,
+ * opening still increasing PWM) with a 100-degree swing. The MINI+'s 355-degree span puts that swing at
+ * 0.5-&gt;0.2183098592. Closed stays at the servo's electrical center (0.5), and the horn must be splined
  * so that center closes the gate.</p>
  */
 public class GateSubsystem {
@@ -29,21 +29,21 @@ public class GateSubsystem {
     public static final Servo.Direction SERVO_DIRECTION = Servo.Direction.REVERSE;
     // Closed/home is the servo's electrical center: 177.5 deg, position 0.5.
     public static final double CLOSED_ANGLE_DEG = SERVO_TRAVEL_DEG / 2.0;
-    // Gate swing: 90 degrees, always opening in the same direction (clockwise from the output shaft).
-    public static final double GATE_OPEN_TRAVEL_DEG = 90.0;
-    // REVERSE maps logical 0.5 -> 0.2464788732 to physical 0.5 -> 0.7535211268: 1500 -> 2007 us, 90 deg CW.
+    // Gate swing: 100 degrees, always opening in the same direction (clockwise from the output shaft).
+    public static final double GATE_OPEN_TRAVEL_DEG = 100.0;
+    // REVERSE maps logical 0.5 -> 0.2183098592 to physical 0.5 -> 0.7816901408: 1500 -> 2063 us, 100 deg CW.
     public static final double OPEN_ANGLE_DEG = CLOSED_ANGLE_DEG - GATE_OPEN_TRAVEL_DEG;
     public static final double CLOSED_POSITION = CLOSED_ANGLE_DEG / SERVO_TRAVEL_DEG;
     public static final double OPEN_POSITION = OPEN_ANGLE_DEG / SERVO_TRAVEL_DEG;
     public static final double TRIGGER_DEADBAND = 0.1;
     // Catalog reference only; the loaded speed has not been measured. The gate is powered from the 6 V
-    // injector, so the 6.0 V column applies (0.090 s/60 deg -> 0.135 s for the 90-degree swing).
+    // injector, so the 6.0 V column applies (0.090 s/60 deg -> 0.15 s for the 100-degree swing).
     public static final double SECONDS_PER_60_DEG_AT_6V = AxonMiniPlus.SECONDS_PER_60_DEG_AT_6V;
     public static final double RATED_OPEN_TRAVEL_SECONDS = GATE_OPEN_TRAVEL_DEG
             / 60.0 * SECONDS_PER_60_DEG_AT_6V;
     // Operator-requested feed delay, not an additional servo settling allowance. It was tuned on the
-    // faster goBILDA (0.043 s/60 deg); the MINI+ rated 90-degree travel is RATED_OPEN_TRAVEL_SECONDS
-    // (0.135 s at 6.0 V), so re-measure this delay on the robot before relying on timed feeds.
+    // faster goBILDA (0.043 s/60 deg); the MINI+ rated 100-degree travel is RATED_OPEN_TRAVEL_SECONDS
+    // (0.15 s at 6.0 V), so re-measure this delay on the robot before relying on timed feeds.
     public static final double FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS = 0.10;
 
     private final Servo servo;

@@ -20,12 +20,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  *     <li><b>Gamepad 1 Right Stick X</b>: Chassis rotation at full stick speed, also while RT auto-aims (no turn cap)</li>
  *     <li><b>Gamepad 1 B / X</b>: Home the depollinator to 30 deg (arm up) / deploy it 135 deg CW to 165 deg (arm down). Home wins when both are held</li>
  *     <li><b>Gamepad 1 / 2 Right / Left Stick Click</b>: Linear slide (shot blocker) fully up / fully down</li>
- *     <li><b>Turret aim</b>: always aims at the nearest cell of the alliance hive, following the side of the field
- *         the robot is on (5 cm midline hysteresis). GP2 RS-X jogs the turret while neither trigger is held and
- *         auto aim resumes on release; while a trigger is held, RS-X is the yaw trim instead</li>
- *     <li><b>Gamepad 1 Right Trigger (Hold)</b>: Prepare the shot only: calibrated hood (release) angle and
- *         flywheel RPM readiness; no gate or feed command</li>
- *     <li><b>Gamepad 1 Left Trigger (Hold)</b>: Start the shooting sequence once the shot is ready</li>
+ *     <li><b>Turret aim</b>: GP1 RT aims at the nearest cell of the alliance hive, following the side of the
+ *         field the robot is on (5 cm midline hysteresis). GP2 RS-X jogs the turret while RT is released;
+ *         while RT is held, RS-X is the yaw trim instead</li>
+ *     <li><b>Gamepad 1 Right Trigger (Hold)</b>: Aim and prepare the shot: auto aim, calibrated hood (release)
+ *         angle and flywheel RPM readiness; no gate or feed command</li>
+ *     <li><b>Gamepad 1 Left Trigger (Hold, with RT)</b>: Start the shooting sequence once the shot is ready</li>
  *     <li><b>Gamepad 1 A (Hold)</b>: Manually feed immediately (continuous feed, readiness bypassed)</li>
  *     <li><b>Gamepad 2 Right Trigger (Hold)</b>: Manually feed immediately (continuous feed, readiness bypassed)</li>
  *     <li><b>Gamepad 2 Left Trigger (Hold)</b>: Force gate closed and stop the transfer (both motors); overrides firing</li>
@@ -292,8 +292,8 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 previousSlideExtend = slideExtend;
                 previousSlideHome = slideHome;
                 boolean ltHeld = gamepad1.left_trigger > TRIGGER_DEADBAND;
-                // RT prepares the shot (auto aim, hood and RPM) while collection keeps running. LT only fires
-                // automatically, and only while RT is held: releasing either trigger cancels the shot.
+                // RT aims and prepares the shot (auto aim, hood and RPM) while collection keeps running.
+                // LT only fires automatically, and only while RT is held: releasing either trigger cancels the shot.
                 boolean prepareHeld = rtHeld;
                 boolean automaticFeedHeld = rtHeld && ltHeld;
                 boolean manualFeedHeld = gamepad1.a
@@ -305,12 +305,10 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 // still inhibits, and opposing bumpers on other pads stay a stop for collection.
                 boolean intakePurgeHeld = gamepad1.right_bumper && gamepad1.left_bumper;
                 boolean autoShotReady = false;
-                // The turret aims at the hive continuously. A GP2 RS-X jog pauses auto aim and it resumes on
-                // release; while RT is held, RS-X trims the automatic yaw instead (see the turret block).
-                boolean turretAutoAim = prepareHeld
-                        || Math.abs(gamepad2.right_stick_x) <= TurretControl.MANUAL_STICK_DEADBAND;
-                shot.aim = turretAutoAim;
-                shot.controlYaw = turretAutoAim;
+                // GP1 RT owns automatic aim. With RT released, GP2 RS-X jogs the turret manually; with RT held,
+                // RS-X trims the automatic yaw instead (see the turret block).
+                shot.aim = rtHeld;
+                shot.controlYaw = rtHeld;
                 // RT prepares hood and RPM; without it the shot uses the manual hood and RPM.
                 shot.controlHood = prepareHeld;
                 shot.controlRpm = prepareHeld;
@@ -357,7 +355,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                         shots.cancelFieldRehomeRefinement("manual turret control");
                     previousHome = gamepad2.x;
                     turret.update();
-                    turret.updateCompetitionManualYaw(gamepad2.right_stick_x, dt, turretAutoAim || shots.fieldRehomePending());
+                    turret.updateCompetitionManualYaw(gamepad2.right_stick_x, dt, rtHeld || shots.fieldRehomePending());
 
                     now = System.nanoTime() * 1e-9;
                     shot.manualRpm = manualShooterRpm;
@@ -394,10 +392,9 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 // 4. Driver view (most important first), optional diagnostics below, one flush per loop.
                 FiringCoordinator.State firingState = firing.state();
                 String shotStatus = inhibitFeedHeld ? "BLOCKED (GP2 LT)" : manualFeedHeld ? "MANUAL FEED"
-                        : automaticFeedHeld ? (autoShotReady ? "READY: SHOOTING" : "SHOOTING: WAITING FOR AIM / HOOD / RPM")
-                        : prepareHeld ? (autoShotReady ? "READY (GP1 LT starts shooting)" : "PREPARING: WAITING FOR AIM / HOOD / RPM")
-                        : ltHeld ? "LT IGNORED: hold RT + LT to shoot"
-                        : "AIMING (hold RT to prepare, then LT to shoot)";
+                        : !rtHeld ? "OFF"
+                        : !automaticFeedHeld ? "AIMING (hold LT to fire)"
+                        : autoShotReady ? "READY" : "WAITING FOR AIM / HOOD / RPM";
                 if (firingState == FiringCoordinator.State.INHIBITED || firingState == FiringCoordinator.State.FAULT)
                     telemetry.addData("Shot", "%s | %s: %s", shotStatus, firingState, firing.reason());
                 else telemetry.addData("Shot", "%s | %s", shotStatus, firingState);

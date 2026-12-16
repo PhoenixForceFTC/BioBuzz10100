@@ -40,7 +40,7 @@ competition TeleOps share it. Thresholds and downstream axes are unchanged.
 
 Follow-up measurements (team, 2026-11-05, robot and turret flat on the floor):
 - Limelight front glass 55 deg from vertical (35 deg from horizontal), so the lens axis is
-  **55 deg above horizontal** at that session (`CAMERA_PITCH_UP_DEG = 55`, previously 30; later updated 2026-12-02 to **50 deg above horizontal** and 2026-12-03 to **45 deg above horizontal**, `CAMERA_PITCH_UP_DEG = 45`).
+  **55 deg above horizontal** at that session (`CAMERA_PITCH_UP_DEG = 55`, previously 30; later updated 2026-12-02 to **50 deg above horizontal**, 2026-12-03 to **45 deg above horizontal** and re-measured 2026-12-16 as **41 deg from vertical / 49 deg above horizontal**, `CAMERA_PITCH_UP_DEG = 49`).
 - Lens about 12 in +/- 2 in (code kept 335 mm, within that range); lens 33.5 in from the wall.
 - 2026-11-06 re-measure: lens 337 mm above the tiles (code now uses 337); front glass/face 35 deg from horizontal (confirmed),
   so the lens axis stays 55 deg up; goal face (opening) 30 deg from vertical, so the tag underside is 30 deg
@@ -87,8 +87,18 @@ horizontal camera distance, pending on-field confirmation with `Test: Limelight 
 Hardware re-measure (2026-12-13): the lens center is now **334 mm above the tiles** (was 332.539) and
 **98.65073001 mm behind the turret pivot** along the muzzle axis (was 97.367);
 `ShootingConfiguration.CAMERA_HEIGHT_MM` / `CAMERA_FORWARD_FROM_PIVOT_MM` and the SimLoop/Zenith
-geometry use those values. The 45-degree pitch, lens yaw, pipeline 0, 36h11 / 3.25-in. tags and the
-camera settings are unchanged; nothing on the Limelight hardware configuration page changed.
+geometry use those values.
+
+Hardware update (2026-12-16): the lens axis was re-measured as **41 degrees from vertical**, which is
+**49 degrees above horizontal** (`ShootingConfiguration.CAMERA_PITCH_UP_DEG = 49`; front glass 41 deg
+from horizontal / 49 deg from vertical; the tilted perpendicular to the glass is the lens axis). Lens
+yaw, pipeline 0, 36h11 / 3.25-in. tags and the camera settings are unchanged.
+The 4-degree rise moves the lower edge of the 41-deg vertical FOV from 24.5 to 28.5 deg above
+horizontal, so the straight-on reach at raised-tag height falls from roughly 81 to 68 in. From the
+corner-rehome pose the same-side raised tags now sit about 20-23 deg below the lens axis, outside the
+~20.5-deg half image height, so corner refinement times out to `CORNER ONLY` instead of
+`VISION REFINED`. `SimLoop` and `SensorsSimTest` model the new pitch; confirm on the robot with
+`Test: Limelight Goal State 3D`.
 
 Competition/Auto Aim `Vision decision` describes current processing, while
 `Pose fusion decision` preserves the pose-history result separately.
@@ -153,7 +163,7 @@ Evidence, 2026-11-13 at Red audience (1280x960, stationary, tags 34-36 and 38-39
   flip the tags read left to right 34, 35, 36, 38, 39 with 3.75 / 5.5 / 16.25 in spacing, matching the map to 1 cm.
 - Raw poses computed 1.41-1.44 m tag height and 23-46 deg plane. Field measurement: tag centers 47.5-48 in
   (1.21 m), underside 29.9 deg from horizontal; Limelight face 34.7 deg from horizontal (lens axis 55.3 deg up,
-  confirming the then-configured `CAMERA_PITCH_UP_DEG` 55; after the 2026-12-02 hardware update to 50 deg and the 2026-12-03 update to 45 deg,
+  confirming the then-configured `CAMERA_PITCH_UP_DEG` 55; after the 2026-12-02 hardware update to 50 deg, the 2026-12-03 update to 45 deg and the 2026-12-16 re-measure to 41 deg from vertical (49 deg above horizontal),
   `PhysicalLimelightFrameTest` retains an explicit 55-deg capture-time mount for those historical photos). After the flip all five tags read 1.229-1.250 m; 34, 36, 38, 39 read
   24-33 deg and pass; tag 35 reads 58 deg (raw pitch -18 deg, a single-tag outlier) and is rejected per tag.
 - The 2026-11-05 Red far frame was nearly centered vertically, which hid the error; it now reads 1.243-1.245 m.

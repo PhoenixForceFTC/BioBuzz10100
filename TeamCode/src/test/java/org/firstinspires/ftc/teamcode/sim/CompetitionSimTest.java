@@ -80,6 +80,48 @@ class CompetitionSimTest {
         }
     }
     /**
+     * RT gates automatic aim (2026-11-20): with RT released the turret holds its manual target instead of
+     * tracking the hive, even from an off-center pose where auto aim would move it. LT alone prepares and
+     * feeds nothing, and GP2 RS-X still jogs the turret manually.
+     */
+    @Test void bothAlliancesDoNotAutoAimWithoutRt() throws Exception {
+        for (String alliance : new String[]{"Red", "Blue"}) {
+            BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
+            TeleOpScenario s = new TeleOpScenario(alliance + "-no-rt-no-aim", "sim.Synthetic" + alliance + "TeleOp",
+                    h, .02, 160, 130, (p,t,a,b) -> {
+                boolean active = p == OpModePhase.ACTIVE;
+                a.left_trigger = active && t >= 40 ? 1 : 0;                 // LT alone never prepares or fires.
+                b.right_stick_x = active && t >= 60 && t < 65 ? .5f : 0;    // Manual jog without RT.
+            });
+            double x = (alliance.equals("Red") ? -12.75 : 12.75) + 8;
+            s.model.drive.setPose(x, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES, Math.PI);
+            h.pinpoint.attachChassisAt(x*25.4, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES*25.4, Math.PI);
+            s.run();
+            TeleOpTrace.Sample early = s.trace.at(OpModePhase.ACTIVE, 45);
+            TeleOpTrace.Sample idle = s.trace.at(OpModePhase.ACTIVE, 55);
+            TeleOpTrace.Sample jogged = s.trace.at(OpModePhase.ACTIVE, 90);
+            TeleOpTrace.Sample held = s.trace.at(OpModePhase.ACTIVE, 125);
+            // No RT: the servo holds the manual home target, not the hive bearing several degrees away.
+            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.ROTATION_HOME_SERVO_POS,
+                    early.yawCommand, 1e-9, s.diagnostic());
+            assertEquals(early.yawCommand, idle.yawCommand, 1e-9, s.diagnostic());
+            // RS-X still jogs manually while RT is released, and releasing it holds the target.
+            assertTrue(Math.abs(jogged.yawCommand - idle.yawCommand) > .01, s.diagnostic());
+            assertEquals(jogged.yawCommand, held.yawCommand, 1e-9, s.diagnostic());
+            // LT alone prepares and feeds nothing: manual hood/RPM and the gate stays closed.
+            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(0),
+                    idle.hood, 1e-9, s.diagnostic());
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
+                    .matcher(idle.telemetry).find(), s.diagnostic());
+            assertTrue(idle.telemetry.contains("Shot : OFF"), s.diagnostic());
+            for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE) {
+                assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
+                assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
+            }
+            assertStopped(h);
+        }
+    }
+    /**
      * The installed competition profile is uncalibrated, so auto aim sets yaw only and the shot uses the manual
      * hood/RPM. While RT is held, GP2 D-pad Up / Y must change those (previously they changed hidden trims).
      */
@@ -343,8 +385,7 @@ class CompetitionSimTest {
             s.model.drive.setPose(x, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES, Math.PI);
             h.pinpoint.attachChassisAt(x*25.4, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES*25.4, Math.PI);
             s.run();
-            // With valid synthetic calibration, the turret aims continuously and RT prepares hood and RPM
-            // without opening the gate.
+            // With valid synthetic calibration, RT aims and prepares hood and RPM without opening the gate.
             TeleOpTrace.Sample prepared = s.trace.at(OpModePhase.ACTIVE, 75);
             assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(5), prepared.hood, 1e-9);
             assertEquals(org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(2800),
@@ -366,6 +407,8 @@ class CompetitionSimTest {
             // LT alone must not prepare either: with RT released the calibrated target drops to the manual RPM.
             assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
                     .matcher(s.trace.at(OpModePhase.ACTIVE, 250).telemetry).find(), s.diagnostic());
+            assertTrue(s.trace.at(OpModePhase.ACTIVE, 250).telemetry.contains("Shot : OFF"),
+                    s.diagnostic());
             for (int start : new int[]{80, 170, 260}) {
                 assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
                         && v.tick >= start && v.tick < start + 60

@@ -17,10 +17,11 @@ public final class ShootingConfiguration {
     public static final double CAMERA_FORWARD_FROM_PIVOT_MM = -98.65073001;
     public static final double CAMERA_LEFT_FROM_PIVOT_MM = 0;
     public static final double CAMERA_YAW_FROM_MUZZLE_DEG = 0;
-    // Limelight lens axis above horizontal. Updated 2026-12-03 to 45 deg after hardware mount
-    // change (lens axis 45 deg up, front glass/face 45 deg from horizontal / 45 deg from vertical).
-    // Was 50 deg (2026-12-02), 55 deg (team-measured 2026-11-05/06; originally 30 deg).
-    public static final double CAMERA_PITCH_UP_DEG = 45;
+    // Limelight lens axis above horizontal. Re-measured 2026-12-16 as 41 deg from vertical
+    // (lens axis tilted 41 deg down from straight up), i.e. 49 deg above horizontal; front glass
+    // 41 deg from horizontal / 49 deg from vertical. Was 45 deg (2026-12-03), 50 deg
+    // (2026-12-02), 55 deg (team-measured 2026-11-05/06; originally 30 deg).
+    public static final double CAMERA_PITCH_UP_DEG = 49;
     // Lens-center height above the tiles, re-measured 2026-12-13 (was 332.539, 337, earlier 335).
     public static final double CAMERA_HEIGHT_MM = 334;
     // Camera/muzzle offsets use turret-local +X along the muzzle and +Y left.
@@ -71,7 +72,7 @@ public final class ShootingConfiguration {
     // (0.30 s gate-open window) and no recovery pause. Shared by competition TeleOp,
     // autonomous, the bench test and diagnostics; loaded timing is not a measured release calibration.
     // The 0.10 s delay was tuned on the retired goBILDA gate (0.043 s/60 deg); the Axon MINI+ that
-    // replaced it is slower (0.135 s per 90 deg at the 6 V injector), so re-measure it.
+    // replaced it is slower (0.15 s per 100 deg at the 6 V injector), so re-measure it.
     public static final double FEED_WINDOW_SECONDS = .20, RECOVERY_SECONDS = 0.0, READY_STABLE_SECONDS = .15;
     public static final boolean STARTING_FIELD_POSE_CONFIGURED = false;
     public static final double START_X_METERS = 0, START_Y_METERS = 0, START_HEADING_RAD = 0;
