@@ -105,7 +105,7 @@ are gone. Stage 1 (goBILDA 5203 1:1, about 9 A at stall per motor) overheated on
 must watch the transfer current telemetry (motor 1 / motor 2, 5 Hz) and clear jams by
 hand.
 
-The gate servo is wired directly to Expansion Hub servo port 3, bypassing the 6 V power injector. It receives immediate full-position targets without software ramping for maximum available speed. The 0.043 s/60-degree rating at 6 V is catalog reference only; actual direct-hub loaded speed is unmeasured.
+The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2464788732`, a 90° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference only; actual loaded speed is unmeasured.
 
 ## Desktop verification
 

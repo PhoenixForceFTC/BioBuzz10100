@@ -650,13 +650,13 @@
     },
     {
       "name": "flywheelSetRpm",
-      "summary": "Latch output-shaft RPM [0,6000]; replace automatic RPM ownership; no feeding.",
+      "summary": "Latch output-shaft RPM [0,4285.714]; replace automatic RPM ownership; no feeding.",
       "params": {
         "rpm": {
           "type": "number",
           "min": 0,
-          "max": 6000,
-          "provenance": "Flywheel output-shaft RPM; goBILDA 5203 Yellow Jacket 6000 RPM, 1:1 motor-to-flywheel gearing, cap 6000."
+          "max": 4285.714285714285,
+          "provenance": "Flywheel output-shaft RPM; goBILDA 5203 Yellow Jacket 6000 RPM motor with 20T motor pulley and 28T flywheel pulley (28 motor revs per 20 flywheel revs, 0.7142857 flywheel revs per motor rev); cap 4285.714 (6000 * 20/28)."
         }
       },
       "estimateS": "0",
@@ -673,8 +673,8 @@
         "rpm": {
           "type": "number",
           "min": 1,
-          "max": 6000,
-          "provenance": "Flywheel output-shaft RPM; goBILDA 5203 Yellow Jacket 6000 RPM, 1:1 motor-to-flywheel gearing, cap 6000."
+          "max": 4285.714285714285,
+          "provenance": "Flywheel output-shaft RPM; goBILDA 5203 Yellow Jacket 6000 RPM motor with 20T motor pulley and 28T flywheel pulley (28 motor revs per 20 flywheel revs, 0.7142857 flywheel revs per motor rev); cap 4285.714 (6000 * 20/28)."
         },
         "timeoutSeconds": {
           "type": "number",

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim;
 
 import org.junit.jupiter.api.Test;
 import org.horizon36596.simloop.opmode.OpModePhase;
+import org.firstinspires.ftc.teamcode.GateSubsystem;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MechanismsSimTest {
@@ -64,7 +65,7 @@ class MechanismsSimTest {
         // GP1 RB + LB from tick 210: the purge reverses both linked motors at full power.
         assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 215).transfer1Power);
         assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 215).transfer2Power);
-        assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 225).gatePosition);
+        assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 225).gatePosition);
         assertEquals(0, h.transfer1.getPower()); assertEquals(0, h.transfer2.getPower());
         assertEquals(.5, h.gate.getPosition());
     }
@@ -220,7 +221,7 @@ class MechanismsSimTest {
         }
         assertTrue(feedTicks > 0, s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 580), s.diagnostic());
-        assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 580).gatePosition, s.diagnostic());
+        assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 580).gatePosition, s.diagnostic());
         assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 620).intakePower, s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 620), s.diagnostic());
         assertEquals(0, h.intake.getPower()); assertEquals(0, h.flywheel.getPower());
@@ -246,7 +247,7 @@ class MechanismsSimTest {
         // (competition firing, no gate-open-to-transfer wait).
         for (int tick : new int[]{20, 21, 24, 26, 59, 70, 74, 76, 99, 110, 114, 116, 139}) {
             TeleOpTrace.Sample v = s.trace.at(OpModePhase.ACTIVE, tick);
-            assertEquals(.2, v.gatePosition, 1e-9, s.diagnostic());
+            assertEquals(GateSubsystem.OPEN_POSITION, v.gatePosition, 1e-9, s.diagnostic());
             assertEquals(1, v.transfer1Power, s.diagnostic());
             assertFalse(v.transfer1VelocityMode, s.diagnostic()); // Shots feed at full open-loop power.
             assertEquals(1, v.transfer2Power, s.diagnostic());
@@ -254,7 +255,7 @@ class MechanismsSimTest {
         }
         for (int tick : new int[]{62, 68, 100, 105, 140, 145, 170}) {
             TeleOpTrace.Sample v = s.trace.at(OpModePhase.ACTIVE, tick);
-            assertEquals(.5, v.gatePosition, 1e-9, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, 1e-9, s.diagnostic());
             // Released manual feed and a re-armed bench resume loading; inhibit, Back and unarmed pause it.
             if (tick == 100 || tick == 105 || tick == 170) assertLoading(v, s.diagnostic());
             else assertEquals(0, v.transfer1Power, s.diagnostic());
@@ -300,8 +301,9 @@ class MechanismsSimTest {
         for (int tick : new int[]{40, 41})
             assertTrue(s.trace.at(OpModePhase.ACTIVE, tick).telemetry.contains("Fusion zone / power : BANG-BANG | +100%"),
                     s.diagnostic());
-        double targetTicksPerSecond = org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.TARGET_RPM / 60 * 28;
-        double readyToleranceTicksPerSecond = 100.0 / 60 * 28;
+        double targetTicksPerSecond = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
+                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.TARGET_RPM);
+        double readyToleranceTicksPerSecond = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(100);
         // RT released: the target drops to zero (coast), not to an idle speed.
         TeleOpTrace.Sample released = s.trace.at(OpModePhase.ACTIVE, 265);
         assertTrue(released.telemetry.contains("Fusion zone / power : OFF"), s.diagnostic());

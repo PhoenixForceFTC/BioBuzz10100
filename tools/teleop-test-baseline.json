@@ -226,6 +226,7 @@
     "org.firstinspires.ftc.teamcode.LinearSlideControllerTest#softLimitsBlockDrivingPastEitherEnd",
     "org.firstinspires.ftc.teamcode.LinearSlideControllerTest#manualReleaseStaysUnpoweredUntilNextCommand",
     "org.firstinspires.ftc.teamcode.LinearSlideControllerTest#measuredTravelIsUnderOneTurnAndTimeoutCoversIt",
+    "org.firstinspires.ftc.teamcode.LinearSlideControllerTest#sixVoltInjectorGivesRatedSpeedAndATighterTimeout",
     "org.firstinspires.ftc.teamcode.LinearSlideControllerTest#measuredReadingsGiveMeasuredTravelWithFallingAngle",
     "org.firstinspires.ftc.teamcode.TeleOpFieldReferenceTest#cellSelectionHoldsThroughTheMidlineHysteresisBand",
     "org.firstinspires.ftc.teamcode.TurretControllerTest#targetMemoryStopsEndpointFlappingAndKeepsTheNewBranch",

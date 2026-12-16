@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim;
 
 import org.junit.jupiter.api.Test;
 import org.horizon36596.simloop.opmode.OpModePhase;
+import org.firstinspires.ftc.teamcode.GateSubsystem;
 import org.firstinspires.ftc.teamcode.GoalTarget;
 import org.firstinspires.ftc.teamcode.MotionSample;
 import org.firstinspires.ftc.teamcode.ShootingConfiguration;
@@ -41,7 +42,7 @@ class SensorsSimTest {
                 assertTrue(text.contains("Vision decision : Tag "),s.diagnostic());
                 assertFalse(text.contains("Field localization : LOCALIZED"),s.diagnostic());
                 if (opMode.endsWith("MecanumTeleOp"))
-                    assertEquals(.5,s.trace.at(OpModePhase.ACTIVE,60).gatePosition,s.diagnostic());
+                    assertEquals(GateSubsystem.CLOSED_POSITION,s.trace.at(OpModePhase.ACTIVE,60).gatePosition,s.diagnostic());
                 assertFalse(s.trace.at(OpModePhase.ACTIVE,60).feedingThroughOpenGate(),s.diagnostic());
             }
         }
@@ -80,7 +81,7 @@ class SensorsSimTest {
             assertTrue(s.trace.at(OpModePhase.ACTIVE,250).telemetry.contains("Field localization : LOCALIZED"),s.diagnostic());
             assertEquals(0,org.firstinspires.ftc.teamcode.RobotMath.wrap(h.pinpoint.getPosition()
                     .getHeading(org.firstinspires.ftc.robotcore.external.navigation.AngleUnit.RADIANS)-heading),1e-6); // Fake Pinpoint stores float32 radians.
-            for (TeleOpTrace.Sample v : s.trace.samples) assertEquals(.5,v.gatePosition,s.diagnostic());
+            for (TeleOpTrace.Sample v : s.trace.samples) assertEquals(GateSubsystem.CLOSED_POSITION,v.gatePosition,s.diagnostic());
             CompetitionSimTest.assertStopped(h);
         }
     }
@@ -108,7 +109,7 @@ class SensorsSimTest {
             // completes from vision; automatic feed still waits until the result is applied.
             assertTrue(complete > 25,s.diagnostic());
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick < complete) {
-                assertEquals(.5,v.gatePosition,s.diagnostic());
+                assertEquals(GateSubsystem.CLOSED_POSITION,v.gatePosition,s.diagnostic());
                 assertFalse(v.feedingThroughOpenGate(),s.diagnostic());
             }
             assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
@@ -143,7 +144,7 @@ class SensorsSimTest {
         assertTrue(h.camera.getLatestResult().isValid(), "Geometric detections exist");
         assertFalse(s.trace.at(OpModePhase.ACTIVE, 60).telemetry.contains("Field localization : LOCALIZED"),
                 "An outward-reporting camera must fail the facing check after the physical conversion");
-        assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 60).gatePosition);
+        assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 60).gatePosition);
     }
 
     @Test void physicalTagConventionAcquiresAndSurvivesCameraLoss() throws Exception {
@@ -177,7 +178,7 @@ class SensorsSimTest {
             }
             assertTrue(high-low < .5, "Turret yaw range while stationary (deg): " + (high-low) + " " + s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE, 180).telemetry.contains("Field localization : LOCALIZED"), s.diagnostic());
-            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 180).gatePosition, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 180).gatePosition, s.diagnostic());
             CompetitionSimTest.assertStopped(h);
         }
     }

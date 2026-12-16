@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.sim;
 
 import org.junit.jupiter.api.Test;
 import org.horizon36596.simloop.opmode.OpModePhase;
+import org.firstinspires.ftc.teamcode.GateSubsystem;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CompetitionSimTest {
@@ -35,7 +36,7 @@ class CompetitionSimTest {
                 // Loading while aiming runs stage 1 at full open-loop power.
                 MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, tick), s.diagnostic());
                 assertEquals(1, s.trace.at(OpModePhase.ACTIVE, tick).transfer2Power, s.diagnostic()); // Linked to stage 1.
-                assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, tick).gatePosition, s.diagnostic());
+                assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, tick).gatePosition, s.diagnostic());
             }
             for (int tick : new int[]{50, 85, 100, 110})
                 assertEquals(0, s.trace.at(OpModePhase.ACTIVE, tick).intakePower, s.diagnostic());
@@ -66,13 +67,15 @@ class CompetitionSimTest {
             s.run();
             TeleOpTrace.Sample before = s.trace.at(OpModePhase.ACTIVE, 40), trim = s.trace.at(OpModePhase.ACTIVE, 95);
             assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(5.5), trim.hood, 1e-9);
-            assertEquals(2850.0 / 60 * 28, trim.flywheelVelocity, 50.0 / 60 * 28, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(2850),
+                    trim.flywheelVelocity, org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(50),
+                    s.diagnostic());
             assertTrue(trim.telemetry.contains("-1.5 / 0.5 / 50"), s.diagnostic());
             assertEquals(before.hood, s.trace.at(OpModePhase.ACTIVE, 145).hood, 1e-9);
             assertTrue(s.trace.at(OpModePhase.ACTIVE, 145).telemetry.contains("0.0 / 0.0 / 0"));
             assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
                     .matcher(s.trace.at(OpModePhase.ACTIVE, 185).telemetry).find(), s.diagnostic());
-            for (TeleOpTrace.Sample v : s.trace.samples) assertEquals(.5, v.gatePosition, s.diagnostic());
+            for (TeleOpTrace.Sample v : s.trace.samples) assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
             assertStopped(h);
         }
     }
@@ -209,9 +212,9 @@ class CompetitionSimTest {
             };
             s.run();
             double sign = alliance.equals("Blue") ? 1 : -1;
-            // Independent placement calculation: 144-in field, rear 262.481 mm, side 158.35 mm.
-            double expectedX = sign * (72 * .0254 - .262481);
-            double expectedY = -sign * (72 * .0254 - .15835);
+            // Independent placement calculation: 144-in field, rear 185.175 mm, side 160.35 mm.
+            double expectedX = sign * (72 * .0254 - .185175);
+            double expectedY = -sign * (72 * .0254 - .16035);
             double expectedHeading = alliance.equals("Blue") ? Math.PI : 0;
             int firstPress = inInit ? 0 : 20;
             if (!inInit) assertFalse(s.trace.at(OpModePhase.ACTIVE, 10).telemetry.contains("Field localization : LOCALIZED"));
@@ -230,7 +233,7 @@ class CompetitionSimTest {
             assertTrue(sign * (poses.get(50)[0] - poses.get(firstPress)[0]) < -.01, s.diagnostic());
             assertTrue(sign * (poses.get(105)[0] - poses.get(80)[0]) < -.01, s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE, 50).powers[0] != 0, s.diagnostic());
-            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 105).gatePosition, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 105).gatePosition, s.diagnostic());
             assertStopped(h);
         }
     }
@@ -258,7 +261,7 @@ class CompetitionSimTest {
             };
             s.run();
             double sign = alliance.equals("Blue") ? 1 : -1;
-            double cornerX = sign * (72 * .0254 - .262481), cornerY = -sign * (72 * .0254 - .15835);
+            double cornerX = sign * (72 * .0254 - .185175), cornerY = -sign * (72 * .0254 - .16035);
             double cornerHeading = alliance.equals("Blue") ? Math.PI : 0;
             // Calibration (0.25 s) plus the 0.5 s READY settle: nothing is written for the first ~0.7 s.
             for (int tick = 0; tick <= 30; tick++) {
@@ -300,7 +303,7 @@ class CompetitionSimTest {
                 a.left_stick_y = active ? -.2f : 0;
             });
             s.run();
-            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 5).gatePosition, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 5).gatePosition, s.diagnostic());
             assertFalse(s.trace.at(OpModePhase.ACTIVE, 5).feedingThroughOpenGate(), s.diagnostic());
             // Continuous only: no staggered gate delay, timed window or recovery pause. The feed runs
             // unbroken while held, including across GP2 B presses (GP2 B no longer selects a feed mode).
@@ -313,10 +316,10 @@ class CompetitionSimTest {
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 280).transfer1Power, s.diagnostic());
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 280).transfer2Power, s.diagnostic());
             // Inhibit and release still stop the feed.
-            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 235).gatePosition, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 235).gatePosition, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 235).transfer1Power, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 235).transfer2Power, s.diagnostic());
-            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 250).gatePosition, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 250).gatePosition, s.diagnostic());
             assertFalse(s.trace.at(OpModePhase.ACTIVE, 250).feedingThroughOpenGate(), s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE, 220).xIn
                     > s.trace.at(OpModePhase.ACTIVE, 60).xIn, s.diagnostic());
@@ -344,25 +347,32 @@ class CompetitionSimTest {
             // without opening the gate.
             TeleOpTrace.Sample prepared = s.trace.at(OpModePhase.ACTIVE, 75);
             assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(5), prepared.hood, 1e-9);
-            assertEquals(2800.0 / 60 * 28, prepared.flywheelVelocity, 100.0 / 60 * 28, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(2800),
+                    prepared.flywheelVelocity, org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(100),
+                    s.diagnostic());
             assertTrue(Math.abs(prepared.yaw) > 3, s.diagnostic());
-            // GP1 LT owns the shot: releasing LT stops automatic feeding, RT alone prepares without feeding,
-            // and releasing RT with LT still held does not interrupt the feed.
+            // GP1 RT owns preparation and LT only fires while RT is held: LT alone must not feed,
+            // RT alone prepares without feeding, and releasing either trigger stops the feed.
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE
                     && (v.tick < 80 || (v.tick >= 140 && v.tick < 170))) {
                 assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
-                assertEquals(.5, v.gatePosition, s.diagnostic());
+                assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
             }
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE
-                    && v.tick >= 240 && v.tick < 310)
-                assertTrue(v.feedingThroughOpenGate(), s.diagnostic()); // RT released, LT held.
+                    && v.tick >= 235 && v.tick < 260) {
+                assertFalse(v.feedingThroughOpenGate(), s.diagnostic()); // RT released, LT held: no shot.
+                assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
+            }
+            // LT alone must not prepare either: with RT released the calibrated target drops to the manual RPM.
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
+                    .matcher(s.trace.at(OpModePhase.ACTIVE, 250).telemetry).find(), s.diagnostic());
             for (int start : new int[]{80, 170, 260}) {
                 assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
                         && v.tick >= start && v.tick < start + 60
                         && v.feedingThroughOpenGate()), s.diagnostic());
             }
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick > 420) {
-                assertFalse(v.feedingThroughOpenGate(), s.diagnostic()); assertEquals(.5, v.gatePosition, s.diagnostic());
+                assertFalse(v.feedingThroughOpenGate(), s.diagnostic()); assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
             }
             assertStopped(h);
         }
@@ -393,7 +403,7 @@ class CompetitionSimTest {
                 assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).intakePower, s.diagnostic());
                 assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).transfer1Power, s.diagnostic());
                 assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, tick).transfer2Power, s.diagnostic());
-                assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, tick).gatePosition, s.diagnostic());
+                assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, tick).gatePosition, s.diagnostic());
             }
             // Release: automatic loading resumes forward.
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 140).intakePower, s.diagnostic());
@@ -414,7 +424,7 @@ class CompetitionSimTest {
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 255).intakePower, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 255).transfer1Power, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 255).transfer2Power, s.diagnostic());
-            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 255).gatePosition, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 255).gatePosition, s.diagnostic());
             assertStopped(h);
         }
     }
@@ -497,14 +507,14 @@ class CompetitionSimTest {
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 95).intakePower, s.diagnostic());
             MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, 95), s.diagnostic());
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 95).transfer2Power, s.diagnostic());
-            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 95).gatePosition, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 95).gatePosition, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 102).transfer1Power, s.diagnostic());
             // Reverse only powers intake, even with space; conflicting controls across pads stop collection.
             for (int tick : new int[]{110, 142, 157}) {
                 assertEquals(tick == 157 ? 0 : -1, s.trace.at(OpModePhase.ACTIVE, tick).intakePower, s.diagnostic());
                 assertEquals(0, s.trace.at(OpModePhase.ACTIVE, tick).transfer1Power, s.diagnostic());
                 assertEquals(0, s.trace.at(OpModePhase.ACTIVE, tick).transfer2Power, s.diagnostic());
-                assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, tick).gatePosition, s.diagnostic());
+                assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, tick).gatePosition, s.diagnostic());
             }
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 150).intakePower, s.diagnostic());
             MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, 150), s.diagnostic());
@@ -516,14 +526,14 @@ class CompetitionSimTest {
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 225).transfer1Power, s.diagnostic());
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 225).transfer2Power, s.diagnostic());
             assertTrue(s.trace.samples.stream().anyMatch(TeleOpTrace.Sample::feedingThroughOpenGate), s.diagnostic());
-            assertEquals(.5, s.trace.at(OpModePhase.ACTIVE, 270).gatePosition, s.diagnostic());
+            assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 270).gatePosition, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 270).transfer1Power, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 270).transfer2Power, s.diagnostic());
             // Intake is independent, but forward override cannot defeat the priority transfer inhibit.
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 270).intakePower, s.diagnostic());
             double openedAt = Double.NaN;
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE) {
-                if (Math.abs(v.gatePosition - .2) < 1e-9) {
+                if (Math.abs(v.gatePosition - GateSubsystem.OPEN_POSITION) < 1e-9) {
                     if (Double.isNaN(openedAt)) openedAt = v.seconds;
                     // Default continuous mode starts both transfers on the opening command.
                     assertEquals(1, v.transfer1Power, s.diagnostic());
@@ -547,7 +557,7 @@ class CompetitionSimTest {
             s.run();
             assertTrue(s.trace.at(OpModePhase.ACTIVE, 100).xIn > 0);
             for (TeleOpTrace.Sample v : s.trace.samples) {
-                assertEquals(.5, v.gatePosition, s.diagnostic());
+                assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
                 assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
             }
             assertStopped(s.hardware);
@@ -641,9 +651,11 @@ class CompetitionSimTest {
             // From rest the error is far above 80 ticks/s: full power; overspeed only coasts.
             assertEquals(1, activePower.get(1), 1e-9, s.diagnostic());
             for (double power : activePower) assertTrue(power >= 0 && power <= 1, s.diagnostic());
-            double target = org.firstinspires.ftc.teamcode.MecanumTeleOp.FLYWHEEL_IDLE_RPM / 60 * 28;
+            double target = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
+                    org.firstinspires.ftc.teamcode.MecanumTeleOp.FLYWHEEL_IDLE_RPM);
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick >= 150)
-                assertEquals(target, v.flywheelVelocity, 100.0 / 60 * 28, s.diagnostic());
+                assertEquals(target, v.flywheelVelocity,
+                        org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(100), s.diagnostic());
             assertStopped(h);
         }
     }

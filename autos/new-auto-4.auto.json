@@ -1,0 +1,371 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "new-auto-4",
+  "title": "new-auto-4",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -13.5,
+      "yIn": -65.687,
+      "headingRad": 3.1416,
+      "provenance": "SET FROM EDITOR"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "volley",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "NEAREST",
+        "frame": "FIELD",
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "loadUntilFull",
+      "kind": "command",
+      "name": "loadUntilFull"
+    },
+    {
+      "id": "path1",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -37.5,
+              "yIn": -59,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -62.09,
+            "yIn": -65.687,
+            "headingRad": 1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 3.1416,
+        "toRad": 3.1416
+      },
+      "notes": "Replace this path with the real opening move."
+    },
+    {
+      "id": "transfer-4",
+      "kind": "transfer",
+      "from": "gardenRed",
+      "to": "robot",
+      "expectedCount": 4
+    },
+    {
+      "id": "path2",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -44.5,
+              "yIn": 33,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -24,
+            "yIn": 44,
+            "headingRad": -3.1416,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 3.1416,
+        "toRad": 1.3212
+      }
+    },
+    {
+      "id": "depollinatorDeploy",
+      "kind": "command",
+      "name": "depollinatorDeploy"
+    },
+    {
+      "id": "transfer-2Copy",
+      "kind": "transfer",
+      "from": "robot",
+      "to": "hiveRedUpCell",
+      "expectedCount": 4
+    },
+    {
+      "id": "volley-2",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "FIELD",
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "transfer-4Copy",
+      "kind": "transfer",
+      "from": "robot",
+      "to": "hiveRedUpCell",
+      "expectedCount": 4
+    },
+    {
+      "id": "transfer",
+      "kind": "transfer",
+      "from": "robot",
+      "to": "hiveRedUpCell",
+      "expectedCount": 4
+    },
+    {
+      "id": "loadUntilFull-2",
+      "kind": "command",
+      "name": "loadUntilFull"
+    },
+    {
+      "id": "path3",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -27.5,
+            "yIn": 56,
+            "headingRad": 1.3212,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.3212,
+        "toRad": 1.3212
+      }
+    },
+    {
+      "id": "volley-3",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "FIELD",
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "transfer-4CopyCopy",
+      "kind": "transfer",
+      "from": "flower1",
+      "to": "robot",
+      "expectedCount": 4
+    },
+    {
+      "id": "transfer-4CopyCopyCopy",
+      "kind": "transfer",
+      "from": "robot",
+      "to": "hiveRedUpCell",
+      "expectedCount": 4
+    },
+    {
+      "id": "path4",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -29,
+            "yIn": 44.5,
+            "headingRad": 1.3212,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.3212,
+        "toRad": 1.3212
+      }
+    },
+    {
+      "id": "path5",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -52.913,
+            "yIn": -11.597,
+            "headingRad": 1.3212,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 2.2934,
+        "toRad": 3.6774
+      }
+    },
+    {
+      "id": "transfer-3CopyCopy",
+      "kind": "transfer",
+      "from": "robot",
+      "to": "hiveRedUpCell",
+      "expectedCount": 4
+    },
+    {
+      "id": "loadUntilFull-3",
+      "kind": "command",
+      "name": "loadUntilFull"
+    },
+    {
+      "id": "path6",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -57.5,
+            "yIn": -14,
+            "headingRad": -2.6058,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": -2.6058,
+        "toRad": -2.6058
+      }
+    },
+    {
+      "id": "path7",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -50.336,
+              "yIn": -36.081,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -19,
+            "yIn": -43,
+            "headingRad": -2.6058,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": -2.6058,
+        "toRad": -0.3316
+      },
+      "markers": [
+        {
+          "at": {
+            "t": 0.7268198581982389
+          },
+          "command": {
+            "name": "depollinatorHome"
+          }
+        }
+      ]
+    },
+    {
+      "id": "transfer-3Copy",
+      "kind": "transfer",
+      "from": "robot",
+      "to": "hiveRedUpCell",
+      "expectedCount": 4
+    },
+    {
+      "id": "volley-4",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "NEAREST",
+        "frame": "FIELD",
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 1,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "path8",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -57.906,
+              "yIn": -17.879,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -59.678,
+            "yIn": 24.161,
+            "headingRad": -0.3316,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": -0.3316,
+        "toRad": -0.0227
+      }
+    }
+  ]
+}

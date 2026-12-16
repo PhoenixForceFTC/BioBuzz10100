@@ -35,9 +35,11 @@ import java.util.List;
  *         Home is {@code PITCH_HOME_SERVO_POS}, the team's +15 deg launch reference.
  *         Increasing PWM lowers launch angle to -15 deg (30 deg hood travel), away from the upper stop.
  *         Config name: {@code "turret_pitch"}.</li>
- *     <li><b>Turret Shooter / Flywheel Motor (goBILDA 5203 Yellow Jacket 6000 RPM, 1:1 to flywheel)</b>:
- *         Expansion Hub Motor Port 0 & Quadrature Port 0 (28 ticks/rev, 6000 RPM, FLOAT).
- *         Config name: {@code "turret_motor"}.</li>
+ *     <li><b>Turret Shooter / Flywheel Motor (goBILDA 5203 Yellow Jacket 6000 RPM, 20T motor
+ *         pulley to 28T flywheel pulley)</b>:
+ *         Expansion Hub Motor Port 0 & Quadrature Port 0 (28 ticks/rev, 6000 motor RPM, FLOAT).
+ *         The flywheel turns 20/28 of the motor (28 motor revs per 20 flywheel revs), so the
+ *         6000 motor RPM cap is 4285.714 flywheel RPM. Config name: {@code "turret_motor"}.</li>
  *     <li><b>Limelight 3A Vision Sensor</b>:
  *         Control Hub USB 3.0 port (via powered USB hub), pitched {@link ShootingConfiguration#CAMERA_PITCH_UP_DEG} above horizontal.
  *         Config name: {@code "limelight"}.</li>
@@ -145,13 +147,17 @@ public class TurretSubsystem {
     public static final Servo.Direction PITCH_SERVO_DIRECTION = Servo.Direction.FORWARD;
 
     // =========================================================================
-    // TURRET SHOOTER / FLYWHEEL MOTOR CONSTANTS (PORT 0, 6000 RPM BARE MOTOR)
+    // TURRET SHOOTER / FLYWHEEL MOTOR CONSTANTS (PORT 0, 6000 RPM BARE MOTOR, 20T:28T BELT)
     // =========================================================================
     public static final double SHOOTER_MOTOR_TICKS_PER_REV = ShooterSpeed.MOTOR_TICKS_PER_REV;
     public static final double SHOOTER_MOTOR_MAX_RPM = ShooterSpeed.MOTOR_MAX_RPM;
+    // Belt drive (2026-12-14): 20T pulley on the motor, 28T pulley on the flywheel.
+    public static final double SHOOTER_MOTOR_PULLEY_TEETH = ShooterSpeed.MOTOR_PULLEY_TEETH;
+    public static final double SHOOTER_FLYWHEEL_PULLEY_TEETH = ShooterSpeed.FLYWHEEL_PULLEY_TEETH;
     public static final double SHOOTER_FLYWHEEL_REVS_PER_MOTOR_REV = ShooterSpeed.FLYWHEEL_REVS_PER_MOTOR_REV;
+    public static final double SHOOTER_MOTOR_REVS_PER_FLYWHEEL_REV = ShooterSpeed.MOTOR_REVS_PER_FLYWHEEL_REV;
     public static final double SHOOTER_MAX_RPM = ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM;
-    // Presets and readiness tolerances are output-shaft RPM, independent of motor gearing.
+    // Presets and readiness tolerances are output-shaft (flywheel) RPM, independent of motor gearing.
     public static final double SHOOTER_DEFAULT_TARGET_RPM = 2800.0;
     public static final double SHOOTER_MIN_AUTO_RPM = 2133.3333333333335;
     public static final double SHOOTER_MAX_AUTO_RPM = SHOOTER_MAX_RPM;
@@ -719,6 +725,7 @@ public class TurretSubsystem {
         telemetry.addData("Flywheel error / ready tolerance (RPM)", "%+.0f / +/-%.0f | ready %s",
                 targetShooterRpm - currentRpm, SHOOTER_READY_TOLERANCE_RPM, isShooterAtSpeed());
         telemetry.addData("Flywheel reported max (RPM at 14 V; PIDF and bang-bang)",
+                "%.0f flywheel | %.0f motor", ShooterSpeed.REPORTED_MAX_OBSERVED_FLYWHEEL_RPM,
                 ShooterSpeed.REPORTED_MAX_OBSERVED_RPM);
         telemetry.addData("Flywheel controller", shooterController);
         if (shooterController == ShooterController.BANG_BANG_FUSION) {

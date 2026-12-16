@@ -136,7 +136,7 @@ band and made continuous fire feel staggered.
 | Hold GP1 B or GP2 RT | Manual feed (GP1 B is bench-only; competition uses GP1 A / GP2 RT): open the gate and run the transfer at once, bypassing homing/RPM/aim readiness (works with the flywheel off) |
 | Hold GP2 LT | Inhibit: force the gate closed and stop the transfer; overrides every feed without disarming |
 | Tap Y / A | Increase / decrease flywheel output RPM by 100 |
-| Tap D-pad right / left | Increase / decrease flywheel output RPM by 10 (fine); all RPM steps clamp to 0..6000 RPM; starts at 3000 RPM |
+| Tap D-pad right / left | Increase / decrease flywheel output RPM by 10 (fine); all RPM steps clamp to 0..4285.714 flywheel RPM; starts at 3000 RPM |
 | D-pad up / down | Lower / raise launch elevation by 0.5 degrees per press |
 | Right stick X | Rotate turret; release holds its target |
 | Tap GP2 left stick left / right | Select the **RED** / **BLUE** hive for the range line (one step per press) |
@@ -268,9 +268,9 @@ travel; Down returns toward home and does nothing if already at home. Both angle
 commands and raw servo commands are bounded to the permitted side of home. Verify
 with one Up press and then one Down press before attempting the full range.
 
-The goBILDA 5203 Yellow Jacket 6000 RPM motor drives the flywheel at 1:1.
-Motor and flywheel RPM are equal; the configured free-speed estimate and target cap
-are 6000 RPM. The motor encoder remains 28 counts/rev. The bench has no idle (the
+The goBILDA 5203 Yellow Jacket 6000 RPM motor drives the flywheel through a 20T motor pulley and a 28T flywheel pulley (2026-12-14).
+The flywheel turns 20/28 (0.7142857) of the motor (28 motor revs per 20 flywheel revs); the configured free-speed estimate and target cap
+are 4285.714 flywheel RPM. The motor encoder remains 28 counts/rev. The bench has no idle (the
 competition TeleOp's 3000 RPM idle is competition-only). The RT selected target starts
 at the competition manual RPM, 3000 (`MecanumTeleOp.FLYWHEEL_IDLE_RPM`; it was 2800,
 then briefly 3500, on November 19, 2026). Calibration displays flywheel output RPM. It does not save session files.
@@ -355,4 +355,4 @@ so they are pre-existing and unrelated to this change. No robot deployment
 or physical localization accuracy was verified; the camera mount, tag geometry and Pinpoint
 placement still need the physical checks in [the tuning checklist](TuningVerificationChecklist.md).
 
-See [shared motor baseline, PIDF tuning and hood reference](ShooterVelocityTuning.md) for the 6000 RPM target cap, GP2 live tuning controls, and calibration compatibility.
+See [shared motor baseline, PIDF tuning and hood reference](ShooterVelocityTuning.md) for the 4285.714 flywheel RPM target cap, GP2 live tuning controls, and calibration compatibility.

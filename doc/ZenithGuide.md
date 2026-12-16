@@ -43,7 +43,7 @@ Written 2026-11-23. It replaces six earlier guides (beginner's guide, create-and
 | **Gate + feed** | Gate opens and both transfer motors run together (continuous feed, no gate delay), like TeleOp. | A 2.5 s feed empties a full queue (assumed, unmeasured). |
 | **Turret** | Yaw turret with encoder, homed at INIT. Carries the Limelight. | −194.4139° to +194.4139° (388.8279° travel from the 108:20 compound 25:122 drive); every bearing is reachable and there is no dead zone. |
 | **Hood** | Servo hood, no position sensor (tracking is estimated). | 0–30° of downward travel. |
-| **Flywheel** | goBILDA 6000 RPM motor, 1:1. Bang-bang + feedforward control with turret correction, same as TeleOp. | 0–6000 RPM; idle 3000 RPM. |
+| **Flywheel** | goBILDA 6000 RPM motor with 20T:28T belt (0.7142857 flywheel rev per motor rev). Bang-bang + feedforward control with turret correction, same as TeleOp. | 0–4285.714 output RPM; idle 3000 RPM. |
 | **Shot table** | Team-measured 2026-11-19: hood and RPM by range to the hive opening. | Valid from **12 to 60 in**. Outside it the values are extrapolated. |
 
 The exact top-down geometry is carried in `autos/robot.json` under the custom `shooter.robotGeometry` block: the front/rear/left measured extents, the symmetric right extent and deployed front, centre of rotation, both Pinpoint pod positions and `setOffsets`, the turret pivot and home yaw, and the Limelight's pivot-relative mount, height and pitch. `footprint.startIn` and `footprint.centreOfRotationIn` are the fields Zenith itself reads, so its one static box is now the real envelope even though the editor draws a rectangle. Zenith v0.1.2 does not draw the custom block; the in-repo path planner overlays it on the start robot, draws the measured footprint with its dimensions at every path point (a move's end or a route joint) you hover or drag while placing it, and prints it in generated auto headers. That path-point box follows the depollinator: from a deploy step until the next home step it runs out to the measured deployed front (357.283 mm instead of 251.702 mm), so the longer nose is drawn only where the arm is actually out. The planner's separate X/Y *pod settings* are a box-centre-to-tracked-point correction (normally **0**), not the sensor positions. `ZenithPlannerModelTest` and `scripts/zenith-project.test.cjs` keep the block, planner and Java constants in sync.
@@ -278,7 +278,7 @@ Parameters, defaults and limits are also shown in the editor's inspector. "Latch
 | `waitTurretReady` | `timeoutSeconds` (5) | Wait until homed and within 3°. |
 | `hoodSet` / `hoodAdjust` / `hoodHome` | `travelDeg` / `deltaDeg` | Hood setpoint (0–30° of travel). |
 | `waitHoodReady` | `timeoutSeconds` (5) | Wait for estimated hood travel. |
-| `flywheelSetRpm` | `rpm` | Set RPM (0–6000), instant. |
+| `flywheelSetRpm` | `rpm` | Set RPM (0–4285.714), instant. |
 | `flywheelSpinUp` | `rpm`, `timeoutSeconds` (5) | Set and wait for speed. Timeout stops it. Never feeds. |
 | `flywheelIdle` | | TeleOp's 3000 RPM idle. |
 | `flywheelStop` | | Stop the flywheel (a stop persists while aim keeps tracking). |

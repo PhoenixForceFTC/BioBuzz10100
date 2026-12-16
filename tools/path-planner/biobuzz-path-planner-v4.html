@@ -631,7 +631,7 @@ const TUNE_DEFS = [].concat(
     ['RPM_SLOPE', 'RPM per inch', 'num', 6.22, 0.01, CLASSIC],
     ['RPM_INTERCEPT', 'RPM at 0 in', 'num', 2516, 10, CLASSIC],
     ['RPM_MIN', 'RPM min', 'num', 0, 100, CLASSIC],
-    ['RPM_MAX', 'RPM max', 'num', 6000, 100, CLASSIC],
+    ['RPM_MAX', 'RPM max', 'num', 4285.714, 100, CLASSIC],
     ['RPM_TOLERANCE', 'Ready tolerance (rpm)', 'num', 50, 5, CLASSIC],
   ]),
   TD('Shot readiness', [
@@ -715,7 +715,7 @@ function normTune(o){
 // output RPM, hood travel down from home (deg). repoShot() follows ShotProfile.sample() (extrapolated ends).
 const REPO_SHOT_TABLE = [[12, 2860, 12], [24, 2920, 8], [36, 3010, 5], [48, 3220, 5], [60, 3220, 0]];
 const REPO_MIN_AUTO_RPM = 2133.3333333333335;     // TurretSubsystem.SHOOTER_MIN_AUTO_RPM
-const REPO_MAX_RPM = 6000;                        // ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM
+const REPO_MAX_RPM = 4285.714285714285;           // ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM (6000 motor RPM * 20/28 belt)
 const REPO_HOOD_MAX_DEG = 30;                     // TurretSubsystem.PITCH_MAX_DEG
 const REPO_PIVOT_FWD_IN = 50.68184865 / 25.4;     // ShootingConfiguration.TURRET_PIVOT_FORWARD_MM
 const REPO_HOME_HEADING_DEG = 90;                 // TurretSubsystem.ROTATION_HOME_ROBOT_HEADING_DEG

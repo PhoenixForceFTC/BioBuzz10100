@@ -31,7 +31,7 @@ The user's latest decision to keep the newer working-tree controls is authoritat
 | --- | --- |
 | GP1 sticks | Robot-centric translation and rotation |
 | GP1 RT | Automatic yaw, hood and distance RPM preparation; ordinary collection continues |
-| GP1 RT + LT | Readiness-checked automatic fire request; ordinary collection pauses |
+| GP1 RT + LT | Readiness-checked automatic fire request while both are held; LT alone does nothing and releasing either trigger stops the shot; ordinary collection pauses |
 | GP1 A or GP2 RT | Explicit manual readiness bypass; immediate continuous feed (gate and both linked stage-1 motors together) |
 | GP2 LT | Close gate, stop transfer and pause automatic intake; explicit intake bumper overrides remain available |
 | Flywheel | Idles at 3000 output RPM from START (was 3500 until 2026-11-19); returns to the manual setting when RT is released |
@@ -51,7 +51,7 @@ Offsets persist across RT release during this OpMode session. Bounds are yaw +/-
 degrees at 15 deg/s full stick, hood +/-5 degrees, RPM +/-500. Positive hood travel
 lowers launch elevation. Offset changes restart feed qualification. A resulting
 setpoint outside mechanism limits blocks automatic firing; offsets cannot turn an
-uncalibrated profile into a valid one. Release GP1 RT for the existing manual fallback.
+uncalibrated profile into a valid one. Release both GP1 triggers for the existing manual fallback.
 Feeding is continuous only; GP2 B has no competition function (2026-11-19).
 
 Shooting requests, gate travel, recovery and inhibit pause ordinary intake/loading;
@@ -98,7 +98,7 @@ feeding takes priority over stage-1 collection controls. Full confirmation is
 
 ## Three independent lights
 
-Expansion Hub servo 5 is the linear slide (`slide_servo`, CR Servo entry) and Control Hub analog 1 is its feedback (`slide_encoder`); Control Hub servos 0-2 are unused and the lights use servo ports 3-5. The claw was removed 2026-11-19.
+Expansion Hub servo 5 is the linear slide (`slide_servo`, CR Servo entry), powered from the 6 V servo injector since 2026-12-14, and Control Hub analog 1 is its feedback (`slide_encoder`); Control Hub servos 0-2 are unused and the lights use servo ports 3-5. The claw was removed 2026-11-19.
 Configure standard positional Servo entries with these exact names; software finds
 names, not hardcoded port numbers.
 
@@ -155,6 +155,6 @@ commands and timing are observable; loaded RPM, actual balls,
 servo load and optical color are not modeled.
 
 
-November 5 gate wiring and policy: The gate servo is wired directly to Expansion Hub servo port 3, bypassing the 6 V power injector. It receives immediate full-position targets without software ramping for maximum available speed. The 0.043 s/60-degree rating at 6 V is catalog reference only; actual direct-hub loaded speed is unmeasured.
+November 5 gate policy (wiring updated 2026-12-13/14): The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2464788732`, a 90° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference only; actual loaded speed is unmeasured.
 
 Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the full-power transfer command (both linked transfer motors) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.10 s, and closes the gate after the shared 0.20 s feed (0.30 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the shared 0.10 s delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged.

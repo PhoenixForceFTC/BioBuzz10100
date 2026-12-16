@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import org.firstinspires.ftc.teamcode.GateSubsystem;
 import org.horizon36596.simloop.opmode.OpModePhase;
 import org.horizon36596.simloop.opmode.RecordingTelemetry;
 import org.horizon36596.simloop.sim.live.GamepadState;
@@ -30,8 +31,10 @@ final class TeleOpTrace {
         double slidePower, slideTravelDeg;
         boolean distanceHigh;
 
-        /** Gate logically open (0.2). */
-        boolean gateOpen() { return Math.abs(gatePosition - .2) < 1e-9; }
+        /** Gate logically open (the subsystem's commanded open position). */
+        boolean gateOpen() {
+            return Math.abs(gatePosition - GateSubsystem.OPEN_POSITION) < 1e-9;
+        }
         /** Shot feed evidence: the transfer (both linked motors) runs forward through the open gate. */
         boolean feedingThroughOpenGate() { return transfer1Power > 0 && gateOpen(); }
 

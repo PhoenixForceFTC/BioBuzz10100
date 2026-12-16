@@ -91,7 +91,7 @@ public class AutonomousIntegrationTest {
         MotionSample pose=ControllerFixtures.pose(now*1e-9,1,-1,0,0,0,0).withReference(1);
         robot.outputs.apply(now*1e-9,pose,robot.turret,robot.shots,robot.firing,robot.gate,robot.transfer,robot.intake);
     }
-    /** Moves the slide model by the servo's physical power at the rated Axon speed, then writes the analog angle. */
+    /** Moves the slide model by the servo's physical power at the rated Axon MAX+ 6 V injector speed, then writes the analog angle. */
     private void slideTick(double seconds) {
         slideShaftDeg += slideServo.getPhysicalPower() * AxonMaxPlus.DEGREES_PER_SECOND_AT_6V * seconds;
         double raw = ((SLIDE_DOWN_RAW_DEG - slideShaftDeg) % 360 + 360) % 360;

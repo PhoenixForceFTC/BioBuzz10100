@@ -6,8 +6,8 @@ import static org.junit.Assert.*;
 
 public class LinearSlideControllerTest {
     private static final double DT = 0.02;
-    // Independent synthetic plant: full power = rated Axon MAX+ speed, no load or lag.
-    private static final double PLANT_DEG_PER_SECOND_AT_FULL = 60.0 / 0.115;
+    // Independent synthetic plant: full power = rated Axon MAX+ 6 V injector speed, no load or lag.
+    private static final double PLANT_DEG_PER_SECOND_AT_FULL_6V = 60.0 / 0.115;
 
     /** Synthetic slide: integrates power into servo-output angle; reports the wrapped analog angle. */
     private static final class Plant {
@@ -16,7 +16,7 @@ public class LinearSlideControllerTest {
         int direction = 1;
         double raw() { return ((angleDeg % 360) + 360) % 360; }
         void step(double power) {
-            if (!jammed) angleDeg += direction * power * PLANT_DEG_PER_SECOND_AT_FULL * DT;
+            if (!jammed) angleDeg += direction * power * PLANT_DEG_PER_SECOND_AT_FULL_6V * DT;
             now += DT;
         }
     }
@@ -151,5 +151,19 @@ public class LinearSlideControllerTest {
         assertEquals(com.qualcomm.robotcore.hardware.DcMotorSimple.Direction.FORWARD, LinearSlideSubsystem.SERVO_DIRECTION);
         assertTrue(LinearSlideController.MOVE_TIMEOUT_SECONDS
                 > LinearSlideController.MAX_TRAVEL_DEG / AxonMaxPlus.DEGREES_PER_SECOND_AT_6V);
+    }
+
+    @Test public void sixVoltInjectorGivesRatedSpeedAndATighterTimeout() {
+        // The slide moved from the 4.8 V Hub rail to the 6 V injector on 2026-12-14. Use the 6.0 V column.
+        double hubRailDegPerSecond = 60.0 / 0.140;
+        assertEquals(60.0 / 0.115, LinearSlideController.RATED_SERVO_DEG_PER_SECOND, 1e-9);
+        assertTrue(LinearSlideController.RATED_SERVO_DEG_PER_SECOND > hubRailDegPerSecond);
+        assertEquals(700.0 / (60.0 / 0.115), LinearSlideController.RATED_FULL_TRAVEL_SECONDS, 1e-9);
+        double hubRailTimeout = 1.0 + LinearSlideController.MAX_TRAVEL_DEG
+                / (LinearSlideController.TIMEOUT_SPEED_FRACTION * hubRailDegPerSecond);
+        // The 6 V speed makes the same quarter-speed margin a tighter, still safe timeout.
+        assertTrue(LinearSlideController.MOVE_TIMEOUT_SECONDS < hubRailTimeout);
+        assertTrue(LinearSlideController.MOVE_TIMEOUT_SECONDS
+                > LinearSlideController.RATED_FULL_TRAVEL_SECONDS);
     }
 }

@@ -2,7 +2,9 @@ package org.firstinspires.ftc.teamcode;
 
 /** Initial hub velocity PIDF gains, voltage-compensated feedforward and the bench-only
  * bang-bang + feedforward fusion law (kS/kP team-tuned November 20, 2026; kV refit
- * December 7, 2026 from free speed and a 3000 RPM hold). */
+ * December 7, 2026 from free speed and a 3000 RPM hold).
+ * All speeds here are motor-shaft encoder ticks/s, so the 2026-12-14 20T:28T flywheel
+ * belt changes only the flywheel-RPM conversion in {@link ShooterSpeed}, not these gains. */
 public final class ShooterVelocityTuning {
     private ShooterVelocityTuning() { }
     // Stronger initial proportional recovery; validate overshoot during loaded trials.
@@ -15,7 +17,7 @@ public final class ShooterVelocityTuning {
     public static final double MIN_F_CHANGE = .02;
     public static final double SAMPLE_INTERVAL_SECONDS = .2;
     // Lynx velocity feedforward output is scaled to +/-32767.
-    // Initial installed-speed fit: 6100 RPM at 14 V. Normalize BASE_F to 12 V;
+    // Initial installed-speed fit: 6100 motor RPM at 14 V. Normalize BASE_F to 12 V;
     // this assumes linear voltage scaling and still requires loaded validation.
     public static final double FULL_SCALE_OUTPUT = 32767.0;
     public static final double BASE_F = FULL_SCALE_OUTPUT
@@ -87,7 +89,8 @@ public final class ShooterVelocityTuning {
     public static double estimatedFreeSpeedUsage(double outputRpm, double batteryVolts) {
         double volts = Double.isFinite(batteryVolts) && batteryVolts >= 9 && batteryVolts <= 16
                 ? batteryVolts : BareMotorSpecifications.REFERENCE_VOLTAGE_VOLTS;
-        return Math.abs(outputRpm) / ShooterSpeed.REPORTED_MAX_OBSERVED_RPM
+        // The 6100 RPM observation is motor-shaft; convert output RPM through the belt to compare.
+        return Math.abs(ShooterSpeed.motorRpm(outputRpm)) / ShooterSpeed.REPORTED_MAX_OBSERVED_RPM
                 * ShooterSpeed.REPORTED_MEASUREMENT_VOLTAGE_VOLTS / volts;
     }
 }

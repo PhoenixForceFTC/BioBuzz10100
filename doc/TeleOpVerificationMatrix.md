@@ -348,7 +348,7 @@ initialization/loop/STOP under its stated fixture; it does not certify every con
 | Intake | IntakeTestOpMode, bench, both wrappers | Forward/reverse/both/neutral, both GP1 bumpers reverse at full power (purge), confirmed-HIGH stop (no reversal), LOW recovery, bumper overrides, independent shaft encoder, shutdown; no ball-contact simulation |
 | Transfer | TransferTestOpMode, bench, both wrappers | 0.5-second HIGH dwell, 0.5-second stage-1 run-on, LOW resume, stage-1 loading, timed gate/stage-1 feed, inhibit priority, STOP; every scenario asserts both linked transfer motors share one command (2026-11-18) |
 | Depollinator | DepollinatorTestOpMode, both wrappers | Deploy/home edges, home priority, PWM range/endpoints; holds commanded position at STOP |
-| Linear slide | LinearSlideTestOpMode, both wrappers | RS/LS click raises across the analog 360/0 wrap and lowers to zero, no power in INIT, jam -> FAULT with zero power, zero power at STOP. Scenarios: `linearSlideTogglesAcrossAnalogWrap`, `jammedLinearSlideFaultsWithZeroPower`, `bothAlliancesToggleSlideOnEitherGamepad` (GP1 and GP2 inputs). SYNTHETIC unloaded slide (rated Axon speed, no gravity/lag) raised by +physical power, reading 0 V until the first tick, then 45.6 deg raw down with the angle falling going up, so the 700 deg raise crosses the wrap twice. Claw removed 2026-11-19 |
+| Linear slide | LinearSlideTestOpMode, both wrappers | RS/LS click raises across the analog 360/0 wrap and lowers to zero, no power in INIT, jam -> FAULT with zero power, zero power at STOP. Scenarios: `linearSlideTogglesAcrossAnalogWrap`, `jammedLinearSlideFaultsWithZeroPower`, `bothAlliancesToggleSlideOnEitherGamepad` (GP1 and GP2 inputs). SYNTHETIC unloaded slide (rated Axon MAX+ 6.0 V injector speed, no gravity/lag) raised by +physical power, reading 0 V until the first tick, then 45.6 deg raw down with the angle falling going up, so the 700 deg raise crosses the wrap twice. Claw removed 2026-11-19; 6 V injector supply since 2026-12-14 |
 | Turret / hood / flywheel | TurretTestOpMode, bench, both wrappers | Independent finite-rate yaw on transfer motor 1's encoder input, SDK REVERSE sign normalization, paired servo commands, hood held-button edge, shaft response, startup and STOP; loaded response unmeasured |
 | Pinpoint | PinpointTestOpMode smoke, full competition fixture | SDK fake calibration/pod configuration and chassis coupling; NOT_READY fault blocks synthetic automatic shots; no physical pod calibration certified |
 | Limelight / goal state | LimelightTagTestOpMode, GoalStateTestOpMode smoke | Geometric camera; physical tag +Z-into-print convention resolved 2026-11-05 and converted once in `LimelightObservation`; inverted-camera rejection retained; physical height/plane accuracy unvalidated |
@@ -1470,3 +1470,52 @@ this position. Verify with `Test: Limelight Goal State 3D` that the computed tag
 shift by the expected 1.461 mm and that corner/field rehome still refines, then confirm aim and range in
 `Test: Auto Aim`. No OpMode or simulation test was added or renamed, so `simloop/opmode-coverage.json`
 and `tools/teleop-test-baseline.json` are unchanged.
+
+## Linear slide on the 6 V servo injector (2026-12-14)
+
+The slide's continuous-mode Axon MAX+ (`slide_servo`, Expansion Hub servo port 5) moved from the Hub rail to
+the 6 V servo injector with the gate on 2026-12-14. The controller already derived `MOVE_TIMEOUT_SECONDS`
+from `AxonMaxPlus.DEGREES_PER_SECOND_AT_6V`; this change makes that supply explicit and locks it:
+
+- `LinearSlideController.RATED_SERVO_DEG_PER_SECOND` (521.74 deg/s) and `RATED_FULL_TRAVEL_SECONDS`
+  (1.34 s for 700 deg) name the 6.0 V rating. The move timeout stays 6.37 s; it would be 7.53 s on the
+  old 4.8 V 428.57 deg/s rating.
+- `LinearSlideSubsystem` Javadoc and telemetry state the injector supply and rated speed. The analog
+  feedback scale is independent of the servo supply.
+- `LinearSlideTestOpMode` manual scale is 0.4 instead of 0.5, about the same physical speed as the old
+  half-scale at 4.8 V (208.7 vs 214.3 deg/s at full stick).
+- The sim slide constant names the 6.0 V injector rating (value unchanged).
+
+Verification: `LinearSlideControllerTest` 11/11 passed, including the new
+`sixVoltInjectorGivesRatedSpeedAndATighterTimeout`; `AutonomousIntegrationTest` 53/53; both slide
+`MechanismsSimTest` scenarios and the competition-wrapper slide scenario passed; `:TeamCode:assembleDebug`
+passed. The full
+`:TeamCode:testDebugUnitTest` run was 410/411: `AutoVolleyRangeTest.routinesFireOnlyFromInsideTheMeasuredShotTable`
+fails on the pre-existing `autos/new-auto-7.auto.json` (committed 2026-12-13) with FAR 60.5 in and
+AUDIENCE 81.7 in outside the 12-60 in table; no slide or autonomous-integration code is involved.
+
+Limits: the 6.0 V figures are catalog ratings, not measured loaded speed. The physical injector wiring,
+actual full-travel time and any gain change still need a robot run; no physical verification is claimed.
+
+## Flywheel 20T:28T belt (2026-12-14)
+
+The shooter motor is unchanged: goBILDA 5203 Yellow Jacket 6000 RPM on `turret_motor`, 28 encoder
+counts/rev. A 20T pulley on the motor now drives a 28T pulley on the flywheel, so the flywheel turns
+20/28 (0.7142857) of the motor (28 motor revs per 20 flywheel revs).
+
+- `ShooterSpeed` holds the belt teeth (`MOTOR_PULLEY_TEETH = 20`, `FLYWHEEL_PULLEY_TEETH = 28`),
+  converts flywheel output RPM to motor ticks/s and back, and caps the target at 4285.714 flywheel RPM
+  (6000 motor RPM * 20/28). TeleOp, autonomous, profile and calibration limits all use
+  `SHOOTER_MAX_RPM` / `FLYWHEEL_MAX_TARGET_RPM`.
+- `autos/robot.json` `flywheelSetRpm` and `flywheelSpinUp` max is 4285.714285714285, and the deployed
+  `TeamCode/src/main/assets/autos/robot.json` matches it. The path planner mirrors
+  `REPO_MAX_RPM = 4285.714285714285`.
+- `ShooterVelocityTuning` stays in motor-shaft ticks/s, so the PID gains and feedforward are unchanged.
+  The shot table (`ShootingConfiguration.MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG`) and PID gains are not
+  retuned in this change; the team will retune both after measuring on the robot.
+- The simulation flywheel model uses the same 20T:28T conversion.
+
+Verification: `ShooterSpeedTest`, `ShooterVelocityTuningTest`, `PedroAdapterTest`,
+`ZenithPlannerModelTest`, `AutonomousIntegrationTest` and `IntakeShooterTestControllerTest` passed;
+`:TeamCode:assembleDebug` passed; `zenith:test` 21/21 passed. Not run: robot physical measurement or
+`simTeleOpTest` simulation.

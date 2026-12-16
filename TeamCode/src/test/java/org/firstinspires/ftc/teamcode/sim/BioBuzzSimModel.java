@@ -16,16 +16,18 @@ final class BioBuzzSimModel implements DrivetrainSimConfig {
     static final double MOTOR_REVS_PER_WHEEL_REV = (80.0 / 20) * (91.0 / 30);
     static final double WHEEL_RADIUS_IN = 104.0 / 2 / 25.4; // Team-reported 104-mm goBILDA 30A wheel.
     static final double RESPONSE_RATE_PER_SECOND = 10;
+    // Axon MAX+ 6.0 V catalog rating used by the slide after its 2026-12-14 move to the 6 V injector.
+    static final double SLIDE_DEG_PER_SECOND_AT_6V = 60.0 / .115;
     static final String PARAMETERS = "seed=none; drive motor=goBILDA 5000-0002-4008,28 ticks/rev,5800 RPM catalog-tested @12V; "
             + "drive transmission=20:80 gears,coaxial 30:91 belt,364/30 motor rev/wheel rev; "
             + "wheel=goBILDA 30A mecanum,104 mm diameter; motor ticks/in=28*(80/20)*(91/30)/(pi*104/25.4); "
             + "SYNTHETIC: track=14 in,wheelbase=14 in,"
             + "strafe ratio=0.85,lag=0.1 s; mounting signs=+1,-1,+1,-1 (team reversal report 2026-11-05); "
-            + "flywheel=5203 Yellow Jacket,observed 6100 RPM at 14 V,28 ticks/rev,1:1 output; "
+            + "flywheel=5203 Yellow Jacket,observed 6100 motor RPM at 14 V,28 ticks/rev,20:28 belt (0.7142857 flywheel/motor); "
             + "turret=108:20 compound 25:122,355 deg/servo span,8192 CPR*122/40,synthetic slew=180 deg/s; "
             + "Pinpoint=32,-74 mm,reversed pods,2000/(32pi) ticks/mm; "
             + "camera=synthetic FOV54x41,30Hz,35ms latency; "
-            + "SYNTHETIC slide=CR power*521.74 deg/s shaft (rated Axon MAX+ 6 V),no load/lag,+power raises,45.6 deg raw down,angle falls going up,0 V before first tick; "
+            + "SYNTHETIC slide=CR power*521.74 deg/s shaft (rated Axon MAX+ at 6 V injector),no load/lag,+power raises,45.6 deg raw down,angle falls going up,0 V before first tick; "
             + "no contact/ball/Lynx model";
     final MecanumDrivePlant drive;
     final BioBuzzSimHardware hardware;
@@ -52,7 +54,7 @@ final class BioBuzzSimModel implements DrivetrainSimConfig {
         }
         if (hardware.slideServo != null) {
             // On the robot, physical +power raises this slide: slideShaftDeg is upward travel.
-            if (!jamSlide) slideShaftDeg += hardware.slideServo.getPhysicalPower() * (60.0 / .115) * seconds;
+            if (!jamSlide) slideShaftDeg += hardware.slideServo.getPhysicalPower() * SLIDE_DEG_PER_SECOND_AT_6V * seconds;
             double raw = BioBuzzSimHardware.slideRawDeg(slideShaftDeg - BioBuzzSimHardware.SLIDE_START_SHAFT_DEG);
             hardware.slideEncoder.setVoltage(raw / 360 * hardware.slideEncoder.getMaxVoltage());
         }

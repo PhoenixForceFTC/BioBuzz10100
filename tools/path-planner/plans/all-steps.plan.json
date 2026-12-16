@@ -1189,7 +1189,7 @@
     "RPM_SLOPE": 6.22,
     "RPM_INTERCEPT": 2516,
     "RPM_MIN": 0,
-    "RPM_MAX": 6000,
+    "RPM_MAX": 4285.714,
     "RPM_TOLERANCE": 50,
     "READY_TIMEOUT_S": 3,
     "HOOD_SLOPE": -0.00309,

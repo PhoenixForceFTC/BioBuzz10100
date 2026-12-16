@@ -49,7 +49,7 @@ Keep the supplied `autos/robot.json` catalog: importing commands from Java alone
 | Team pose/velocity telemetry | Meters, m/s and CCW radians/rad/s. |
 | Turret yaw | Internal CCW degrees from right-facing home, [-175, 175]. Not chassis heading. |
 | Hood | Downward travel [0, 30] degrees; launch elevation = +15 minus travel. Home offset and 2:1 linkage remain implemented in Java. |
-| Flywheel | Output-shaft RPM [0, 6000], with 1:1 motor-to-flywheel gearing (goBILDA 5203 Yellow Jacket 6000 RPM). |
+| Flywheel | Output-shaft RPM [0, 4285.714], with 20T motor pulley to 28T flywheel pulley (0.7142857 flywheel rev per motor rev; goBILDA 5203 Yellow Jacket 6000 motor RPM). |
 | Durations | Positive seconds up to 28; readiness waits default to 5 seconds. The global autonomous deadline is 29 seconds. |
 
 Parameter type/default/range and unit help are in `autos/robot.json` using supported schema fields. Invalid arguments or unsupported hardware actions fail during INIT, including in unselected branches. Relative yaw/hood deltas resolve once at command START; the resulting target is checked then because preceding steps can change it.

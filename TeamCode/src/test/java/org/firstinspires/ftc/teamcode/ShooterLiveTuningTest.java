@@ -67,7 +67,7 @@ public class ShooterLiveTuningTest {
         assertTrue(minimumSettledPower > 0 && maximumSettledPower < 1);
         assertEquals(minimumSettledPower, maximumSettledPower, .02);
 
-        // A target more than 80 ticks/s (171 RPM) above the wheel returns to full power.
+        // A target more than 80 ticks/s (171 motor RPM, about 122 flywheel RPM) above the wheel returns to full power.
         turret.setShooterRpm(3400);
         assertTrue(turret.isShooterFusionBangBang());
         assertEquals(1, motor.getPower(), 0);
