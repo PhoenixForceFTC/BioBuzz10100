@@ -36,7 +36,7 @@ The repo does not define an acceptable miss, so the team sets the limits below b
 
 | Test | What to look for | Limit set by the team | Measured (stop error in, heading error deg, overshoot in) | Pass |
 | --- | --- | --- | --- | --- |
-| Hold | Holds position when pushed lightly; no oscillation | | | ☐ |
+| Hold | Returns to position when pushed lightly forward, back, left **and** right; no oscillation | | | ☐ |
 | Line | Stops on the target; no overshoot and no drive-back | | | ☐ |
 | Curve | Follows the curve and ends on the target | | | ☐ |
 | Odometry | Pose stays consistent after the moves above | | | ☐ |

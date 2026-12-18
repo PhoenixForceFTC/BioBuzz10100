@@ -75,7 +75,7 @@ The following are proposed public contracts, not already registered commands. Pr
 | Open gate without feeding | `gateOpen(seconds)` | Bounded open command; transfers remain stopped. Close at end/interruption. It does not grant permission to feed. A latched feed inhibit wins. |
 | Close gate and prevent unintended reopening | `gateClose`; `feedInhibit` / `feedResume` | Closing/inhibiting first removes feed requests. Inhibit is latched and dominates all feeding modes. Resume clears the inhibit but does not itself start feeding. |
 | Confirm full, observe sensor and feed state | Conditions/telemetry | Distinguish raw sensor HIGH, confirming full, confirmed/held full, loading, and feeding. The sensor cannot count pollen or certify that the queue is empty. |
-| Deploy/home depollinator | `depollinatorDeploy`; `depollinatorHome` | Initialize the existing subsystem; use its 30-degree home and 120-degree CW deploy travel. Requires `depollinator`. Add bounded settle estimates without claiming servo position feedback. |
+| Deploy/home depollinator | `depollinatorDeploy`; `depollinatorHome` | Initialize the existing subsystem; use its 10-degree home and 140-degree CW deploy travel. Requires `depollinator`. Add bounded settle estimates without claiming servo position feedback. |
 | Wait for depollinator posture | Estimated-settle conditions or bounded action option | Expose commanded posture separately from estimated completion. Use measured travel timing when available. The measured deployed front (357.283 mm from the Pinpoint centre, 105.581 mm beyond the up box, 2026-11-29) is recorded, so plans can reserve that front-only extension explicitly until posture-aware path clearance is verified. |
 
 ### Turret, hood, flywheel and shooting

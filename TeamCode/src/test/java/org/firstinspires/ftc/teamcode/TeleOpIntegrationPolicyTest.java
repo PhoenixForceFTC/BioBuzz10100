@@ -107,8 +107,7 @@ public class TeleOpIntegrationPolicyTest {
         assertTrue("READY must wait for the 0.15 s stable interval: tight at " + firstTight + ", ready at " + readyAt,
                 readyAt >= firstTight && readyAt - firstTight >= 7);
         assertEquals("the gate must open as soon as READY is shown", readyAt, gateAt);
-        assertTrue("the transfer must wait for the gate delay: gate at " + gateAt + ", feed at " + feedAt,
-                feedAt - gateAt >= Math.round(shots.firing().gateTravelSeconds / .02));
+        assertEquals("the transfer must start in the same loop as the gate", gateAt, feedAt);
     }
     @Test public void selectedCellDoesNotChatterWhileDrivingAlongTheMidline() {
         double[] clock = {0};

@@ -1,8 +1,8 @@
 {
   "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
   "formatVersion": 4,
-  "name": "new-auto-2",
-  "title": "new-auto-2",
+  "name": "farside",
+  "title": "farside",
   "alliance": "RED",
   "start": {
     "pose": {
@@ -58,7 +58,10 @@
     {
       "id": "loadUntilFull",
       "kind": "command",
-      "name": "loadUntilFull"
+      "name": "loadUntilFull",
+      "args": {
+        "seconds": 2.5
+      }
     },
     {
       "id": "path2",
@@ -146,7 +149,10 @@
     {
       "id": "loadUntilFull-2",
       "kind": "command",
-      "name": "loadUntilFull"
+      "name": "loadUntilFull",
+      "args": {
+        "seconds": 2.5
+      }
     },
     {
       "id": "path5",
@@ -224,7 +230,10 @@
             "t": 0.6225378983135741
           },
           "command": {
-            "name": "loadUntilFull"
+            "name": "loadUntilFull",
+            "args": {
+              "seconds": 2.5
+            }
           }
         }
       ]
@@ -269,6 +278,9 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
+      },
+      "expect": {
+        "count": 0
       }
     },
     {

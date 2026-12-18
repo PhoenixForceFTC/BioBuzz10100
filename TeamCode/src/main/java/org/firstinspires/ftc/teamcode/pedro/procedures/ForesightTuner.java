@@ -121,10 +121,9 @@ public class ForesightTuner extends Procedure {
                 "public static final double STRAFE_QUADRATIC_BRAKE_SEC_SQUARED_PER_IN = " + strafeQuadratic + ";\n" +
                 "\n" +
                 "// PedroConfiguration.create(), inside the ForesightConfig lambda\n" +
-                "c.forwardTranslational.set(Controller.piecewise(Controller.proportional(" + forwardTranslationalSecondary + "))\n" +
-                "        .put(2.5, Controller.proportional(" + forwardTranslationalPrimary + ")));\n" +
-                "c.strafeTranslational.set(Controller.piecewise(Controller.proportional(" + strafeTranslationalSecondary + "))\n" +
-                "        .put(2.5, Controller.proportional(" + strafeTranslationalPrimary + ")));\n" +
+                "// Not Controller.piecewise: the pinned Pedro snapshot drops the error's sign there.\n" +
+                "c.forwardTranslational.set(translational(" + forwardTranslationalSecondary + ", " + forwardTranslationalPrimary + "));\n" +
+                "c.strafeTranslational.set(translational(" + strafeTranslationalSecondary + ", " + strafeTranslationalPrimary + "));\n" +
                 "c.coast.set(Controller.proportionalFeedforward(" + coast + "));\n" +
                 "c.brake.set(Controller.proportionalFeedforward(" + brake + "));\n" +
                 "c.headingFeedback.set(Controller.proportional(" + heading + "));\n" +

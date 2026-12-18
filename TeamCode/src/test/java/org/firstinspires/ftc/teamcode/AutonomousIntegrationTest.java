@@ -113,7 +113,7 @@ public class AutonomousIntegrationTest {
     }
     private void assertStage1Loading() {
         assertEquals(com.qualcomm.robotcore.hardware.DcMotor.RunMode.RUN_WITHOUT_ENCODER,stage1Mode());
-        assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_1"),0);
+        assertEquals(TransferSubsystem.FULL_POWER,power("transfer_motor_1"),0);
     }
     @Test public void actualRegistryMatchesCatalogAndResourceKeys() throws Exception {
         JSONObject catalog=new JSONObject(new String(Files.readAllBytes(new File("../autos/robot.json").toPath()),"UTF-8"));
@@ -231,7 +231,7 @@ public class AutonomousIntegrationTest {
         BioBuzzRobot pollen=BioBuzzRobot.pollenTest(); pollen.init(op); NamedCommands.reset(); pollen.registerCommands(op);
         assertNull(pollen.turret); assertNull(pollen.depollinator);
         pollenMap.get(FakeGoBildaPinpoint.class,"pinpoint").update(1);
-        pollen.setStartPose(Pose.zero()); pollen.drive.readSensors(); pollen.drive.readSensors();
+        pollen.setStartPose(Pose.zero()); confirmStartPose(pollen.drive);
         assertFalse("Local pollen seed must not grant an absolute field reference",pollen.drive.sample().fieldReferenced);
         assertTrue(pollen.drive.ready(System.nanoTime()*1e-9));
         assertThrows(IllegalArgumentException.class,()->command("turretSetYaw","yawDeg",0));
@@ -266,16 +266,13 @@ public class AutonomousIntegrationTest {
         assertEquals(25,robot.turret.getTargetPitchDegrees(),0);
     }
     @Test public void manualFeedStartsGateAndBothStagesTogetherAndAlwaysStopsThem() {
-        // Final TeleOp policy (CONTINUOUS only since 2026-11-19): once a feed is authorized, the gate opens first;
-        // the full-power transfer (both linked motors) starts after the gate delay (0.15 s swing + 0.10 s pause).
+        // Final TeleOp policy (CONTINUOUS only since 2026-11-19): once a feed is authorized, the gate-open command and
+        // the full-power transfer (both linked motors) start together, with no gate delay.
         Command feed=command("feedManual","seconds",1); feed.start(); tick(0);
-        assertTrue(robot.gate.isOpenCommanded()); assertFalse(robot.transfer.isFeeding());
-        assertEquals(0,power("transfer_motor_1"),0); assertEquals(0,power("transfer_motor_2"),0);
-        tick(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS);
-        assertTrue(robot.transfer.isFeeding());
-        assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_1"),0); assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_2"),0);
+        assertTrue(robot.gate.isOpenCommanded()); assertTrue(robot.transfer.isFeeding());
+        assertEquals(TransferSubsystem.FULL_POWER,power("transfer_motor_1"),0); assertEquals(TransferSubsystem.FULL_POWER,power("transfer_motor_2"),0);
         tick(.05);
-        assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_1"),0); assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_2"),0);
+        assertEquals(TransferSubsystem.FULL_POWER,power("transfer_motor_1"),0); assertEquals(TransferSubsystem.FULL_POWER,power("transfer_motor_2"),0);
         assertEquals(com.qualcomm.robotcore.hardware.DcMotor.RunMode.RUN_WITHOUT_ENCODER,stage1Mode());
         feed.end(EndCondition.INTERRUPTED);
         assertFalse(robot.gate.isOpenCommanded()); assertEquals(0,power("transfer_motor_1"),0); assertEquals(0,power("transfer_motor_2"),0);
@@ -287,13 +284,10 @@ public class AutonomousIntegrationTest {
         FiringCoordinator firing=production.firing();
         new CompetitionFeedController().updateSelection(0,firing);
         assertTrue("continuous, like both final TeleOps",firing.continuous());
-        // A manual feed opens the gate on the first update; the transfer runs after the gate delay.
+        // A manual feed reaches FEEDING on the first update: no gate delay, gate and transfer together.
         firing.update(0.0,false,true,false,false,false,false,false,"");
-        assertEquals(FiringCoordinator.State.GATE_OPENING,firing.state());
-        assertTrue(firing.gateOpen()); assertFalse(firing.feeding());
-        firing.update(CompetitionFeedController.GATE_TO_FEED_DELAY_SECONDS,false,true,false,false,false,false,false,"");
         assertEquals(FiringCoordinator.State.FEEDING,firing.state());
-        assertTrue(firing.feeding());
+        assertTrue(firing.gateOpen()); assertTrue(firing.feeding());
         assertEquals(CompetitionFeedController.FEED_WINDOW_SECONDS,firing.feedWindowSeconds,0);
     }
     @Test public void disjointManualSetpointsDoNotCancelExplicitManualFeeding() {
@@ -672,6 +666,68 @@ public class AutonomousIntegrationTest {
         robot.periodic(op);
         assertTrue("the path resumes",robot.drive.follower().following());
     }
+    /** Reads like INIT until the seeded pose is written (after the settle time) and confirmed. Real Pinpoint clock. */
+    private static void confirmStartPose(PedroDrive drive) {
+        long deadline=System.nanoTime()+3_000_000_000L;
+        do { drive.readSensors(); Thread.yield(); }
+        while (!drive.ready(drive.sample().time) && System.nanoTime()<deadline);
+    }
+    /** The driver writes X, Y and heading separately and reports no failure: a lost heading must not start a path. */
+    @Test public void aLostStartHeadingWriteIsRewrittenBeforeTheDriveIsReady() {
+        int[] dropped={0};
+        FakeHardwareMap lossy=new FakeHardwareMap();
+        for (String name:WHEELS) lossy.register(name,new FakeMotor(2800,8,28));
+        FakeGoBildaPinpoint pinpoint=new FakeGoBildaPinpoint() {
+            @Override public void setHeading(double heading,org.firstinspires.ftc.robotcore.external.navigation.AngleUnit unit) {
+                if (heading!=0 && dropped[0]==0) { dropped[0]++; return; }
+                super.setHeading(heading,unit);
+            }
+        };
+        lossy.register("pinpoint",pinpoint);
+        PedroDrive drive=new PedroDrive(lossy); pinpoint.update(1);
+        drive.setStartPose(new Pose(-6.5,-64.71,Math.PI/2));
+        confirmStartPose(drive);
+        assertEquals("the first heading write was lost",1,dropped[0]);
+        assertTrue(drive.ready(drive.sample().time));
+        assertEquals(Math.PI/2,drive.sample().heading,1e-3);
+        assertEquals(-6.5,drive.sample().x*PedroConfiguration.INCHES_PER_METER,1e-2);
+    }
+    /** A pose written during the IMU reset can be lost, so the start pose waits for TeleOp's settle time. */
+    @Test public void theStartPoseIsNotWrittenBeforeThePinpointSettles() {
+        map.get(FakeGoBildaPinpoint.class,"pinpoint").update(1);
+        robot.drive.setStartPose(new Pose(10,20,1));
+        for (int i=0;i<3;i++) robot.drive.readSensors();
+        assertFalse(robot.drive.sample().fieldReferenced);
+        assertFalse(robot.drive.ready(robot.drive.sample().time));
+        confirmStartPose(robot.drive);
+        assertTrue(robot.drive.ready(robot.drive.sample().time));
+        assertEquals(10,robot.drive.sample().x*PedroConfiguration.INCHES_PER_METER,1e-2);
+    }
+    /** The grace is wall time: a slow loop must not turn one discarded read into a fault, but two in a row do. */
+    @Test public void oneDiscardedReadAfterASlowLoopIsNotAFault() {
+        Harness op=new Harness(); FakeGoBildaPinpoint pinpoint=seedFieldPose(op);
+        aheadOfTheRealClock(); map.updateAll(.02); robot.periodic(op);
+        pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.NOT_READY);
+        now+=400_000_000; map.updateAll(.4);
+        robot.periodic(op);
+        assertTrue(robot.drive.localizationRecovering(robot.now()));
+        for (String name:WHEELS) assertEquals(name,0,power(name),0);
+        now+=20_000_000; map.updateAll(.02);
+        assertThrows(IllegalStateException.class,()->robot.periodic(op));
+    }
+    /** START re-reads instead of ending the run when the last INIT read was the discarded one. */
+    @Test public void startSurvivesADiscardedLastInitRead() {
+        BioBuzzRobot live=new BioBuzzRobot(TurretSubsystem.Alliance.RED,AutonomousProfile.FULL_ROBOT,System::nanoTime);
+        Harness op=new Harness(); op.hardwareMap=map; live.init(op);
+        FakeGoBildaPinpoint pinpoint=map.get(FakeGoBildaPinpoint.class,"pinpoint"); pinpoint.update(1);
+        live.drive.setStartPose(new Pose(-6.5,-64.71,Math.PI/2)); confirmStartPose(live.drive);
+        pinpoint.corruptNextBulkRead(); live.drive.readSensors();
+        assertFalse(live.drive.ready(live.now()));
+        pinpoint.clearFault();
+        live.onStart(op);
+        assertTrue(live.running);
+        live.onStop(op);
+    }
     @Test public void actualZenithUiSavedRoutineRunsThroughNativeFactoriesAndStops() throws Exception {
         AutoFile file=AutoFile.load(AutoSource.directory(new File("src/test/resources/zenith")),"new-auto");
         robot.observeSteps(file.steps);
@@ -793,8 +849,7 @@ public class AutonomousIntegrationTest {
     @Test public void intakeOnIsTeleOpsAutomaticCollectionThatPausesWhileShootingOrInhibited() {
         set("loadOn"); set("intakeOn"); tick(.02);
         assertEquals(1,power("intake_motor"),0);
-        Command feed=command("feedManual","seconds",1); feed.start(); tick(0);
-        tick(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS);
+        Command feed=command("feedManual","seconds",1); feed.start(); tick(.02);
         assertTrue(robot.transfer.isFeeding());
         assertEquals("TeleOp pauses automatic collection while shooting",0,power("intake_motor"),0);
         feed.end(EndCondition.NATURALLY); tick(.02);

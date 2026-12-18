@@ -57,6 +57,16 @@ public final class PedroConfiguration {
     public static final double END_TRANSLATIONAL_TOLERANCE_IN = .5;
     public static final double END_VELOCITY_TOLERANCE_IN_PER_SEC = 1;
 
+    /**
+     * Two-gain translational correction that keeps the sign of the error. Do not use Pedro's
+     * {@code Controller.piecewise} here: the pinned 3.0.0 snapshot passes it |error|, so every correction came out
+     * forward / robot-left and an error the other way was pushed further off the path (found 2026-12-18).
+     */
+    public static Controller translational(double secondaryPowerPerIn, double primaryPowerPerIn) {
+        return (target, errorIn) -> errorIn
+                * (Math.abs(errorIn) >= TRANSLATIONAL_GAIN_SWITCH_IN ? primaryPowerPerIn : secondaryPowerPerIn);
+    }
+
     public static ForesightConfig create() {
         return new ForesightConfig(c -> {
             c.maxAchievableForwardVelocity.set(MAX_FORWARD_VELOCITY_IN_PER_SEC);
@@ -68,12 +78,10 @@ public final class PedroConfiguration {
                     STRAFE_QUADRATIC_BRAKE_SEC_SQUARED_PER_IN));
             c.headingBrakeCoefficients.set(Vector2D.cartesian(HEADING_LINEAR_BRAKE_SECONDS,
                     HEADING_QUADRATIC_BRAKE_SEC_SQUARED_PER_RAD));
-            c.forwardTranslational.set(Controller.piecewise(
-                    Controller.proportional(FORWARD_TRANSLATIONAL_SECONDARY_POWER_PER_IN))
-                    .put(TRANSLATIONAL_GAIN_SWITCH_IN, Controller.proportional(FORWARD_TRANSLATIONAL_PRIMARY_POWER_PER_IN)));
-            c.strafeTranslational.set(Controller.piecewise(
-                    Controller.proportional(STRAFE_TRANSLATIONAL_SECONDARY_POWER_PER_IN))
-                    .put(TRANSLATIONAL_GAIN_SWITCH_IN, Controller.proportional(STRAFE_TRANSLATIONAL_PRIMARY_POWER_PER_IN)));
+            c.forwardTranslational.set(translational(FORWARD_TRANSLATIONAL_SECONDARY_POWER_PER_IN,
+                    FORWARD_TRANSLATIONAL_PRIMARY_POWER_PER_IN));
+            c.strafeTranslational.set(translational(STRAFE_TRANSLATIONAL_SECONDARY_POWER_PER_IN,
+                    STRAFE_TRANSLATIONAL_PRIMARY_POWER_PER_IN));
             c.coast.set(Controller.proportionalFeedforward(COAST_FEEDFORWARD_POWER_PER_IN_PER_SEC));
             c.brake.set(Controller.proportionalFeedforward(BRAKE_FEEDFORWARD_POWER_PER_IN_PER_SEC));
             c.headingFeedback.set(Controller.proportional(HEADING_POWER_PER_RAD));

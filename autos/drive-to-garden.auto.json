@@ -1,8 +1,8 @@
 {
   "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
   "formatVersion": 4,
-  "name": "new-auto-2",
-  "title": "new-auto-2",
+  "name": "drive-to-garden",
+  "title": "drive-to-garden",
   "alliance": "RED",
   "start": {
     "pose": {

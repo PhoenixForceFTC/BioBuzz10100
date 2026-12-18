@@ -6,19 +6,20 @@ package org.firstinspires.ftc.teamcode;
  * back rollers transfer_motor_2 used to drive as a separate stage 2 were removed).
  */
 public final class TransferController {
-    private double power;
+    private double shotPower;
     private final double confirmationSeconds;
     public TransferController() { this(TransferSubsystem.TRANSFER_POWER, TransferSubsystem.FULL_CONFIRM_TIME_SECONDS); }
-    public TransferController(double power, double confirmationSeconds) {
-        if (!RobotMath.finite(power, confirmationSeconds) || power <= 0 || power > 1 || confirmationSeconds <= 0)
+    /** {@code shotPower} is the ordinary shot feed only; loading and forced feeds use {@link TransferSubsystem#FULL_POWER}. */
+    public TransferController(double shotPower, double confirmationSeconds) {
+        if (!RobotMath.finite(shotPower, confirmationSeconds) || shotPower <= 0 || shotPower > 1 || confirmationSeconds <= 0)
             throw new IllegalArgumentException("Invalid transfer configuration");
-        this.power = power; this.confirmationSeconds = confirmationSeconds;
+        this.shotPower = shotPower; this.confirmationSeconds = confirmationSeconds;
     }
-    /** Live stage-1 power for loading and feeding; 0 stops the transfer, 1 is full power (default {@link TransferSubsystem#TRANSFER_POWER}). */
-    public void setPower(double power) {
-        if (!RobotMath.finite(power) || power < 0 || power > 1)
+    /** Live stage-1 power for ordinary shot feeds, 0..1 (default {@link TransferSubsystem#TRANSFER_POWER}). */
+    public void setShotPower(double shotPower) {
+        if (!RobotMath.finite(shotPower) || shotPower < 0 || shotPower > 1)
             throw new IllegalArgumentException("Invalid transfer power");
-        this.power = power;
+        this.shotPower = shotPower;
     }
     private double highSince = Double.NaN;
     private double runOnUntil = Double.NEGATIVE_INFINITY;
@@ -52,11 +53,19 @@ public final class TransferController {
      */
     public void update(double now, boolean sensorHigh, boolean feed, boolean pause, boolean feedStage1,
                        boolean forceStage1Loading) {
+        update(now, sensorHigh, feed, pause, feedStage1, forceStage1Loading, false);
+    }
+    /**
+     * {@code forcedFeed}: this feed bypasses shot readiness (force shooting), so it runs at full power instead of the
+     * shot power. It never starts a feed by itself. Loading always runs at full power.
+     */
+    public void update(double now, boolean sensorHigh, boolean feed, boolean pause, boolean feedStage1,
+                       boolean forceStage1Loading, boolean forcedFeed) {
         observe(now, sensorHigh);
         if (feed || pause) runOnUntil = Double.NEGATIVE_INFINITY;
         // Caller owns shot policy, including competition gate-closed recovery feeding.
-        stage1 = feed ? (feedStage1 ? power : 0)
-                : (!pause && (forceStage1Loading || !full() || now < runOnUntil)) ? power : 0;
+        stage1 = feed ? (feedStage1 ? (forcedFeed ? TransferSubsystem.FULL_POWER : shotPower) : 0)
+                : (!pause && (forceStage1Loading || !full() || now < runOnUntil)) ? TransferSubsystem.FULL_POWER : 0;
     }
     public void stop() { stage1 = 0; highSince = Double.NaN; full = false; runOnUntil = Double.NEGATIVE_INFINITY; }
     /** Pause outputs without declaring the queue empty or restarting HIGH confirmation. */

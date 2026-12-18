@@ -44,7 +44,7 @@ class MechanismsSimTest {
     // Stage 1 loading (like shot feeding) is open-loop full power; it never enters velocity control.
     static void assertLoading(TeleOpTrace.Sample v, String diagnostic) {
         assertFalse(v.transfer1VelocityMode, diagnostic);
-        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer1Power, 0, diagnostic);
+        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.FULL_POWER, v.transfer1Power, 0, diagnostic);
     }
 
     @Test void transferFullDwellTimedFeedAndInhibit() throws Exception {
@@ -56,13 +56,16 @@ class MechanismsSimTest {
         });
         s.run();
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 20), s.diagnostic());
-        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 20).transfer2Power); // Linked motor 2 loads with stage 1.
+        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.FULL_POWER, s.trace.at(OpModePhase.ACTIVE, 20).transfer2Power); // Linked motor 2 loads with stage 1.
         // 0.5 s HIGH (about tick 25) confirms full; stage 1 runs on 0.5 s (to about tick 50), then stops.
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 35), s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 45), s.diagnostic());
         assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 55).transfer1Power);
         assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 120).transfer1Power);
         assertTrue(s.trace.samples.stream().anyMatch(TeleOpTrace.Sample::feedingThroughOpenGate));
+        // The whole timed shot sequence, closed-gate runs included, stays at the shot power (never loading power).
+        for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick >= 142 && v.tick < 210)
+            assertTrue(v.transfer1Power == 0 || v.transfer1Power == org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.diagnostic());
         // GP1 RB + LB from tick 210: the purge reverses both linked motors at full power.
         assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 215).transfer1Power);
         assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 215).transfer2Power);
@@ -79,8 +82,8 @@ class MechanismsSimTest {
         });
         s.run();
         assertEquals(150.0/355, s.trace.at(OpModePhase.ACTIVE, 20).depollinator, 1e-9);
-        assertEquals(30.0/355, s.trace.at(OpModePhase.ACTIVE, 40).depollinator, 1e-9);
-        assertEquals(Math.round(500 + 2000 * 30.0/355), s.hardware.depollinator.getPulseWidth(), 1e-6);
+        assertEquals(10.0/355, s.trace.at(OpModePhase.ACTIVE, 40).depollinator, 1e-9);
+        assertEquals(Math.floor(500 + 2000 * 10.0/355), s.hardware.depollinator.getPulseWidth(), 1e-6);
     }
 
     @Test void linearSlideTogglesAcrossAnalogWrap() throws Exception {
@@ -152,7 +155,7 @@ class MechanismsSimTest {
             assertFalse(s.result.endedBeforeStop(), s.diagnostic());
             assertTrue(s.trace.samples.stream().anyMatch(v -> v.intakePower != 0));
             assertLoading(s.trace.at(OpModePhase.ACTIVE, 30), s.diagnostic());
-            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 30).transfer2Power, s.diagnostic()); // Linked to stage 1.
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.FULL_POWER, s.trace.at(OpModePhase.ACTIVE, 30).transfer2Power, s.diagnostic()); // Linked to stage 1.
             assertLoading(s.trace.at(OpModePhase.ACTIVE, 70), s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE, 76).telemetry.contains(
                     String.format("Selected flywheel (RPM) : %.0f", baseRpm + 10)), s.diagnostic());
@@ -193,7 +196,7 @@ class MechanismsSimTest {
         // reversing it, while stage 1 runs on until about tick 190 to seat the fourth ball.
         assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 175).intakePower, s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 175), s.diagnostic());
-        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 175).transfer2Power, s.diagnostic()); // Run-on on both motors.
+        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.FULL_POWER, s.trace.at(OpModePhase.ACTIVE, 175).transfer2Power, s.diagnostic()); // Run-on on both motors.
         // RB while HIGH/full forces the intake and (competition override) stage 1 forward.
         assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 220).intakePower, s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 220), s.diagnostic());
@@ -209,7 +212,7 @@ class MechanismsSimTest {
         assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
                 && v.tick >= 420 && v.tick < 570 && v.feedingThroughOpenGate() && v.transfer2Power == org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER), s.diagnostic());
         // Competition firing (matched 2026-11-21): whenever the gate is open, both linked transfer motors already
-        // feed at full power in the same tick, with no gate-open-to-transfer wait.
+        // feed at the shot power in the same tick, with no gate-open-to-transfer wait.
         int feedTicks = 0;
         for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE) {
             if (v.gateOpen()) {
@@ -249,9 +252,9 @@ class MechanismsSimTest {
         for (int tick : new int[]{20, 21, 24, 26, 59, 70, 74, 76, 99, 110, 114, 116, 139}) {
             TeleOpTrace.Sample v = s.trace.at(OpModePhase.ACTIVE, tick);
             assertEquals(GateSubsystem.OPEN_POSITION, v.gatePosition, 1e-9, s.diagnostic());
-            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer1Power, s.diagnostic());
-            assertFalse(v.transfer1VelocityMode, s.diagnostic()); // Shots feed at the default open-loop power.
-            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer2Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.FULL_POWER, v.transfer1Power, s.diagnostic());
+            assertFalse(v.transfer1VelocityMode, s.diagnostic()); // Manual feed: full open-loop power.
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.FULL_POWER, v.transfer2Power, s.diagnostic());
             assertEquals(0, v.intakePower, s.diagnostic());
         }
         for (int tick : new int[]{62, 68, 100, 105, 140, 145, 170}) {

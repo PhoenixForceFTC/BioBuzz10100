@@ -44,7 +44,7 @@ Written 2026-11-23. It replaces six earlier guides (beginner's guide, create-and
 | **Turret** | Yaw turret with encoder, homed at INIT. Carries the Limelight. | −194.4139° to +194.4139° (388.8279° travel from the 108:20 compound 25:122 drive); every bearing is reachable and there is no dead zone. |
 | **Hood** | Servo hood, no position sensor (tracking is estimated). | 0–30° of downward travel. |
 | **Flywheel** | goBILDA 5203 Yellow Jacket (6000 RPM catalog motor) with 20T:28T belt (0.7142857 flywheel rev per motor rev); reported installed maximum 4700 flywheel RPM at 14.05 V = 6580 motor RPM. Bang-bang + feedforward control with turret correction, same as TeleOp. | 0–4700 output RPM; idle 3000 RPM. |
-| **Shot table** | Team-measured 2026-12-16: hood and RPM by range to the hive opening. | Valid from **12 to 60 in**. Outside it the values are extrapolated. |
+| **Shot table** | Team-measured 2026-12-17 (24–60 in; the 12 in row is calculated from the 24–36 in line): hood and RPM by range to the hive opening. | Valid from **12 to 60 in**. Outside it the values are extrapolated. |
 
 The exact top-down geometry is carried in `autos/robot.json` under the custom `shooter.robotGeometry` block: the front/rear/left measured extents, the symmetric right extent and deployed front, centre of rotation, both Pinpoint pod positions and `setOffsets`, the turret pivot and home yaw, and the Limelight's pivot-relative mount, height and pitch. `footprint.startIn` and `footprint.centreOfRotationIn` are the fields Zenith itself reads, so its one static box is now the real envelope even though the editor draws a rectangle. Zenith v0.1.2 does not draw the custom block; the in-repo path planner overlays it on the start robot, draws the measured footprint with its dimensions at every path point (a move's end or a route joint) you hover or drag while placing it, and prints it in generated auto headers. That path-point box follows the depollinator: from a deploy step until the next home step it runs out to the measured deployed front (357.283 mm instead of 251.702 mm), so the longer nose is drawn only where the arm is actually out. The planner's separate X/Y *pod settings* are a box-centre-to-tracked-point correction (normally **0**), not the sensor positions. `ZenithPlannerModelTest` and `scripts/zenith-project.test.cjs` keep the block, planner and Java constants in sync.
 | **Depollinator** | Servo arm for the flowers. | Home 30°, deployed 135° CW. ~1 s settle (estimate, no sensor). |
@@ -57,8 +57,9 @@ The shot table, for checking a volley's targets on the bench (range measured fro
 
 | Range (in) | 12 | 24 | 36 | 48 | 60 |
 | --- | --- | --- | --- | --- | --- |
-| RPM | 2830 | 2780 | 2840 | 3080 | 3230 |
-| Hood travel (°) | 15.5 | 10 | 7.5 | 4.5 | 0 |
+| RPM | 2650 | 2770 | 2890 | 3040 | 3190 |
+| Hood travel (°) | 11.5 | 8 | 4.5 | 2 | 0 |
+| Launch angle above horizontal (°) | 3.5 | 7 | 10.5 | 13 | 15 |
 
 ### TeleOp controls and their Zenith actions
 
@@ -78,7 +79,7 @@ Every function of the competition TeleOp (`Mecanum TeleOp - Red` / `- Blue`) has
 | GP1 B / X or GP2 right / left stick click | Slide (shot blocker) up / down | `slideRaise` / `slideLower`, then `waitSlideSettled` |
 | GP2 right stick X | Manual turret yaw | `turretSetYaw`, `turretAdjustYaw`, `turretHold` |
 | GP2 D-pad Up / Down | Bounded automatic hood trim (0.5° steps, D-pad Right clears) | `hoodSet`, `hoodAdjust`; trim: `aimTrim` or the volley's `hoodTrimDeg` |
-| GP2 B (hold) + D-pad Up / Down | Transfer power ±0.1 (0.7 at START, 0.3 to 1.0) | None: autos always feed at the 0.7 default |
+| GP2 B (hold) + D-pad Up / Down | Shot transfer power ±0.1 (0.7 at START, 0.3 to 1.0) | None: autos feed ready shots at the 0.7 default, and load and force-feed (`feedManual`, or a volley fed before READY) at full power |
 | GP2 Y / A | Bounded automatic RPM trim (50 RPM steps, D-pad Right clears) | `flywheelSetRpm`, `flywheelSpinUp`; trim: `aimTrim` or `rpmTrim` |
 | GP2 D-pad Right | Clear trims | `aimTrim` with all zeros, or `aimOff` |
 | GP2 X | Re-home turret (clears trims) | `turretHome`, then `waitTurretReady` |
@@ -99,8 +100,12 @@ Every other autonomous was deleted on 2026-11-23 (recoverable from commit `9394a
 | **00 Raw Forward 13 in (no Pedro)** | Test | `RawForwardAutonomous`: drives straight forward slowly until the pods read 13 in (6 s safety stop). No Pedro, no Zenith; not gated by tuning. |
 | **Test: Pollen Navigation (Pedro + Ivy)** | Test | Camera-guided collection experiment, route `autos/pollen-navigation-test.auto.json`, isolated `POLLEN_TEST` profile, local (non-field) coordinates. |
 | **new-auto** | Generated | `autos/new-auto.auto.json`, the editor's unnamed starter file. Rename it or delete it (section 5). |
+| **new-auto-4** | Generated | `autos/new-auto-4.auto.json`, red: preload volley, then flower0 and flower1 with two FAR volleys. |
+| **audience-side** | Generated | `autos/audience-side.auto.json`, red audience-wall start, four volleys. Deployed 2026-12-18; estimated at 31.1 s, over the 29 s stop. |
+| **farside** | Generated | `autos/farside.auto.json`, red far-side start, then the same cycle as `audience-side`. Deployed 2026-12-18; estimated at 34.5 s, over the 29 s stop. |
+| **drive-to-garden** | Generated | `autos/drive-to-garden.auto.json`, red: one 15.8 in drive, no shooting. Deployed 2026-12-18. |
 
-There is no match autonomous yet.
+In `audience-side` and `farside` the two `loadUntilFull` steps collect for up to 2.5 s while parked (team choice, 2026-12-18), so the intake is off on the drives to the garden and flower1. `volley-3` carries a planner-only `expect.count` of 0: on the ledger the hive still faces NORTH there, so that AUDIENCE shot cannot score. None of the three routines deployed on 2026-12-18 has been run on the robot.
 
 ---
 
@@ -638,7 +643,7 @@ A `lightsShow` color replaces all three for its `seconds`.
 | You see | Cause and fix |
 | --- | --- |
 | START: *Measure and verify PedroConfiguration before running autonomous* | `TUNING_VERIFIED` is false (old build, or the flag was set back). |
-| START: *Pinpoint has no READY, fresh autonomous start pose* | Pinpoint still calibrating or the robot moved. Keep it still in INIT and wait; check wiring. |
+| START: *Pinpoint has no READY, fresh autonomous start pose* | The Pinpoint did not recover during the 1.5 s that START re-reads it. The parentheses name the reason. *does not read back* means pose writes are being lost on the I2C bus: check the Pinpoint cable. Otherwise keep the robot still in INIT until the *Start pose* line disappears. |
 | INIT: *... requires the linear slide (slide_servo + slide_encoder) configured* | Add the slide to the configuration, or remove slide steps. |
 | INIT: *relocalize requires a configured Limelight* | No Limelight in the configuration. |
 | A routine works in the editor but fails at INIT | The robot has an older APK. Full install. |
@@ -648,7 +653,8 @@ A `lightsShow` color replaces all three for its `seconds`.
 | `zenith:validate`: *Java/robot.json registry names disagree* | A command exists in only one of the two (or its Java registration was split across lines; section 16). |
 | `zenith:check`: *Zenith outputs are stale/duplicated* | Run `npm run zenith:deploy` (and don't use the editor's Deploy button). |
 | Editor `TIMEOUT_TIGHT` | A `timeoutS` is shorter than the estimate. Raise it, or accept a cut-off on a slow run. |
-| Outcome `FAULT`: *Pinpoint localization unavailable or stale (status …)* | A Pinpoint dropout outlasted the 0.25 s grace. The parentheses name the failing check (device status, pose age, missing field reference). Check the I2C cable, power and both pod connectors. A single discarded read is absorbed: the wheels brake, then the routine and its path resume on the next READY sample, and *Localization gaps* counts it in telemetry. |
+| The robot drives off the path sideways, often into a wall, while the Pinpoint pose is correct | Builds before 2026-12-18 corrected sideways error in one direction only ([Autonomous.md](Autonomous.md), Path correction sign). Install a current build with a full install. |
+| Outcome `FAULT`: *Pinpoint localization unavailable or stale (status …)* | A Pinpoint dropout outlasted the 0.25 s grace with at least 2 failed reads in a row. The parentheses name the failing check (device status, pose age, missing field reference). Check the I2C cable, power and both pod connectors. A single discarded read is absorbed: the wheels brake, then the routine and its path resume on the next READY sample, and *Localization gaps* counts it in telemetry. |
 | Outcome `TIMEOUT`: *Global autonomous deadline* | Hit 29 s. Shorten waits and volley timeouts. |
 | Volley `TIMEOUT` "Fed before READY" | Not ready in time: flywheel slow, robot still moving, pose off, or range outside 12–60 in. Pre-aim during the drive; raise `readyTimeoutSeconds`. |
 | Volley `TIMEOUT` "SKIPPED: turret not homed" | Turret never homed; check its encoder and INIT telemetry. |

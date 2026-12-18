@@ -312,8 +312,8 @@ Use `Feeding`, `Feed state` and `Feed starts`, not the bang-bang line.
 6. Raise `FUSION_KP` in 0.0005 steps for a sag past target - 133; lower it a step for an
    overshoot past target + 133 (the gate is two-sided) or for a hunting hold. Stop one
    step before the hold hunts; most tunes land at 0.0021-0.004.
-7. Repeat at the highest rapid-fire target (3230 RPM in the shot table). If it cannot
-   pass, keep 3000/3010 for rapid fire and 3230 for single shots; do not widen the
+7. Repeat at the highest rapid-fire target (3190 RPM in the shot table). If it cannot
+   pass, keep 3000/3010 for rapid fire and 3190 for single shots; do not widen the
    +/-100 or +/-133 tolerances or narrow the 80 ticks/s band.
 8. Re-check one passing volley on a partly discharged pack (12.3-12.5 V). Save the
    winning kP in `ShooterVelocityTuning.INITIAL_FUSION_KP`, update

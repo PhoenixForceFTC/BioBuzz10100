@@ -31,7 +31,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
     /** RT (selected) RPM, starting at the competition TeleOp's idle RPM. The bench itself has no idle. */
     public static volatile double TARGET_RPM = MecanumTeleOp.FLYWHEEL_IDLE_RPM;
     /**
-     * Forward stage-1 transfer power for loading and feeding, bounded 0..1 each loop; purge stays full reverse.
+     * Forward stage-1 transfer power for RT + LT shots, bounded 0..1 each loop. Loading and manual feed always run at
+     * full power; purge stays full reverse.
      * Live Dashboard field; GP2 D-pad up/down changes it by 0.10 per press.
      */
     public static volatile double TRANSFER_POWER = TransferSubsystem.TRANSFER_POWER;
@@ -278,7 +279,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 double transferPower = bounded(TRANSFER_POWER, TransferSubsystem.TRANSFER_POWER, 0, 1);
                 transfer.setTransferPower(transferPower);
                 transfer.update(now, feeding, controls.pauseLoading(), controls.feedStage1(),
-                        controls.forceStage1Loading(), controls.reverseTransfer());
+                        controls.forceStage1Loading(), controls.reverseTransfer(),
+                        controls.manualFeedRequested());
                 intake.setIntakePower(controls.intakePower(transfer.isFull()), now);
                 ballCounter.spikeDeltaAmps = BALL_SPIKE_DELTA_AMPS;
                 ballCounter.spikeMinAmps = BALL_SPIKE_MIN_AMPS;
@@ -332,7 +334,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                         : "STOPPED: release Back, GP1 B, bumpers and triggers to enable");
                 telemetry.addData("Selected flywheel (RPM)", "%.0f (hold RT; off when released; Y/A +/-100, D-pad R/L +/-10)",
                         selectedRpm);
-                telemetry.addData("Transfer power setting", "%.2f (Dashboard TRANSFER_POWER or GP2 D-pad up/down +/-0.10; purge stays full reverse)",
+                telemetry.addData("Transfer power setting", "%.2f for RT + LT shots (Dashboard TRANSFER_POWER or GP2 D-pad up/down +/-0.10; loading and manual feed stay full)",
                         transferPower);
                 telemetry.addData("Feed checks", "home %s | RPM %s | yaw %s | hood %s | keep feeding %s",
                         turret.isHomed(), atSpeed, yawSettled, hoodSettled, feedReady);
@@ -488,7 +490,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
         telemetry.addLine("Shooting = competition TeleOp: CONTINUOUS feed, gate and stage 1 start together");
         telemetry.addLine("Automatic intake/index after arming: LOW forward, 0.5 s HIGH stop; paused while shooting");
         telemetry.addLine("GP1/GP2 RB forces intake + stage 1 forward / LB reverses intake / GP1 RB+LB = purge (reverse intake + transfer)");
-        telemetry.addLine("GP2 D-pad Up/Down = Transfer power +/-0.10 (0..1, live Dashboard TRANSFER_POWER; default 0.70)");
+        telemetry.addLine("GP2 D-pad Up/Down = RT + LT shot transfer power +/-0.10 (0..1, live Dashboard TRANSFER_POWER; default 0.70); loading and manual feed = full");
         telemetry.addLine("Flywheel controller = BANG_BANG_FUSION only (competition TeleOps' controller and tuned defaults)");
         telemetry.addLine("Flywheel off unless RT held (no idle) | Hold RT = Selected RPM | RT + LT = Auto Shot once ready (0.15 s)");
         telemetry.addLine("GP1 B or GP2 RT = Manual Feed (readiness bypassed) | GP2 LT = Inhibit (gate closed, transfer stopped)");

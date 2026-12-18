@@ -1,0 +1,42 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "drive-to-garden",
+  "title": "drive-to-garden",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -64,
+      "yIn": 64.71,
+      "headingRad": -1.5708,
+      "provenance": "SET FROM EDITOR"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "path1",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -62.5,
+            "yIn": 49,
+            "headingRad": -1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": -1.5708,
+        "toRad": -1.5708
+      },
+      "notes": "Replace this path with the real opening move."
+    }
+  ]
+}

@@ -3,22 +3,25 @@ package org.firstinspires.ftc.teamcode;
 /**
  * Shared competition feed policy: CONTINUOUS only (2026-11-19). The staggered mode and its GP2 B toggle were
  * removed from competition TeleOp, so no staggered gate delay, timed feed window or recovery pause ever blocks
- * a competition shot. Once a feed is authorized, the gate opens and the transfer runs after the gate delay
- * (rated 0.15 s swing plus the 0.10 s pause after the gate is open).
+ * a competition shot. Once a feed is authorized, the gate-open and transfer commands are sent in the same loop,
+ * with no gate delay: the transfer spins up while the gate swings.
  */
 public final class CompetitionFeedController {
     // Shared timing values (see ShootingConfiguration). In continuous mode READY_STABLE_SECONDS applies
-    // (automatic shots only; manual feed bypasses readiness); the transfer waits for the gate delay.
+    // (automatic shots only; manual feed bypasses readiness); the gate delay is skipped (see firing()).
     public static final double GATE_TO_FEED_DELAY_SECONDS = ShootingConfiguration.GATE_TO_FEED_DELAY_SECONDS;
     public static final double FEED_WINDOW_SECONDS = ShootingConfiguration.FEED_WINDOW_SECONDS;
     public static final double RECOVERY_SECONDS = ShootingConfiguration.RECOVERY_SECONDS;
     public static final double READY_STABLE_SECONDS = ShootingConfiguration.READY_STABLE_SECONDS;
     private final StaggeredFeedTiming stage1Timing = new StaggeredFeedTiming();
 
+    /** Coordinator whose continuous feed starts the gate and the transfer together. */
     public static FiringCoordinator firing() {
-        return new FiringCoordinator(GATE_TO_FEED_DELAY_SECONDS,
+        FiringCoordinator firing = new FiringCoordinator(GATE_TO_FEED_DELAY_SECONDS,
                 ShootingConfiguration.FEED_TO_EXIT_SECONDS, FEED_WINDOW_SECONDS,
                 RECOVERY_SECONDS, READY_STABLE_SECONDS);
+        firing.setImmediateContinuousFeed(true);
+        return firing;
     }
 
     /** Call before updating firing. Keeps the coordinator in continuous mode (configures it on the first call). */
@@ -37,7 +40,7 @@ public final class CompetitionFeedController {
         return firing.closedGateStage1();
     }
 
-    /** Continuous: the transfer feeds whenever firing is feeding, after the gate delay. */
+    /** Continuous: the transfer feeds whenever firing is feeding, without waiting for the gate. */
     public boolean feedTransfers(FiringCoordinator firing, boolean gateReady) {
         return firing.feeding();
     }

@@ -8,26 +8,23 @@ public class CompetitionFeedControllerTest {
         CompetitionFeedController c = new CompetitionFeedController();
         FiringCoordinator f = CompetitionFeedController.firing();
         assertTrue(c.continuous());
-        // Gate delay is the Axon MINI+ 6 V rated 100-degree travel plus the 0.10 s pause after open;
-        // feed and recovery stay as tuned.
+        // The gate delay (Axon MINI+ 6 V rated 100-degree travel) only applies to timed feeds.
         assertEquals(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, f.gateTravelSeconds, 0);
-        assertEquals(0.25, f.gateTravelSeconds, 0);
+        assertEquals(0.15, f.gateTravelSeconds, 1e-9);
         assertEquals(0.20, f.feedWindowSeconds, 0);
         assertEquals(0.0, f.recoverySeconds, 0);
         assertEquals(f.gateTravelSeconds, ShootingConfiguration.firing().gateTravelSeconds, 0);
         assertEquals(f.feedWindowSeconds, ShootingConfiguration.firing().feedWindowSeconds, 0);
         assertEquals(f.recoverySeconds, ShootingConfiguration.firing().recoverySeconds, 0);
-        // Manual feed: the gate opens first, the transfer starts after the gate delay, and no timed
-        // window ever ends the feed.
+        // Manual feed: gate and transfer start together and no timed window ever ends the feed.
         for (int i = 0; i <= 300; i++) {
             double now = i * .01;
             step(c, f, now, true, false);
-            assertTrue(f.gateOpen() || f.feeding());
+            assertTrue(f.gateOpen());
+            assertTrue(f.feeding());
             assertTrue(f.continuous());
-            boolean feeding = now >= f.gateTravelSeconds;
-            assertEquals(feeding, f.feeding());
-            assertEquals(feeding, c.feedStage1(now, f));
-            assertEquals(feeding, c.feedTransfers(f, false));
+            assertTrue(c.feedStage1(now, f));
+            assertTrue(c.feedTransfers(f, false));
             assertFalse(c.closedGateStage1(f));
         }
     }
@@ -37,8 +34,6 @@ public class CompetitionFeedControllerTest {
         FiringCoordinator f = CompetitionFeedController.firing();
         step(c, f, 0, true, false);
         assertTrue(f.gateOpen());
-        assertFalse(f.feeding());
-        step(c, f, .26, true, false);
         assertTrue(f.feeding());
         step(c, f, .27, true, true);
         assertFalse(f.gateOpen());
@@ -47,12 +42,10 @@ public class CompetitionFeedControllerTest {
         assertEquals(FiringCoordinator.State.IDLE, f.state());
         step(c, f, .29, true, false);
         assertTrue(f.gateOpen());
-        assertFalse(f.feeding());
-        step(c, f, .29 + f.gateTravelSeconds, true, false);
         assertTrue(f.feeding());
 
         // Automatic shots still need valid tracking held READY_STABLE_SECONDS, then open the gate and
-        // feed after the gate delay.
+        // feed in the same loop.
         double autoStart = 2.0;
         c.updateSelection(autoStart, f);
         f.update(autoStart, true, false, false, false, false, false, false, "Uncalibrated");
@@ -63,8 +56,6 @@ public class CompetitionFeedControllerTest {
         double gateAt = 3 + f.stableSeconds + .01;
         f.update(gateAt, true, false, false, false, true, true, true, "");
         assertTrue(f.gateOpen());
-        assertFalse(f.feeding());
-        f.update(gateAt + f.gateTravelSeconds, true, false, false, false, true, true, true, "");
         assertTrue(f.feeding());
         assertTrue(c.feedTransfers(f, false));
         f.update(5, true, false, false, false, true, true, true, "");

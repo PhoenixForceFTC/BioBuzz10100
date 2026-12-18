@@ -23,7 +23,7 @@ public class ShotCalibrationExportTest {
         assertEquals(3400,d.samples[2].rpm,0);
         assertEquals(4,n.samples().length); assertEquals(2,n.size()); assertFalse(ShotProfile.example().calibrated);
     }
-    @Test public void explicitSaveProducesReadablePersistentFileAndNeverReplacesPreviousExport() throws Exception {
+    @Test public void explicitSaveProducesReadablePerp-istentFileAndNeverReplacesPreviousExport() throws Exception {
         File directory=temp.newFolder("exportsx D"
         ); ShotCalibration n=notebook();
         File a=ShotCalibrationExport.save(directory,n,"geometry"), b=ShotCalibrationExport.save(directory,n,"geometry");

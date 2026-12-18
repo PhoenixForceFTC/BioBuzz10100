@@ -39,7 +39,7 @@ Source of truth: `MecanumTeleOp` (both `RedMecanumTeleOp` / `BlueMecanumTeleOp` 
 | Queue full (0.5 s HIGH, intake stops, 0.5 s stage-1 run-on, LOW resumes) | `queueFull`, `loadUntilFull` | `TransferSubsystem` / `TransferController` | OK |
 | GP2 RS-X (manual yaw; yaw trim while RT) | `turretSetYaw`, `turretAdjustYaw`, `turretHold`; `aimTrim` / volley `yawTrimDeg` | `TurretSubsystem`, `AutoAimAdjustments` (±10°) | OK. Target setpoints instead of a rate stick: BY DESIGN. |
 | GP2 D-pad Up/Down (hood 0.5° or hood trim) | `hoodSet`, `hoodAdjust`; `aimTrim` `hoodTrimDeg` (±5°) | same | OK |
-| GP2 B (hold) + D-pad Up/Down (transfer power ±0.1, 2026-12-17) | none | `TransferSubsystem.TRANSFER_POWER` | Autos always use the 0.7 default: BY DESIGN. |
+| GP2 B (hold) + D-pad Up/Down (transfer power ±0.1, 2026-12-17) | none | `TransferSubsystem.TRANSFER_POWER` | Autos always use the 0.7 default for ready shots, and full power for loading and forced feeds like TeleOp: BY DESIGN. |
 | GP2 Y/A (manual RPM ±50 or RPM trim) | `flywheelSetRpm`, `flywheelSpinUp`; `aimTrim` `rpmTrim` (±500) | same, bounds `TurretSubsystem.SHOOTER_MAX_RPM` | OK |
 | GP2 D-pad Right (clear trims) | `aimTrim` all 0, `aimOff` | same | OK |
 | GP2 X (rehome turret; also clears trims) | `turretHome` | `homeTurretAndZeroEncoder` | trims were kept: **FIXED** (`turretHome` clears them). Test `turretHomeClearsAutoAimTrimsLikeTeleOpGp2X`. |

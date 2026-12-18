@@ -64,6 +64,46 @@ public class PedroAdapterTest {
         for(double p:output[0]) assertTrue(Math.abs(p)<=.35+1e-9);
         drive.drive(new DrivePowers(Double.NaN,0,0),false); assertArrayEquals(new double[4],output[0],0);
     }
+    /** Wheel powers for one follower update at (forward, left) of a path along +x, facing {@code heading}. */
+    private static double[] correction(boolean hold, double x, double y, double heading) {
+        double m = 1 / PedroConfiguration.INCHES_PER_METER;
+        MotionSample sample = ControllerFixtures.pose(1,x*m,y*m,heading,0,0,0);
+        double[][] output={new double[4]};
+        Follower follower=new Follower(new PedroPinpointAdapter(() -> sample,p -> {}),
+                new PedroMecanumAdapter(p -> output[0]=p.clone(),1),new PedroForesight(PedroConfiguration.create()));
+        if (hold) follower.hold(new Pose(20,0,heading));
+        else follower.follow(Paths.line(Pose.zero(),new Pose(60,0,0)).constant(heading));
+        follower.update(.02);
+        return output[0];
+    }
+    /** Field-frame y power commanded at a lateral offset; must always point back to y = 0. */
+    private static double lateralPower(boolean hold, double y, double heading) {
+        double[] w=correction(hold,20,y,heading);
+        double forward=(w[0]+w[1]+w[2]+w[3])/4, left=(-w[0]+w[1]+w[2]-w[3])/4;
+        return forward*Math.sin(heading)+left*Math.cos(heading);
+    }
+    @Test public void pathAndHoldCorrectionsPushBackFromBothSides() {
+        // 1 in uses the secondary gain, 4 in the primary one; the headings exercise both robot axes.
+        for (boolean hold : new boolean[]{false,true}) for (double heading : new double[]{0,Math.PI/2,Math.PI,-Math.PI/2})
+            for (double offset : new double[]{1,4}) {
+                String at=(hold ? "hold" : "path")+" heading "+heading+" offset "+offset;
+                assertTrue(at+" left",lateralPower(hold,offset,heading)<-.05);
+                assertTrue(at+" right",lateralPower(hold,-offset,heading)>.05);
+            }
+    }
+    @Test public void translationalGainsKeepTheErrorSignAndSwitchAtTheTunedDistance() {
+        ForesightConfig c=PedroConfiguration.create();
+        for (double sign : new double[]{1,-1}) {
+            assertEquals(sign*PedroConfiguration.FORWARD_TRANSLATIONAL_SECONDARY_POWER_PER_IN,
+                    c.forwardTranslational.get().calculate(0,sign),1e-12);
+            assertEquals(sign*4*PedroConfiguration.FORWARD_TRANSLATIONAL_PRIMARY_POWER_PER_IN,
+                    c.forwardTranslational.get().calculate(0,sign*4),1e-12);
+            assertEquals(sign*PedroConfiguration.STRAFE_TRANSLATIONAL_SECONDARY_POWER_PER_IN,
+                    c.strafeTranslational.get().calculate(0,sign),1e-12);
+            assertEquals(sign*4*PedroConfiguration.STRAFE_TRANSLATIONAL_PRIMARY_POWER_PER_IN,
+                    c.strafeTranslational.get().calculate(0,sign*4),1e-12);
+        }
+    }
     @Test public void installedForesightDrivesHoldsAndAppliesPathSpeedModifiers() {
         MotionSample sample=ControllerFixtures.pose(1,0,0,0,0,0,0);
         PedroPinpointAdapter localizer=new PedroPinpointAdapter(() -> sample,p -> {});

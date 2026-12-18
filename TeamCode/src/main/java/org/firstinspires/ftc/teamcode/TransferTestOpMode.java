@@ -12,7 +12,8 @@ public class TransferTestOpMode extends LinearOpMode {
         RobotLoop loop = new RobotLoop(hardwareMap);
         GateSubsystem gate = new GateSubsystem(hardwareMap);
         TransferSubsystem transfer = new TransferSubsystem(hardwareMap);
-        telemetry.addLine("transfer_motor_1: Expansion Hub motor/encoder port 2, FORWARD, " + TransferSubsystem.TRANSFER_POWER + " power");
+        telemetry.addLine("transfer_motor_1: Expansion Hub motor/encoder port 2, FORWARD, loads at " + TransferSubsystem.FULL_POWER
+                + ", feeds at " + TransferSubsystem.TRANSFER_POWER + " power");
         telemetry.addLine("transfer_motor_2: Expansion Hub motor port 3, FORWARD, no encoder | linked to stage 1, same power");
         telemetry.addLine("distance_sensor: Expansion Hub digital port 0, Digital Device input");
         telemetry.addLine("After START: stage 1 (both motors) loads | 0.5 s HIGH = full, then 0.5 s stage-1 run-on | LOW resumes");
@@ -38,9 +39,11 @@ public class TransferTestOpMode extends LinearOpMode {
                 gate.setOpen(firing.gateOpen());
                 boolean stage1 = stage1Timing.feedStage1(now, firing);
                 boolean closedGateStage1 = firing.closedGateStage1() && !gamepad1.left_bumper;
-                transfer.update(now, firing.feeding() && gate.isOpenForFeeding(),
-                        !purge && !closedGateStage1 && (gamepad1.left_bumper || gamepad1.right_bumper),
-                        stage1, closedGateStage1, purge);
+                // The closed-gate run between timed shots belongs to the shot sequence, so it is a feed at shot power,
+                // not loading (full power).
+                transfer.update(now, (firing.feeding() && gate.isOpenForFeeding()) || closedGateStage1,
+                        !purge && (gamepad1.left_bumper || gamepad1.right_bumper),
+                        stage1 || closedGateStage1, false, purge);
                 transfer.addStatusTelemetry(telemetry);
                 telemetry.addData("Transfer feed test", "%s | %s", firing.state(), firing.reason());
                 telemetry.addData("Timed shooting (s)", "gate %.2f | feed %.2f | recovery %.2f",

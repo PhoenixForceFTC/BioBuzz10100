@@ -30,12 +30,13 @@ The intake runs the requested power directly in every OpMode; the intake jam
 "jiggle" recovery was removed, so there is no automatic stall detection or reversal.
 
 **Stage 1 speed:** stage 1 (goBILDA 5203 6000 RPM Yellow Jacket) runs open loop
-at 0.7 power by default (`RUN_WITHOUT_ENCODER`) for loading, the intake-forward override, the
-0.5 s fourth-ball run-on and shot feeding. Its own encoder is read only for the
+(`RUN_WITHOUT_ENCODER`) at full power for loading, the intake-forward override, the
+0.5 s fourth-ball run-on and manual feed, and at 0.7 by default for RT + LT shots. Its own encoder is read only for the
 "Transfer Stage 1 Speed (RPM, motor encoder)" telemetry line.
 
 **Adjustable transfer power (December 18, 2026).** The bench Dashboard field
-`TRANSFER_POWER` sets the forward stage-1 power for loading and feeding, bounded
+`TRANSFER_POWER` sets the forward stage-1 power for RT + LT shots (loading and manual
+feed stay at full power), bounded
 0..1 each loop and defaulting to 0.7 (1.0 until
 the December 17, 2026 loaded tune). GP2 D-pad up/down changes it by +0.10 /
 -0.10 per press (clamped 0..1, rounded to two decimals). Live edits apply on the next
@@ -46,7 +47,7 @@ linked motors at full power (`TransferSubsystem.REVERSE_POWER`). Telemetry shows
 
 Simulation decision: the fixture now drives the `intake_motor` encoder from physical
 turret yaw. The Mechanisms and both competition-wrapper scenarios assert that stage 1
-stays out of velocity control at the default open-loop power while loading and feeding.
+stays out of velocity control at the commanded open-loop power while loading and feeding.
 No ball-contact or loaded-transfer model is claimed. Five encoder-routing tests cover
 initialization order, direction-sign removal, the alias and independence from
 transfer loading. No robot deployment was verified.
@@ -154,7 +155,7 @@ band and made continuous fire feel staggered.
 | Right stick X | Rotate turret; release holds its target |
 | Tap GP2 left stick left / right | Select the **RED** / **BLUE** hive for the range line (one step per press) |
 | Tap GP2 left stick up / down | Select the **FAR** / **AUDIENCE** cell for the range line (one step per press) |
-| Tap GP2 D-pad up / down | Increase / decrease forward transfer power by 0.10 (clamped 0..1; default 0.70; purge stays full reverse) |
+| Tap GP2 D-pad up / down | Increase / decrease RT + LT shot transfer power by 0.10 (clamped 0..1; default 0.70; loading and manual feed stay full, purge stays full reverse) |
 | X | Rehome yaw and hood when bumpers and triggers are released |
 | GP2 X | Reset fusion kS/kV/kP and the bang-bang threshold to their initial settings (not RPM) |
 | GP1 Back | Stop intake, transfer and flywheel and close gate; release Back, B, bumpers and triggers to resume |

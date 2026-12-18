@@ -47,7 +47,7 @@ public final class CompetitionShotPipeline {
         public boolean controlYaw = true, controlHood = true, controlRpm = true;
         /** TeleOp GP1 RT + LT: feed once the turret, hood and flywheel are ready and stable (either release cancels). */
         public boolean automaticFeed;
-        /** TeleOp GP1 A / GP2 RT: continuous feed now, readiness bypassed. */
+        /** TeleOp GP1 A / GP2 RT: continuous feed now, readiness bypassed, transfer at full power. */
         public boolean manualFeed;
         /** TeleOp GP2 LT: gate closed and transfer stopped; overrides firing. */
         public boolean inhibit;
@@ -142,8 +142,10 @@ public final class CompetitionShotPipeline {
         boolean pauseLoading = !purge && !closedGateStage1
                 && (request.inhibit || shootingBusy || request.intakeReverse || request.holdLoading);
         boolean forceStage1 = !purge && (closedGateStage1 || (request.intakeForward && !request.intakeReverse));
-        if (readTransferSensors) transfer.update(now, feedBalls, pauseLoading, feedStage1, forceStage1, purge);
-        else transfer.updateCached(now, feedBalls, pauseLoading, feedStage1, forceStage1, purge);
+        // A forced (readiness-bypassed) feed runs the transfer at full power; ordinary shots use the shot power.
+        if (readTransferSensors) transfer.update(now, feedBalls, pauseLoading, feedStage1, forceStage1, purge,
+                request.manualFeed);
+        else transfer.updateCached(now, feedBalls, pauseLoading, feedStage1, forceStage1, purge, request.manualFeed);
         intakePower = intakeControl.update(transfer.isFull(), request.intakeForward, request.intakeReverse,
                 request.inhibit || shootingBusy || !request.intakeAutomatic, purge);
         intake.setIntakePower(intakePower * (purge ? 1.0 : request.intakePowerScale), now);

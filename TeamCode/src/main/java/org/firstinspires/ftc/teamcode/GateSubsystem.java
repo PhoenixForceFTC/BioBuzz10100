@@ -49,13 +49,11 @@ public class GateSubsystem {
     public static final double SECONDS_PER_60_DEG_AT_6V = AxonMiniPlus.SECONDS_PER_60_DEG_AT_6V;
     public static final double RATED_OPEN_TRAVEL_SECONDS = GATE_OPEN_TRAVEL_DEG
             / 60.0 * SECONDS_PER_60_DEG_AT_6V;
-    // Extra pause after the rated gate swing before the transfer runs (2026-12-18): 0.10 s.
-    public static final double EXTRA_FEED_PAUSE_AFTER_OPEN_SECONDS = 0.10;
-    // Command-to-feed delay = Axon MINI+ 6 V rated 100-degree travel (0.15 s) plus the 0.10 s pause
-    // after the gate is open, not the old 0.10 s tuned on the faster goBILDA (0.043 s/60 deg).
-    // There is no gate position feedback.
-    public static final double FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS = RATED_OPEN_TRAVEL_SECONDS
-            + EXTRA_FEED_PAUSE_AFTER_OPEN_SECONDS;
+    // Command-to-feed delay for timed feeds (Test: Transfer Only, shot calibration) = Axon MINI+ 6 V rated
+    // 100-degree travel (0.15 s); the extra 0.10 s pause was removed 2026-12-17. The continuous feed
+    // (competition, bench, autonomous) skips it: gate and transfer are commanded in the same loop
+    // (CompetitionFeedController.firing()). There is no gate position feedback.
+    public static final double FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS = RATED_OPEN_TRAVEL_SECONDS;
 
     private final Servo servo;
     private boolean open = false;

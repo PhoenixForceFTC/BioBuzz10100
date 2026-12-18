@@ -17,7 +17,7 @@ On the team's instruction, the remaining mechanism physical checks are recorded 
 - [x] **Slide:** full travel, analog angle scale, 6.37 s timeout, and stall / loop-gap fault — expected.
 - [x] **Turret:** homing within the 120° window and encoder wiring/direction — expected.
 - [x] **Flywheel:** 4700 RPM at 14.05 V, recovery time, and current — expected.
-- [x] **Hood:** home servo `0.618310` at 0° travel (+15° launch), 15.5° travel at `0.705634` (12 in row), and endpoint near `0.787324` at 30° — expected.
+- [x] **Hood:** home servo `0.618310` at 0° travel (+15° launch), 15.5° travel at `0.705634` (the 12 in row at the time), and endpoint near `0.787324` at 30° — expected.
 - [x] **Pinpoint:** pod signs, offsets, and calibration — expected.
 
 ## Turret physical checks — complete October 24, 2026

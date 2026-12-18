@@ -42,20 +42,22 @@ public final class ShootingConfiguration {
     public static final boolean GOAL_OBSERVATION_VALIDATED = false; // Camera settings / pose quality / tolerances await validation.
     public static final boolean FIELD_RELOCALIZATION_ENABLED = true; // Team-authorized TU06 nominal map + documented camera mount.
     public static final boolean LEVEL_CHASSIS_ASSUMED = true; // No chassis pitch/roll sensor is supplied.
-    // Team-measured shot table (2026-12-16; replaces the 2026-11-21 table). Horizontal
-    // muzzle-to-opening range in inches, flywheel output RPM, and hood command as downward travel from
+    // Team-measured shot table: 24-60 in rows supplied 2026-12-17 (launch elevation 7, 10.5, 13 and
+    // 15 deg above horizontal). The 12 in row is calculated, not measured: it continues the
+    // 24-36 in line (launch elevation 3.5 deg) and replaced the 2026-12-16 measurement (2830 RPM / 15.5).
+    // Horizontal muzzle-to-opening range in inches, flywheel output RPM, and hood command as downward travel from
     // home in degrees. The team measured launch elevation above horizontal; hood travel is
     // 15 - elevation (home is the +15 deg command reference). ShotProfile.sample() interpolates RPM
     // and hood linearly between rows. Outside 12-60 in it continues the nearest end segment's line
     // (48-60 in above, 12-24 in below), with hood clamped to its 0-30 deg travel and RPM to the
     // flywheel target ceiling. The 2026-12-17 hood-home correction moved the physical home another
-    // 2.5 degrees lower; revalidate these rows on the robot.
+    // 2.5 degrees lower. Anything below 24 in still needs to be checked on the robot.
     public static final double[][] MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG = {
-            {12, 2830, 15.5},
-            {24, 2780, 10},
-            {36, 2840, 7.5},
-            {48, 3080, 4.5},
-            {60, 3230, 0},
+            {12, 2650, 11.5},
+            {24, 2770, 8},
+            {36, 2890, 4.5},
+            {48, 3040, 2},
+            {60, 3190, 0},
     };
     public static final ShotProfile PROFILE = measuredProfile();
     private static ShotProfile measuredProfile() {

@@ -9,13 +9,13 @@ public class FiringCoordinatorTest {
         FiringCoordinator f = ShootingConfiguration.firing();
         TransferController transfer = new TransferController();
         transfer.update(0, false, false, false);
-        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0);
+        assertEquals(TransferSubsystem.FULL_POWER, transfer.stage1(), 0);
 
         update(f, 1, true, true, true);
         double opened = 1 + f.stableSeconds + .01;
         update(f, opened, true, true, true);
         assertTrue(f.gateOpen());
-        // The transfer waits the Axon MINI+ 6 V rated 100-degree travel (0.15 s) plus the 0.10 s pause after open.
+        // The transfer waits the Axon MINI+ 6 V rated 100-degree travel (0.15 s).
         assertEquals(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, f.gateTravelSeconds, 0);
         double delay = f.gateTravelSeconds;
         update(f, opened + delay - .001, true, true, true);
@@ -54,7 +54,7 @@ public class FiringCoordinatorTest {
         f.update(recovery + .002, false, false, false, false, true, true, true, "");
         assertFalse(f.closedGateStage1());
         transfer.update(recovery + .002, false, f.feeding(), false);
-        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0);
+        assertEquals(TransferSubsystem.FULL_POWER, transfer.stage1(), 0);
     }
 
     private FiringCoordinator f() { return new FiringCoordinator(.2,.1,.15,.3,.1); }
@@ -97,7 +97,7 @@ public class FiringCoordinatorTest {
         }
         assertTrue(sawFeed); assertTrue(f.feedAttempts()>0);
     }
-    /** READY already covered 0.15 s of continuous tight checks, so pressing LT opens the gate in that loop. */
+    /** READY already covered 0.15 s of continuous tight checks, so pressing LT opens the gate and feeds in that loop. */
     @Test public void continuousTightHistoryLetsTheShotStartWithoutASecondStableWait() {
         CompetitionFeedController controller = new CompetitionFeedController();
         FiringCoordinator ready = controller.firing();
@@ -105,8 +105,6 @@ public class FiringCoordinatorTest {
         ready.setContinuousTightSince(0.0);
         ready.update(0.20, true, false, false, false, true, true, true, "");
         assertTrue(ready.gateOpen());
-        assertFalse(ready.feeding());
-        ready.update(0.20 + ready.gateTravelSeconds, true, false, false, false, true, true, true, "");
         assertTrue(ready.feeding());
         // Without that prior interval (for example after a tracking loss) the 0.15 s wait still applies.
         FiringCoordinator fresh = controller.firing();
@@ -117,8 +115,6 @@ public class FiringCoordinatorTest {
         assertFalse(fresh.feeding());
         fresh.update(0.36, true, false, false, false, true, true, true, "");
         assertTrue(fresh.gateOpen());
-        assertFalse(fresh.feeding());
-        fresh.update(0.36 + fresh.gateTravelSeconds, true, false, false, false, true, true, true, "");
         assertTrue(fresh.feeding());
     }
     @Test public void manualFeedStaysContinuousAndAutoMustRequalifyAfterOverride() {

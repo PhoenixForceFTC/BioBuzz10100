@@ -25,10 +25,13 @@ public class TransferSubsystem {
     // was moved onto the stage 1 linkage). A wrong direction makes the two motors fight each other.
     public static final DcMotor.Direction MOTOR_DIRECTION = DcMotor.Direction.FORWARD;
     /**
-     * Default forward stage-1 power for loading and feeding, everywhere (TeleOp, autonomous and bench). 0.7 since the
-     * December 17, 2026 rapid-fire bench tune (was 1.0): the slower feed lets the flywheel recover between balls.
+     * Default forward stage-1 power for ordinary (readiness-gated) shot feeds, everywhere (TeleOp, autonomous and
+     * bench). 0.7 since the December 17, 2026 rapid-fire bench tune (was 1.0): the slower feed lets the flywheel
+     * recover between balls. Loading and forced feeds use {@link #FULL_POWER}.
      */
     public static final double TRANSFER_POWER = 0.7;
+    /** Forward stage-1 power for all intake loading (including the run-on and RB) and for forced (manual) shot feeds. */
+    public static final double FULL_POWER = 1.0;
     /** One operator press (competition GP2 B + D-pad Up/Down, bench GP2 D-pad Up/Down). */
     public static final double TRANSFER_POWER_STEP = 0.1;
     /** Lowest power the competition control can select, so a match adjustment can never stop the transfer. */
@@ -124,8 +127,14 @@ public class TransferSubsystem {
      */
     public void update(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
                        boolean forceStage1Loading, boolean reverseStage1) {
+        update(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, reverseStage1, false);
+    }
+
+    /** {@code forcedFeed}: the operator or an autonomous forced this feed past readiness, so it runs at {@link #FULL_POWER}. */
+    public void update(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
+                       boolean forceStage1Loading, boolean reverseStage1, boolean forcedFeed) {
         readSensors(now);
-        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, reverseStage1);
+        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, reverseStage1, forcedFeed);
     }
 
     /** Autonomous samples before evaluating commands/conditions, then applies outputs afterward. */
@@ -147,26 +156,29 @@ public class TransferSubsystem {
     /** Cached-sensor update with the feed's stage-1 permission and the closed-gate stage-1 run (see StaggeredFeedTiming). */
     public void updateCached(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
                              boolean forceStage1Loading) {
-        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, false);
+        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, false, false);
     }
 
-    /** Cached-sensor update with the GP1 purge ({@link #update(double, boolean, boolean, boolean, boolean, boolean)}). */
+    /**
+     * Cached-sensor update with the GP1 purge and the forced feed
+     * ({@link #update(double, boolean, boolean, boolean, boolean, boolean, boolean)}).
+     */
     public void updateCached(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
-                             boolean forceStage1Loading, boolean reverseStage1) {
-        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, reverseStage1);
+                             boolean forceStage1Loading, boolean reverseStage1, boolean forcedFeed) {
+        applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, reverseStage1, forcedFeed);
     }
 
     private void applyOutputs(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1) {
-        applyOutputs(now, feedBalls, pauseLoading, feedStage1, false, false);
+        applyOutputs(now, feedBalls, pauseLoading, feedStage1, false, false, false);
     }
 
     private void applyOutputs(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
-                              boolean forceStage1Loading, boolean reverseStage1) {
+                              boolean forceStage1Loading, boolean reverseStage1, boolean forcedFeed) {
         // A purge owns both linked motors: stage 1 is held out of the feed and loading decisions so nothing
         // fights the reverse. The full-sensor confirmation still runs.
         if (reverseStage1) controller.update(now, sensorState == FULL_SENSOR_ACTIVE_STATE, false, true, true, false);
         else controller.update(now, sensorState == FULL_SENSOR_ACTIVE_STATE, feedBalls, pauseLoading,
-                feedStage1, forceStage1Loading);
+                feedStage1, forceStage1Loading, forcedFeed);
         reversing = reverseStage1;
         feeding = feedBalls && !reverseStage1;
         loadingPaused = pauseLoading || reverseStage1;
@@ -179,10 +191,10 @@ public class TransferSubsystem {
     }
 
     /**
-     * Operator setting (competition and bench): forward stage-1 power for loading and feeding (0..1). The default is
-     * {@link #TRANSFER_POWER}; the purge always reverses at {@link #REVERSE_POWER} (full).
+     * Operator setting (competition and bench): forward stage-1 power for ordinary shot feeds (0..1). The default is
+     * {@link #TRANSFER_POWER}. Loading and forced feeds stay at {@link #FULL_POWER}, the purge at {@link #REVERSE_POWER}.
      */
-    public void setTransferPower(double power) { controller.setPower(power); }
+    public void setTransferPower(double power) { controller.setShotPower(power); }
 
     /** One press-edge change of {@link #TRANSFER_POWER_STEP}, clamped to {@code minimum}..1 without drift. */
     public static double stepTransferPower(double power, boolean up, boolean down, double minimum) {

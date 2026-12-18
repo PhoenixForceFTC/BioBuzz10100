@@ -56,6 +56,11 @@ public final class BioBuzzRobot implements ZenithRobot {
     private final Map<String, String> conditionWaits = new HashMap<>();
     public static final double MATCH_TIME_LOW_SECONDS = 5;
     /**
+     * START re-reads the Pinpoint for at most this long (robot still stationary) when the last INIT sample is not
+     * usable: an early START during the IMU reset, one discarded read, or an INIT loop slower than the pose age limit.
+     */
+    public static final double START_POSE_WAIT_SECONDS = 1.5;
+    /**
      * Seed the authored start pose, refine it from hive tags during INIT and correct the aiming pose from
      * tags during the route (doc/MatchAutonomousPlanCycle.md). False restores odometry-only autonomous.
      */
@@ -227,11 +232,19 @@ public final class BioBuzzRobot implements ZenithRobot {
         // A refinement still collecting frames would inhibit shooting; START ends it (the start pose stays).
         if (shots != null) shots.cancelFieldRehomeRefinement("START before the refinement finished");
         if (!PedroConfiguration.TUNING_VERIFIED) throw new IllegalStateException("Measure and verify PedroConfiguration before running autonomous; use Test: Pedro Drive");
-        if (!drive.ready(now())) throw new IllegalStateException("Pinpoint has no READY, fresh autonomous start pose");
+        long waitStarted = System.nanoTime();
+        while (!drive.ready(now()) && !opMode.isStopRequested()
+                && (System.nanoTime() - waitStarted) * 1e-9 < START_POSE_WAIT_SECONDS) {
+            readSensors(); Thread.yield();
+        }
+        if (!drive.ready(now())) throw new IllegalStateException("Pinpoint has no READY, fresh autonomous start pose ("
+                + drive.localizationProblem(now()) + ")");
         started = nanoTime(); hasStarted = running = true;
     }
     @Override public void periodic(AutoFromFile opMode) {
         readSensors();
+        // Before the localization check, so a run held in a localization gap still ends on time.
+        if (remainingSeconds() <= 0) { terminalOutcome("TIMEOUT", "Global autonomous deadline"); finish(opMode); return; }
         if (!drive.ready(now())) {
             String problem = drive.localizationProblem(now());
             if (drive.localizationRecovering(now())) {
@@ -253,7 +266,6 @@ public final class BioBuzzRobot implements ZenithRobot {
         inLocalizationGap = false;
         // Field-referenced routes only (a cleared-area local start is ignored); TeleOp may start from it.
         AutoPoseHandoff.save(alliance, drive.sample());
-        if (remainingSeconds() <= 0) { terminalOutcome("TIMEOUT", "Global autonomous deadline"); finish(opMode); return; }
         drive.update();
     }
     @Override public void afterLoop(AutoFromFile opMode) {

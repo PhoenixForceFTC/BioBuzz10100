@@ -353,7 +353,7 @@ initialization/loop/STOP under its stated fixture; it does not certify every con
 | Pinpoint | PinpointTestOpMode smoke, full competition fixture | SDK fake calibration/pod configuration and chassis coupling; NOT_READY fault blocks synthetic automatic shots; no physical pod calibration certified |
 | Limelight / goal state | LimelightTagTestOpMode, GoalStateTestOpMode smoke | Geometric camera; physical tag +Z-into-print convention resolved 2026-11-05 and converted once in `LimelightObservation`; inverted-camera rejection retained; physical height/plane accuracy unvalidated |
 | Localization | Both actual competition wrappers with raw (physical-convention) camera | Mapped-tag acquisition from unknown start and retention after camera loss; inverted convention rejection retained; the installed measured profile enables automatic hood/RPM and feed once the pose/cell are valid, while no-reference scenarios keep the 3000 RPM idle target and block feeding |
-| Automatic shot success | Both actual competition wrappers (installed measured profile) and test-only SyntheticRedTeleOp / SyntheticBlueTeleOp | Installed profile reaches 12 in (15.5 deg / 2830 RPM) and 60 in (0 deg / 3230 RPM) targets and feeds; synthetic calibrated rows exercise trims, RT gating and Pinpoint-fault blocking; no ball scoring |
+| Automatic shot success | Both actual competition wrappers (installed measured profile) and test-only SyntheticRedTeleOp / SyntheticBlueTeleOp | Installed profile reaches 12 in (11.5 deg / 2650 RPM) and 60 in (0 deg / 3190 RPM) targets and feeds; synthetic calibrated rows exercise trims, RT gating and Pinpoint-fault blocking; no ball scoring |
 | Competition integration | RedMecanumTeleOp / BlueMecanumTeleOp | Manual drive before reference, queue/feed/inhibit, early START, STOP before START, partial-init cleanup, 180 simulated seconds each |
 | Bench | IntakeShooterTestOpMode | Actual intake/stage-1 loading, LB reverse and the GP1 both-bumper purge (intake and stage 1 reverse together), confirmed-HIGH intake stop with stage-1 run-on and immediate LOW recovery; competition continuous feed (gate and both linked motors together, collection paused) after readiness; GP2 RT manual feed with the flywheel off, GP2 LT inhibit, B/re-arm; +/-10 RPM fine steps; RB reload/STOP. Scenarios: `benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`, `benchManualFeedAndInhibitFollowCompetitionThroughActualOpMode`, `benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode` (fusion only, full-power spin-up, feedforward hold inside readiness, feed, GP2 B inert, default Dashboard fusion gains and bang-bang threshold), `benchActualOpModeStartsAndStopsSafely`. Modeled feedback, no physical clearance, ball-spacing or flywheel-tuning claim |
 | Aiming / calibration diagnostics | AutoAimTestOpMode, ShotCalibrationOpMode | Real lifecycle smoke; detailed planner/calibration logic remains covered by ordinary tests; calibration does not create real measured rows in simulation |
@@ -392,7 +392,7 @@ bench yaw readiness, and uses GP1 B instead of GP1 A for manual feed (A lowers R
 no 3000 RPM idle (competition-only); since 2026-12-16 the bench is fusion-only (PIDF path and GP2 B
 toggle removed), with fusion gains and the bang-bang activation threshold live in Dashboard.
 Keep those policies distinct when promoting a subsystem change. The installed competition profile carries
-the team-measured 2026-12-16 rows; synthetic fixtures still do not authorize other profiles, and loaded
+the team-measured rows (24–60 in 2026-12-17; 12 in calculated from the 24–36 in line); synthetic fixtures still do not authorize other profiles, and loaded
 shot accuracy remains a physical check.
 
 ## November 1, 2026 flywheel hardware update
@@ -1729,7 +1729,7 @@ expected in [HardwareReviewImplementationStatus.md](HardwareReviewImplementation
 - Slide: full travel, analog angle scale, 6.37 s timeout, stall and loop-gap fault.
 - Turret: homing within the 120° window, encoder wiring and direction.
 - Flywheel: 4700 RPM at 14.05 V, recovery time and current.
-- Hood: home `0.618310` at 0° travel (+15° launch), 15.5° travel at `0.705634` (12 in row),
+- Hood: home `0.618310` at 0° travel (+15° launch), 15.5° travel at `0.705634` (the 12 in row at the time),
   endpoint near `0.787324` at 30°.
 - Pinpoint: pod signs, offsets and calibration.
 
@@ -1759,3 +1759,73 @@ commit added the 0.25 s gate-to-feed delay: `bothAlliancesFeedContinuouslyOnEith
 `benchManualFeedAndInhibitFollowCompetitionThroughActualOpMode`. Assertions after the first failure in each were not
 reached. `npm run zenith:check` also fails on the committed `autos/audience-side.auto.json`, whose `name` is
 `new-auto-2`; no autos were changed here. These new defaults have not been deployed as a build.
+
+## Shot table update (December 17, 2026)
+
+The team supplied new RPM and launch angles for 24–60 in. Hood travel is `15 - launch angle`:
+
+| Range (in) | RPM | Launch angle above horizontal (°) | Hood travel (°) | Previous RPM / travel |
+| --- | --- | --- | --- | --- |
+| 12 (calculated) | 2650 | 3.5 | 11.5 | 2830 / 15.5 |
+| 24 | 2770 | 7 | 8 | 2780 / 10 |
+| 36 | 2890 | 10.5 | 4.5 | 2840 / 7.5 |
+| 48 | 3040 | 13 | 2 | 3080 / 4.5 |
+| 60 | 3190 | 15 | 0 | 3230 / 0 |
+
+`ShootingConfiguration.MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG` is the source for both competition TeleOps, autonomous and
+`Test: Auto Aim`; the path planner's `REPO_SHOT_TABLE` copy matches it. At the team's request the old 12 in
+measurement was replaced by continuing the 24–36 in line, so settings below 24 in are calculated and unproven.
+
+Verification (Windows, together with the full-power loading change below): `:TeamCode:testDebugUnitTest` 439 passed,
+0 failed; `:TeamCode:assembleDebug` and `:TeamCode:lintDebug` passed; `CompetitionSimTest` 20 run, **2 failed**, both
+already listed in the section above (`bothAlliancesFeedContinuouslyOnEitherManualControlAndIgnoreGp2B`,
+`bothAlliancesManualDriveQueueFeedAndInhibit`). `installedProfileAimsHoodsAndFeedsAtTwelveAndSixtyInches` passed with the
+new 12 in and 60 in rows. Other simulation suites were not rerun. No robot run or deployment.
+
+## Full-power loading and forced feeds (December 17, 2026)
+
+The transfer now loads (automatic, RB, fourth-ball run-on) and feeds forced shots at `TransferSubsystem.FULL_POWER`
+(1.0) in every OpMode and autonomous. Forced shots are GP1 A / GP2 RT in competition, GP1 B / GP2 RT on the bench,
+Zenith `feedManual`, and a volley fed before READY. Readiness-gated shots keep the adjustable
+`TransferSubsystem.TRANSFER_POWER` (0.7 default); GP2 B + D-pad now changes only that shot power, so the driver line
+reads `Shot transfer power`. `Test: Transfer Only` (RB) and shot calibration (X) keep the shot power for their feeds.
+
+New tests: `CompetitionTransferPowerTest` (shared pipeline: loading, automatic shot, forced shot, inhibit),
+`TransferControllerTest#adjustedPowerAppliesOnlyToOrdinaryShotFeeds` and
+`#forcedFeedRunsFullPowerButNeverStartsAFeedItself`. Renamed:
+`TransferStage1SpeedTest#stage1LoadsAtFullPowerAndFeedsShotsAtTheDefaultOpenLoop`.
+
+Verification (Windows): `:TeamCode:testDebugUnitTest` 439 passed, 0 failed; `:TeamCode:assembleDebug` and
+`:TeamCode:lintDebug` passed; full `:TeamCode:simTeleOpTest` 54 run, **4 failed**: the same four gate-delay
+expectations listed in the previous section (each reads 0 power while the gate is still opening). Not deployed, and
+full-power loading and forced feeding have not been tried on the robot.
+
+## Gate and transfer start together again (December 17, 2026)
+
+Commit 03f28a5 made continuous feeds wait 0.25 s after the gate-open command (0.15 s rated swing plus a 0.10 s pause),
+which the driver felt as a late first ball. The pause is removed, and `CompetitionFeedController.firing()` again
+commands the gate and the transfer in the same loop once readiness passes, for competition, bench and autonomous.
+Timed feeds (`Test: Transfer Only`, shot calibration) wait only the 0.15 s rated swing.
+
+Verification (Windows): `:TeamCode:testDebugUnitTest` 439 passed, 0 failed; `:TeamCode:assembleDebug` and
+`:TeamCode:lintDebug` passed; full `:TeamCode:simTeleOpTest` 54 passed, 0 failed, including the four gate-delay
+expectations that failed in the two sections above. Not deployed. The simulation has no ball or gate-clearance model,
+so a ball reaching the gate before it is fully open is still unchecked on the robot.
+
+## Depollinator home raised to 10 degrees (December 18, 2026)
+
+`DepollinatorSubsystem.HOME_ANGLE_DEG` is 10 (`0.02817`, was 30) so the arm sits higher when up. Deployed stays at 150
+degrees (`0.42254`), the turret-clearing angle set on December 16, so `DEPLOY_TRAVEL_CW_DEG` is 140. Home 20 and 15 and deployed
+165 and 175 were tried in code earlier today; none was installed by this work. This applies to competition, `Test: Depollinator Only`
+and autonomous. The recorded up and deployed fronts (251.702 / 357.283 mm) were measured on November 29 with the arm at
+30 and 165 degrees, and have not been remeasured.
+
+`MechanismsSimTest#depollinatorEdgesHomePriorityAndPwm` now expects the truncated whole-microsecond pulse that the fake
+servo reports (556.34 reads as 556). `TurretAllianceTest#depollinatorDeploysClockwiseFromTenDegreeUpPosition` is
+renamed from `...FromThirtyDegreeUpPosition`.
+
+Nothing was run at 10 degrees (team request); these results are from home 15: `zenith:validate` 0 errors, `zenith:check` 0 writes/removals, `:TeamCode:assembleDebug` passed,
+`CompetitionSimTest` and `MechanismsSimTest` passed. `zenith:test` 20 passed, **1 failed**, and
+`:TeamCode:testDebugUnitTest` 443 passed, **2 failed** (`ZenithPlannerModelTest`): a separate rewrite of
+`autos/robot.json` rounded the robot geometry, so it no longer matches the Java constants. Lint and the other simulation
+suites were not run. Not deployed. Check on the robot that the arm reaches 10 degrees without hitting a hard stop.

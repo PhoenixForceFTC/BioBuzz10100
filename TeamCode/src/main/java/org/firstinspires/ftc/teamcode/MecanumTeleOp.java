@@ -19,7 +19,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  * <ul>
  *     <li><b>Gamepad 1 Left Stick</b>: Forward / Backward & Strafe translation</li>
  *     <li><b>Gamepad 1 Right Stick X</b>: Chassis rotation at full stick speed, also while RT auto-aims (no turn cap)</li>
- *     <li><b>Gamepad 1 Left / Right Stick Click</b>: Home the depollinator to 30 deg (arm up) / deploy it 120 deg CW to 150 deg (arm down). Home wins when both are held</li>
+ *     <li><b>Gamepad 1 Left / Right Stick Click</b>: Home the depollinator to 10 deg (arm up) / deploy it 140 deg CW to 150 deg (arm down). Home wins when both are held</li>
  *     <li><b>Gamepad 1 B / X (or Gamepad 2 Right / Left Stick Click)</b>: Linear slide (shot blocker) fully up / fully down; when both are pressed, lower wins</li>
  *     <li><b>Turret aim</b>: GP1 RT aims at the nearest cell of the alliance hive, following the side of the
  *         field the robot is on (5 cm midline hysteresis). GP2 RS-X jogs the turret while RT is released;
@@ -58,10 +58,11 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  *         release holds measured heading. Front=0, right/home=90, back=180, left=270 deg; every heading is reachable.</li>
  *     <li><b>Gamepad 2 D-Pad Up / Down</b>: Bounded automatic hood trim (0.5 deg steps, +/-5 deg; D-pad Up lowers
  *         launch elevation) on top of the measured shot table</li>
- *     <li><b>Gamepad 2 B (Hold) + D-Pad Up / Down</b>: Transfer power +/-0.1 for loading and feeding, from
+ *     <li><b>Gamepad 2 B (Hold) + D-Pad Up / Down</b>: Transfer power +/-0.1 for RT + LT shots, from
  *         {@link TransferSubsystem#TRANSFER_POWER} (0.7) at every START, within
- *         {@link TransferSubsystem#MIN_COMPETITION_TRANSFER_POWER}..1. While B is held the D-pad does not trim the
- *         hood; the GP1 purge stays at full reverse</li>
+ *         {@link TransferSubsystem#MIN_COMPETITION_TRANSFER_POWER}..1. Loading and manual feeds (GP1 A,
+ *         GP2 RT) always run at full power. While B is held the D-pad does not trim the hood; the GP1 purge stays
+ *         at full reverse</li>
  *     <li><b>Gamepad 2 Y / A</b>: Bounded automatic flywheel RPM trim (50 RPM steps, +/-500) on top of the
  *         measured shot table</li>
  *     <li><b>Gamepad 2 Back (Press)</b>: Show / hide full diagnostics telemetry below the short driver view</li>
@@ -246,7 +247,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
             boolean previousDpadDown = false;
             boolean previousRpmUp = false;
             boolean previousRpmDown = false;
-            // GP2 B + D-pad Up/Down adjusts this match's transfer power; every START begins at the default.
+            // GP2 B + D-pad Up/Down adjusts this match's shot transfer power; every START begins at the default.
             double transferPower = TransferSubsystem.TRANSFER_POWER;
             boolean previousTransferPowerUp = gamepad2.dpad_up;
             boolean previousTransferPowerDown = gamepad2.dpad_down;
@@ -282,7 +283,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 double yaw = gamepad1.right_stick_x; // Full rotation speed, also while auto aiming.
 
                 drivetrain.driveRobotCentricRateLimited(axial, lateral, yaw, dt); // Ramps reversals: gear slip.
-                // GP1 left stick click homes the depollinator (30 deg, arm up); right stick click deploys it (150 deg, arm down).
+                // GP1 left stick click homes the depollinator (10 deg, arm up); right stick click deploys it (150 deg, arm down).
                 // Home wins simultaneous presses.
                 boolean homeDepollinator = gamepad1.left_stick_button;
                 boolean deployDepollinator = gamepad1.right_stick_button;
@@ -418,7 +419,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 if (cornerRehome.needsAttention())
                     telemetry.addData("Corner rehome (GP2 D-pad Left)", cornerRehome.status());
                 transfer.addDriverTelemetry(telemetry);
-                telemetry.addData("Transfer power (GP2 B + D-pad Up/Down)", "%.2f", transferPower);
+                telemetry.addData("Shot transfer power (GP2 B + D-pad Up/Down)", "%.2f", transferPower);
                 telemetry.addData("Collection", "%s | intake %+.1f", intakePurgeHeld ? "PURGE: REVERSE"
                                 : intakeReverseHeld ? intakeForwardHeld ? "STOPPED" : "REVERSE"
                                 : intakeForwardHeld ? "FORCED FORWARD" : "AUTO",

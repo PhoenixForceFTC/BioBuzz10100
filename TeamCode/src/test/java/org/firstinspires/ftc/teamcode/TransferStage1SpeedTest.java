@@ -28,41 +28,45 @@ public class TransferStage1SpeedTest {
         transfer = new TransferSubsystem(map);
     }
 
-    @Test public void stage1RunsTheDefaultPowerOpenLoop() {
+    @Test public void stage1LoadsAtFullPowerAndFeedsShotsAtTheDefaultOpenLoop() {
         transfer.update(0, false, false);
-        assertDefaultPower(); // Automatic loading uses both linked motors.
+        assertOpenLoopPower(TransferSubsystem.FULL_POWER); // Automatic loading uses both linked motors.
 
         transfer.update(.02, true, false); // Shot feed.
-        assertDefaultPower();
+        assertOpenLoopPower(TransferSubsystem.TRANSFER_POWER);
+
+        transfer.update(.03, true, false, true, false, false, true); // Forced shot feed.
+        assertOpenLoopPower(TransferSubsystem.FULL_POWER);
 
         full.setSimulatedInputState(true);
         transfer.update(.04, false, false);
         transfer.update(.04 + TransferSubsystem.FULL_CONFIRM_TIME_SECONDS, false, false);
         assertTrue(transfer.isFull());
-        assertDefaultPower(); // Fourth-ball run-on.
+        assertOpenLoopPower(TransferSubsystem.FULL_POWER); // Fourth-ball run-on.
         double afterRunOn = .05 + TransferSubsystem.FULL_CONFIRM_TIME_SECONDS + TransferSubsystem.STAGE_1_FULL_RUN_ON_SECONDS;
         transfer.update(afterRunOn, false, false);
         assertEquals(0, stage1.getPower(), 0); // Full: stopped until LOW or a shot.
         assertEquals(0, motor2.getPower(), 0);
         transfer.update(afterRunOn + .02, false, false, true, true);
-        assertDefaultPower(); // Intake-forward override past full.
+        assertOpenLoopPower(TransferSubsystem.FULL_POWER); // Intake-forward override past full.
     }
 
     @Test public void measuredStage1SpeedComesFromItsOwnEncoder() {
         transfer.update(0, false, false);
         for (int i = 1; i <= 100; i++) { stage1.update(.01); transfer.update(i * .01, false, false); }
-        assertEquals(6000 * TransferSubsystem.TRANSFER_POWER, transfer.getStage1MeasuredRpm(), 300);
+        assertEquals(6000 * TransferSubsystem.FULL_POWER, transfer.getStage1MeasuredRpm(), 300);
     }
 
-    private void assertDefaultPower() {
+    private void assertOpenLoopPower(double power) {
         assertEquals(DcMotor.RunMode.RUN_WITHOUT_ENCODER, stage1.getMode());
-        assertEquals(TransferSubsystem.TRANSFER_POWER, stage1.getPower(), 0);
+        assertEquals(power, stage1.getPower(), 0);
         assertEquals(DcMotor.RunMode.RUN_WITHOUT_ENCODER, motor2.getMode());
-        assertEquals(TransferSubsystem.TRANSFER_POWER, motor2.getPower(), 0);
+        assertEquals(power, motor2.getPower(), 0);
     }
 
     @Test public void defaultPowerIsTheTunedValueAndPurgeStaysAtFullReverse() {
         assertEquals(.7, TransferSubsystem.TRANSFER_POWER, 0); // Loaded 4-ball bench tune, December 17, 2026.
+        assertEquals(1, TransferSubsystem.FULL_POWER, 0);
         assertEquals(-1, TransferSubsystem.REVERSE_POWER, 0);
         transfer.setTransferPower(.4); // An operator change never weakens the purge.
         transfer.update(0, false, false, true, false, true);

@@ -62,11 +62,11 @@ public class TransferShotFeedPowerTest {
         TransferSubsystem t2 = new TransferSubsystem(stalled);
         for (double t = 0; t < 10; t += .02) {
             t2.update(t, false, false);
-            assertEquals("motor 1 at t=" + t, TransferSubsystem.TRANSFER_POWER, first.getPower(), 0);
-            assertEquals("motor 2 at t=" + t, TransferSubsystem.TRANSFER_POWER, second.getPower(), 0);
+            assertEquals("motor 1 at t=" + t, TransferSubsystem.FULL_POWER, first.getPower(), 0);
+            assertEquals("motor 2 at t=" + t, TransferSubsystem.FULL_POWER, second.getPower(), 0);
             t2.update(t + .01, false, false, true, true); // Closed-gate / override stage 1 into a jam.
-            assertEquals(TransferSubsystem.TRANSFER_POWER, first.getPower(), 0);
-            assertEquals(TransferSubsystem.TRANSFER_POWER, second.getPower(), 0);
+            assertEquals(TransferSubsystem.FULL_POWER, first.getPower(), 0);
+            assertEquals(TransferSubsystem.FULL_POWER, second.getPower(), 0);
         }
     }
 

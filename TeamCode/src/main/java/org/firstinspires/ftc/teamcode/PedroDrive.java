@@ -19,12 +19,23 @@ public final class PedroDrive {
      * auto's "Localization gaps" telemetry makes that visible.
      */
     public static final double LOCALIZATION_GRACE_SECONDS = .25;
+    /**
+     * A fault also needs this many failed reads in a row. The grace is wall time, so one slow loop could spend all
+     * of it: a single discarded read after that loop, or the slow loop itself, must not end the run.
+     */
+    public static final int LOCALIZATION_FAULT_READS = 2;
+    /** The seeded start pose must read back this close; INIT is stationary, so a larger error is a lost write. */
+    public static final double START_POSE_READBACK_TOLERANCE_IN = 1;
+    public static final double START_POSE_READBACK_TOLERANCE_RAD = Math.toRadians(3);
     private final MecanumDrivetrain motors;
     private final PinpointOdometry odometry;
     private final PedroMecanumAdapter drivetrain;
     private final ForesightConfig config = PedroConfiguration.create();
     private final Follower follower;
     private Pose pendingStart;
+    /** The pending start pose was written and awaits its read-back. */
+    private boolean startWritten;
+    private int startPoseRewrites, failedReads;
     private boolean referencePending;
     private boolean localReference, poseInitialized;
     private double updatePoseAgeSeconds = Double.NaN;
@@ -59,23 +70,40 @@ public final class PedroDrive {
             else odometry.setPoseInches(p.x(), p.y(), Math.toDegrees(p.heading()));
         }), drivetrain, new PedroForesight(config));
     }
-    public void setStartPose(Pose pose) { pendingStart = pose; }
+    /**
+     * Seeds the start pose during INIT, robot stationary. It is written once the Pinpoint's IMU reset has settled
+     * (TeleOp's rule: a pose written during the reset can be lost), then must read back. The driver sends X, Y and
+     * heading as three separate I2C writes and reports no failure, so one lost write would otherwise leave, for
+     * example, heading 0 and send every path in the wrong direction. {@link #ready(double)} is false until then.
+     */
+    public void setStartPose(Pose pose) { pendingStart = pose; startWritten = false; startPoseRewrites = 0; }
     public void setFieldPose(Pose pose) {
         stop();
         if (odometry.getDeviceStatus() != GoBildaPinpointDriver.DeviceStatus.READY)
             throw new IllegalStateException("setFieldPose requires a READY Pinpoint");
         localReference = false; poseInitialized = true;
-        follower.setPose(pose); pendingStart = null; referencePending = true;
+        follower.setPose(pose); pendingStart = null; startWritten = false; referencePending = true;
     }
     public boolean idle() { return "IDLE".equals(String.valueOf(follower.mode())); }
     public void readSensors() {
         odometry.update();
         referencePending = false;
         if (pendingStart != null && odometry.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY) {
-            follower.setPose(pendingStart); pendingStart = null; poseInitialized = true; referencePending = true;
+            if (startWritten && readsBack(pendingStart, sample())) {
+                pendingStart = null; startWritten = false; poseInitialized = true;
+            } else if (odometry.isSettled(sample().time)) {
+                if (startWritten) startPoseRewrites++;
+                follower.setPose(pendingStart); startWritten = true; referencePending = true;
+            }
         }
         follower.localizer.update(); // Cached sample only, no I2C.
-        if (ready(sample().time)) lastReadyAt = sample().time;
+        if (ready(sample().time)) { lastReadyAt = sample().time; failedReads = 0; }
+        else failedReads++;
+    }
+    private static boolean readsBack(Pose expected, MotionSample s) {
+        double scale = PedroConfiguration.INCHES_PER_METER;
+        return Math.hypot(s.x * scale - expected.x(), s.y * scale - expected.y()) <= START_POSE_READBACK_TOLERANCE_IN
+                && Math.abs(RobotMath.wrap(s.heading - expected.heading())) <= START_POSE_READBACK_TOLERANCE_RAD;
     }
     public boolean ready(double now) {
         MotionSample s = sample();
@@ -84,17 +112,21 @@ public final class PedroDrive {
                 && RobotMath.finite(s.x, s.y, s.heading, s.vx, s.vy, s.omega);
     }
     /**
-     * Not ready now, but a usable pose was read within {@link #LOCALIZATION_GRACE_SECONDS}: a discarded read
-     * or two. Hold the wheels and retry instead of declaring a localization fault.
+     * Not ready now, but a usable pose was read within {@link #LOCALIZATION_GRACE_SECONDS}, or fewer than
+     * {@link #LOCALIZATION_FAULT_READS} reads in a row have failed (a slow loop used up the grace). Hold the wheels
+     * and retry instead of declaring a localization fault.
      */
     public boolean localizationRecovering(double now) {
         return !ready(now) && Double.isFinite(lastReadyAt) && now >= lastReadyAt
-                && now - lastReadyAt <= LOCALIZATION_GRACE_SECONDS;
+                && (now - lastReadyAt <= LOCALIZATION_GRACE_SECONDS || failedReads < LOCALIZATION_FAULT_READS);
     }
     /** Why {@link #ready(double)} is false, for the Driver Station fault text and auto telemetry. */
     public String localizationProblem(double now) {
         MotionSample s = sample();
-        if (pendingStart != null || referencePending) return "a pose write has not been sampled yet";
+        if (s.ready && pendingStart != null) return startPoseRewrites > 0
+                ? "the start pose does not read back, rewritten " + startPoseRewrites + " times"
+                : "the start pose is not confirmed yet";
+        if (s.ready && referencePending) return "a pose write has not been sampled yet";
         if (!s.ready) return s.time > 0
                 ? "status " + s.status + ", no READY sample for " + seconds(now - s.time) + " s"
                 : "never READY (status " + s.status + ")";
@@ -134,6 +166,9 @@ public final class PedroDrive {
         telemetry.addData("Pedro v3", "%s | tuning %s", follower.mode(), PedroConfiguration.TUNING_VERIFIED ? "VERIFIED" : "REQUIRED");
         telemetry.addData("Pedro pose (in, deg)", "%.2f, %.2f | %.1f", follower.pose().x(), follower.pose().y(), Math.toDegrees(follower.pose().heading()));
         telemetry.addData("Pedro velocity (in/s, rad/s)", "%.1f, %.1f | %.2f", follower.velocity().vx, follower.velocity().vy, follower.velocity().omega);
+        if (pendingStart != null) telemetry.addData("Start pose", "NOT CONFIRMED: %s", localizationProblem(System.nanoTime() * 1e-9));
+        else if (startPoseRewrites > 0) telemetry.addData("Start pose",
+                "confirmed after %d lost writes: check the Pinpoint I2C cable", startPoseRewrites);
         telemetry.addData("Pose reference / age (s)", "%d | %s | %.3f", sample().referenceId,
                 sample().fieldReferenced, System.nanoTime() * 1e-9 - sample().time);
         telemetry.addData("Pose age at Pedro update (ms)", "%.1f", updatePoseAgeSeconds * 1000);

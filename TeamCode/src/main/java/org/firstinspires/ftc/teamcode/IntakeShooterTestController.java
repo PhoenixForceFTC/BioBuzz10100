@@ -10,7 +10,7 @@ package org.firstinspires.ftc.teamcode;
  * retained.
  *
  * <p>Firing uses the competition coordinator ({@link CompetitionFeedController#firing()}, matched 2026-11-21): the
- * gate opens first and transfer stage 1 starts after the gate delay, and readiness uses the competition
+ * gate and transfer stage 1 are commanded in the same loop, and readiness uses the competition
  * {@link ShotReadiness#angleReady} yaw check with no turret-rate requirement. Bench-only differences: motor controls
  * arm only after Back, B, bumpers and triggers are released; Back stops and disarms; the flywheel runs at the
  * selected RPM only while RT is held and is otherwise off (the competition TeleOp's
@@ -23,7 +23,7 @@ public final class IntakeShooterTestController {
     public static final double RPM_FINE_STEP = 10.0;
     public static final double TRANSFER_POWER_STEP = TransferSubsystem.TRANSFER_POWER_STEP;
 
-    // The competition coordinator: continuous timing; stage 1 starts after the gate-to-transfer delay.
+    // The competition coordinator: continuous timing; the gate and stage 1 start together.
     private final FiringCoordinator firing = CompetitionFeedController.firing();
     private final CompetitionFeedController feedControl = new CompetitionFeedController();
     private final IntakeQueueController intakeControl = new IntakeQueueController();
@@ -111,7 +111,7 @@ public final class IntakeShooterTestController {
     public boolean autoShotReady() { return autoShotReady; }
     public boolean manualFeedRequested() { return manualRequest; }
     public boolean shootingBusy() { return shootingBusy; }
-    /** Competition continuous: the transfer feeds whenever firing is feeding, after the gate delay. */
+    /** Competition continuous: the transfer feeds whenever firing is feeding, without waiting for the gate. */
     public boolean feedTransfer(boolean gateReady) { return feedControl.feedTransfers(firing, gateReady); }
     public boolean feedStage1() { return feedStage1; }
     /** Never true in continuous mode; kept so the transfer logic matches the competition loop. */

@@ -100,7 +100,7 @@ Flight-time data and projectile lead prediction have been removed (the turret co
 ## Task 9 acceptance procedure (2026-11-14)
 
 Task 9 in the [verification matrix](TeleOpVerificationMatrix.md) needs two physical results: the shot table
-and the release timing. The shot table is now supplied (2026-11-15: 12/24/36/48/60 in in `ShootingConfiguration.MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG`);
+and the release timing. The shot table is now supplied (2026-11-15, 24–60 in rows last updated 2026-12-17, 12 in row calculated from the 24–36 in line: 12/24/36/48/60 in in `ShootingConfiguration.MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG`);
 release timing is no longer a firing gate (2026-11-15, team decision): the current `ShootingConfiguration` /
 `GateSubsystem` timing values are used as-is and the `RELEASE_TIMING_MEASURED` flag was removed. Measuring it
 (below) is optional for tuning those values.

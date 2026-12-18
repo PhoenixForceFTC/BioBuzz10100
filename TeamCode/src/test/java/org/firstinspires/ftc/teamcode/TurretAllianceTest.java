@@ -48,13 +48,8 @@ public class TurretAllianceTest {
         assertTrue(GateSubsystem.OPEN_POSITION < GateSubsystem.CLOSED_POSITION);
         // 6 V injector rating: 0.090 s/60 degrees at 6.0 V, so 100 degrees takes 0.15 s.
         assertEquals(0.15, GateSubsystem.RATED_OPEN_TRAVEL_SECONDS, 1e-9);
-        // The command-to-feed delay uses that rated 6 V 100-degree travel plus a 0.10 s pause
-        // after the gate is open before the transfer runs.
-        assertEquals(0.10, GateSubsystem.EXTRA_FEED_PAUSE_AFTER_OPEN_SECONDS, 1e-9);
-        assertEquals(GateSubsystem.RATED_OPEN_TRAVEL_SECONDS
-                        + GateSubsystem.EXTRA_FEED_PAUSE_AFTER_OPEN_SECONDS,
-                GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, 1e-9);
-        assertEquals(0.25, GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, 1e-9);
+        // The timed-feed command-to-feed delay is that rated travel, with no extra pause.
+        assertEquals(0.15, GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, 1e-9);
         assertEquals(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS,
                 ShootingConfiguration.GATE_TO_FEED_DELAY_SECONDS, 1e-9);
         assertEquals(com.qualcomm.robotcore.hardware.Servo.Direction.REVERSE, GateSubsystem.SERVO_DIRECTION);
@@ -68,9 +63,9 @@ public class TurretAllianceTest {
         assertEquals(100.0, GateSubsystem.OPEN_PHYSICAL_ANGLE_DEG - GateSubsystem.CLOSED_PHYSICAL_ANGLE_DEG, 1e-9);
     }
 
-    @Test public void depollinatorDeploysClockwiseFromThirtyDegreeUpPosition() {
-        assertEquals(30.0 / 355.0, DepollinatorSubsystem.HOME_ANGLE_DEG / DepollinatorSubsystem.SERVO_TRAVEL_DEG, 1e-9);
-        assertEquals(120.0, DepollinatorSubsystem.DEPLOYED_ANGLE_DEG - DepollinatorSubsystem.HOME_ANGLE_DEG, 1e-9);
+    @Test public void depollinatorDeploysClockwiseFromTenDegreeUpPosition() {
+        assertEquals(10.0 / 355.0, DepollinatorSubsystem.HOME_ANGLE_DEG / DepollinatorSubsystem.SERVO_TRAVEL_DEG, 1e-9);
+        assertEquals(140.0, DepollinatorSubsystem.DEPLOYED_ANGLE_DEG - DepollinatorSubsystem.HOME_ANGLE_DEG, 1e-9);
         assertEquals(150.0 / 355.0, DepollinatorSubsystem.DEPLOYED_ANGLE_DEG / DepollinatorSubsystem.SERVO_TRAVEL_DEG, 1e-9);
         assertEquals(com.qualcomm.robotcore.hardware.Servo.Direction.FORWARD, DepollinatorSubsystem.SERVO_DIRECTION);
     }

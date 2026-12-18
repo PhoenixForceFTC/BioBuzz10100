@@ -69,7 +69,7 @@ public class TurretEncoderWiringTest {
         TurretSubsystem turret = new TurretSubsystem(map, false, () -> 0);
         TransferSubsystem stage = new TransferSubsystem(map);
         stage.update(0, false, false);
-        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.getPower(), 0);
+        assertEquals(TransferSubsystem.FULL_POWER, transfer.getPower(), 0);
         assertEquals(DcMotor.RunMode.RUN_WITHOUT_ENCODER, intake.getMode());
         turret.update(0);
         assertYawFeedback(turret);
