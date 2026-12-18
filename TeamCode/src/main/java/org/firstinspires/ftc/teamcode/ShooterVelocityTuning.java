@@ -2,7 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 /** Initial hub velocity PIDF gains, voltage-compensated feedforward and the
  * bang-bang + feedforward fusion law (final team bench values December 17, 2026:
- * kS 0.06, kV 0.00036136164133738, kP 0.0015, bang-bang threshold 60 motor ticks/s).
+ * kS 0.06, kV 0.00034500184133738, kP 0.00325, bang-bang threshold 45 motor ticks/s).
  * All speeds here are motor-shaft encoder ticks/s, so the 2026-12-14 20T:28T flywheel
  * belt changes only the flywheel-RPM conversion in {@link ShooterSpeed}, not these gains. */
 public final class ShooterVelocityTuning {
@@ -27,23 +27,25 @@ public final class ShooterVelocityTuning {
 
     // ---- Bang-bang + feedforward fusion (competition flywheel controller) ----
     /** Above this absolute speed error the fusion controller is bang-bang: full power when slow, coast when fast. */
-    public static final double FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND = 60.0;
+    public static final double FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND = 45.0;
     /** Upper bound for the live bench threshold: motor ticks/s at the 6580 motor RPM conversion max. */
     public static final double MAX_FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND =
             ShooterSpeed.MOTOR_MAX_RPM / 60 * ShooterSpeed.MOTOR_TICKS_PER_REV;
     // Motor power (0..1) at the 12 V reference; kV and kP are per motor tick/s.
-    // Final team bench values, December 17, 2026 (replacing kS 0.04, kV 0.000378, kP 0.0021).
+    // Loaded 4-ball rapid-fire bench tune, December 17, 2026, at 0.7 transfer power (kS unchanged; replacing the
+    // same day's earlier kV 0.00036136164133738, kP 0.0015 and 60 ticks/s threshold, and before that kS 0.04,
+    // kV 0.000378, kP 0.0021). Three 3230 RPM volleys at about 12.4 V dipped to 3031-3061 RPM.
     // Earlier history: kS and kP were team-tuned in the Intake + Index + Shooter bench test
     // November 20, 2026 at about 14 V (procedure in doc/ShooterVelocityTuning.md). kV was refit
     // December 7, 2026 from free speed (6154 RPM at 13.6 V and 5350 RPM at 11.75 V) plus the
     // 3000 RPM hold; that earlier fit implied about 5440 motor RPM at the 12 V reference.
     // PIDF F and the headroom estimate use the reported installed-speed fit (4700 flywheel RPM
     // = 6580 motor RPM at 14.05 V); the fusion kV also sits close to that ceiling.
-    // Unloaded fit: loaded sag and recovery still need bench trials.
+    // These exact values still need charged-battery trials and a check that every ball scores.
     // Both competition TeleOps, autonomous and the bench test start from these.
     public static final double INITIAL_FUSION_KS = 0.06;
-    public static final double INITIAL_FUSION_KV = 0.00036136164133738;
-    public static final double INITIAL_FUSION_KP = 0.0015;
+    public static final double INITIAL_FUSION_KV = 0.00034500184133738;
+    public static final double INITIAL_FUSION_KP = 0.00325;
     public static final double MAX_FUSION_KS = 0.3;
     public static final double MAX_FUSION_KV = 0.002;
     public static final double MAX_FUSION_KP = 0.02;
@@ -64,7 +66,7 @@ public final class ShooterVelocityTuning {
     }
 
     /**
-     * Fusion flywheel power. Speed error above the bang-bang threshold (60 ticks/s by default): full power when slow
+     * Fusion flywheel power. Speed error above the bang-bang threshold (45 ticks/s by default): full power when slow
      * and zero power (FLOAT coast) when fast. Inside that band: kS + kV * target + kP * error, scaled by
      * 12 V / battery so the same gains hold as the battery sags. The command never opposes the target direction,
      * so the flywheel is never reverse-power braked. A zero target, invalid threshold or any non-finite input

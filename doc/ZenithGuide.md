@@ -78,6 +78,7 @@ Every function of the competition TeleOp (`Mecanum TeleOp - Red` / `- Blue`) has
 | GP1 B / X or GP2 right / left stick click | Slide (shot blocker) up / down | `slideRaise` / `slideLower`, then `waitSlideSettled` |
 | GP2 right stick X | Manual turret yaw | `turretSetYaw`, `turretAdjustYaw`, `turretHold` |
 | GP2 D-pad Up / Down | Bounded automatic hood trim (0.5° steps, D-pad Right clears) | `hoodSet`, `hoodAdjust`; trim: `aimTrim` or the volley's `hoodTrimDeg` |
+| GP2 B (hold) + D-pad Up / Down | Transfer power ±0.1 (0.7 at START, 0.3 to 1.0) | None: autos always feed at the 0.7 default |
 | GP2 Y / A | Bounded automatic RPM trim (50 RPM steps, D-pad Right clears) | `flywheelSetRpm`, `flywheelSpinUp`; trim: `aimTrim` or `rpmTrim` |
 | GP2 D-pad Right | Clear trims | `aimTrim` with all zeros, or `aimOff` |
 | GP2 X | Re-home turret (clears trims) | `turretHome`, then `waitTurretReady` |

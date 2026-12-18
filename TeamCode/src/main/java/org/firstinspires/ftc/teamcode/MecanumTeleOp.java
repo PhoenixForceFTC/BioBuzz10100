@@ -58,6 +58,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  *         release holds measured heading. Front=0, right/home=90, back=180, left=270 deg; every heading is reachable.</li>
  *     <li><b>Gamepad 2 D-Pad Up / Down</b>: Bounded automatic hood trim (0.5 deg steps, +/-5 deg; D-pad Up lowers
  *         launch elevation) on top of the measured shot table</li>
+ *     <li><b>Gamepad 2 B (Hold) + D-Pad Up / Down</b>: Transfer power +/-0.1 for loading and feeding, from
+ *         {@link TransferSubsystem#TRANSFER_POWER} (0.7) at every START, within
+ *         {@link TransferSubsystem#MIN_COMPETITION_TRANSFER_POWER}..1. While B is held the D-pad does not trim the
+ *         hood; the GP1 purge stays at full reverse</li>
  *     <li><b>Gamepad 2 Y / A</b>: Bounded automatic flywheel RPM trim (50 RPM steps, +/-500) on top of the
  *         measured shot table</li>
  *     <li><b>Gamepad 2 Back (Press)</b>: Show / hide full diagnostics telemetry below the short driver view</li>
@@ -93,7 +97,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
     private static final double TRIGGER_DEADBAND = 0.1;
     /** Idle flywheel output RPM when no calibrated automatic solution is available (3000 since 2026-11-19, was 3500). */
     public static final double FLYWHEEL_IDLE_RPM = CompetitionShotPipeline.FLYWHEEL_IDLE_RPM;
-    /** Both competition TeleOps regulate the flywheel with bang-bang + feedforward fusion (kS/kP tuned 2026-11-20, kV refit 2026-12-07). */
+    /** Both competition TeleOps regulate the flywheel with bang-bang + feedforward fusion (tuned 2026-12-17, see {@link ShooterVelocityTuning}). */
     public static final TurretSubsystem.ShooterController FLYWHEEL_CONTROLLER =
             CompetitionShotPipeline.FLYWHEEL_CONTROLLER;
 
@@ -242,6 +246,10 @@ public abstract class MecanumTeleOp extends LinearOpMode {
             boolean previousDpadDown = false;
             boolean previousRpmUp = false;
             boolean previousRpmDown = false;
+            // GP2 B + D-pad Up/Down adjusts this match's transfer power; every START begins at the default.
+            double transferPower = TransferSubsystem.TRANSFER_POWER;
+            boolean previousTransferPowerUp = gamepad2.dpad_up;
+            boolean previousTransferPowerDown = gamepad2.dpad_down;
             boolean previousTrimReset = gamepad2.dpad_right;
             AutoAimAdjustments aimAdjustments = new AutoAimAdjustments();
             boolean previousDepollinatorHome = false;
@@ -308,6 +316,15 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 // GP1 RB + LB held together: purge. The intake and stage 1 reverse together at full power; GP2 LT
                 // still inhibits, and opposing bumpers on other pads stay a stop for collection.
                 boolean intakePurgeHeld = gamepad1.right_bumper && gamepad1.left_bumper;
+                // GP2 B held turns D-pad Up/Down into transfer power steps instead of hood trims (see the turret block).
+                boolean transferPowerModifier = gamepad2.b;
+                transferPower = TransferSubsystem.stepTransferPower(transferPower,
+                        transferPowerModifier && gamepad2.dpad_up && !previousTransferPowerUp,
+                        transferPowerModifier && gamepad2.dpad_down && !previousTransferPowerDown,
+                        TransferSubsystem.MIN_COMPETITION_TRANSFER_POWER);
+                previousTransferPowerUp = gamepad2.dpad_up;
+                previousTransferPowerDown = gamepad2.dpad_down;
+                transfer.setTransferPower(transferPower);
                 boolean autoShotReady = false;
                 // GP1 RT owns automatic yaw. With RT released, GP2 RS-X jogs the turret manually; with RT held,
                 // RS-X trims the automatic yaw instead (see the turret block). Hood and RPM are always automatic.
@@ -331,7 +348,8 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                     boolean currentRpmDown = gamepad2.a;
                     if (gamepad2.dpad_right && !previousTrimReset) aimAdjustments.reset();
                     previousTrimReset = gamepad2.dpad_right;
-                    int hoodSteps = (currentDpadUp && !previousDpadUp ? 1 : 0) - (currentDpadDown && !previousDpadDown ? 1 : 0);
+                    int hoodSteps = transferPowerModifier ? 0
+                            : (currentDpadUp && !previousDpadUp ? 1 : 0) - (currentDpadDown && !previousDpadDown ? 1 : 0);
                     int rpmSteps = (currentRpmUp && !previousRpmUp ? 1 : 0) - (currentRpmDown && !previousRpmDown ? 1 : 0);
                     // GP2 Y/A and D-pad Up/Down are bounded automatic trims on top of the measured shot table,
                     // always available whether or not RT is held. RS-X trims yaw only while RT is held.
@@ -400,6 +418,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 if (cornerRehome.needsAttention())
                     telemetry.addData("Corner rehome (GP2 D-pad Left)", cornerRehome.status());
                 transfer.addDriverTelemetry(telemetry);
+                telemetry.addData("Transfer power (GP2 B + D-pad Up/Down)", "%.2f", transferPower);
                 telemetry.addData("Collection", "%s | intake %+.1f", intakePurgeHeld ? "PURGE: REVERSE"
                                 : intakeReverseHeld ? intakeForwardHeld ? "STOPPED" : "REVERSE"
                                 : intakeForwardHeld ? "FORCED FORWARD" : "AUTO",

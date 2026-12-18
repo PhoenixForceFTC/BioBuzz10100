@@ -50,7 +50,7 @@ bang-bang activation threshold are live FTC Dashboard settings:
 | --- | --- |
 | GP2 X | Reset fusion kS/kV/kP and the bang-bang threshold to their initial settings (not RPM) |
 | Dashboard `FUSION_KS`, `FUSION_KV`, `FUSION_KP` | Live fusion feedforward/gain edit, bounded to kS 0..0.3, kV 0..0.002, kP 0..0.02 |
-| Dashboard `FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` | Live bang-bang activation threshold, bounded 0..3070.667 motor ticks/s (default 60) |
+| Dashboard `FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` | Live bang-bang activation threshold, bounded 0..3070.667 motor ticks/s (default 45) |
 
 Bench settings are shared with FTC Dashboard and remain in memory across bench restarts
 until the Robot Controller app restarts. Record validated values in
@@ -129,7 +129,7 @@ and GP2 B toggle were removed). It switches the motor to RUN_WITHOUT_ENCODER and
 loop's cached encoder sample; the hub PIDF loop is not active in that mode.
 
 - Speed error above the bang-bang threshold (`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND`,
-  default 60 motor ticks/s: about 129 motor RPM and 92 flywheel RPM at the 20:28 belt;
+  default 45 motor ticks/s: about 96 motor RPM and 69 flywheel RPM at the 20:28 belt;
   live Dashboard setting 0..3070.667 in the bench):
   bang-bang. Full power when slow; zero power and a FLOAT
   coast when fast, as the earlier plain bang-bang did. The team chose coasting over
@@ -141,10 +141,10 @@ loop's cached encoder sample; the hub PIDF loop is not active in that mode.
 - The command never opposes the spin direction. A zero target (spin released,
   STOP, controller switch) is zero power and a FLOAT coast.
 
-Final values in `ShooterVelocityTuning` (December 17, 2026 bench test):
-`INITIAL_FUSION_KS` 0.06, `INITIAL_FUSION_KV` 0.00036136164133738,
-`INITIAL_FUSION_KP` 0.0015 and `FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` 60 motor ticks/s.
-They replace the November 20, 2026 gains (kS 0.04, kP 0.0021) and the December 7 kV
+Final values in `ShooterVelocityTuning` ([December 17, 2026 loaded 4-ball tune](#december-17-2026-loaded-4-ball-tune)):
+`INITIAL_FUSION_KS` 0.06, `INITIAL_FUSION_KV` 0.00034500184133738,
+`INITIAL_FUSION_KP` 0.00325 and `FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` 45 motor ticks/s.
+They replace the same day's earlier bench values (kV 0.00036136164133738, kP 0.0015, threshold 60), the November 20, 2026 gains (kS 0.04, kP 0.0021) and the December 7 kV
 refit (0.000378; before that, 0.00038404662763466). Both competition TeleOps, the bench
 test and autonomous start from these.
 
@@ -254,7 +254,32 @@ With a wheel that matches the free-speed fit this walkthrough reproduces the ear
 0.04 and 0.000378 values; the final shipped values are listed above.
 This walkthrough has not been run on the robot.
 
+## December 17, 2026: loaded 4-ball tune
+
+Tuned in **Test: Intake + Index + Shooter** with RT + LT rapid fire. RPM is flywheel output RPM, read from
+Dashboard graphs (20 Hz, so a short dip can be missed). Feeding stops more than 160 RPM from the target.
+
+| Target | Battery | kP / threshold / transfer power | Lowest RPM on graph | Result |
+| --- | --- | --- | --- | --- |
+| 2740 | 14.05 V | 0.0025 / 60 / 0.8 | 2633 | Inside the 160 RPM limit |
+| 3080 | 14.04 V | 0.0025 / 60 / 0.8 | 2939 | Inside the limit by about 19 RPM |
+| 3230 | 14.04 V | 0.0025 / 60 / 0.8 | 3092 | Inside the limit by about 22 RPM |
+| 3230 | 12.49 V | 0.0025 / 60 / 0.8 | 3061 | Feed paused before the last ball |
+| 3230 | 12.35 V | 0.0025 / 45 / 0.8 | 3031 | Feed paused before the last ball |
+| 3230 | 12.26 V | 0.003 / 45 / 0.8 | 2969 | All four fired, deep dip |
+| 3230 | 12.42 V | 0.0035 / 45 / 0.7 | 3061 | One dip; two-step encoder jumps while holding |
+| 3230 | 12.4 V, three volleys | 0.00325 / 45 / 0.7 | 3031, 3061, 3061 | One main dip each; final values |
+
+All rows use kS 0.06 and kV 0.00034500184133738. The encoder speed reads in steps of about 31 flywheel RPM, so a
+one-step bounce around the target is not a tuning error. The final dips are still slightly below the 3070 RPM limit at
+3230, so a low battery can occasionally pause a volley.
+
+Not yet checked with the final values: a charged battery, 2740 RPM, and that all four balls score.
+
 ## Rapid-fire 4-ball pass (bench)
+
+> The steps below predate the December 17 tune. Use the current defaults above, the 160 RPM continuation limit (not
+> 133) and the 45 ticks/s threshold (not 80).
 
 The loaded trials above judge one ball's dip and recovery. Rapid fire is a different
 test: four balls (the queue capacity) must leave in one continuous feed, with the gate
@@ -374,9 +399,9 @@ readiness assertion or production calibration flag is relaxed.
 Dashboard fields (`P`, `I`, `D`, `F_SCALE`), PIDF gain controls and PIDF reset are
 removed. It runs the competition bang-bang + feedforward fusion controller with the
 same tuned defaults, and its Dashboard Config adds
-`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` (bounded 0..3070.667 motor ticks/s, default 60; the 2026-12-16 values were 0..2800 and 80)
+`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` (bounded 0..3070.667 motor ticks/s, default 45 since the December 17 loaded tune; the 2026-12-16 values were 0..2800 and 80)
 alongside `FUSION_KS`, `FUSION_KV` and `FUSION_KP`. GP2 X resets all four fusion
-settings. `ShooterVelocityTuning` keeps the 60 ticks/s default signatures and adds
+settings. `ShooterVelocityTuning` keeps the default-threshold signatures and adds
 threshold-parameterized overloads; `TurretSubsystem` stores the threshold per instance.
 Other OpModes keep their PIDF defaults and compile-time behavior; competition and
 autonomous fusion defaults are unchanged.
@@ -404,7 +429,7 @@ motor encoder ticks/s** (28 ticks/rev) at 14.05 V.
   `32767 / (6580 / 60 * 28) * (14.05 / 12)` = about 12.494 at 12 V (10.671 at 14.05 V).
   `MAX_FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` is 3070.667, bounding the live
   Dashboard threshold; targets clamp to 0..4700 flywheel RPM.
-- The final December 17, 2026 fusion gains and 60 ticks/s threshold and the 100/160
+- The then-current December 17, 2026 fusion gains and 60 ticks/s threshold and the 100/160
   RPM readiness tolerances are unchanged. Shooter commands, profiles and calibration
   stay in flywheel output RPM; PIDF/F and fusion gains remain motor ticks/s.
 - `autos/robot.json` `flywheelSetRpm` and `flywheelSpinUp` max is 4700, deployed to

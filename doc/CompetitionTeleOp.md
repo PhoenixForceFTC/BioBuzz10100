@@ -131,7 +131,7 @@ convention, field map and mount must be physically validated to establish accura
 GP2 X still homes only the turret. Startup still supports tag acquisition anywhere;
 no corner pose is assumed until the operator presses the button.
 
-November 5 gate update: Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the full-power transfer command (both linked transfer motors) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.15 s (the Axon MINI+ rated 100° travel at 6 V; the earlier goBILDA-tuned value was 0.10 s), and closes the gate after a 0.20 s feed (0.35 s total open window). Recovery is 0.00 s. With the gate closed after a completed timed feed, stage 1 keeps running (past full) through the readiness wait; at the next opening it stops until the next feed starts. Since 2026-11-18 the transfer has a single stage: `transfer_motor_2` is mechanically linked to stage 1 and always gets the same command. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Gate-command delay updated 2026-12-17 to the Axon MINI+ rated 0.15 s / 0.20 s feed / 0.00 s recovery, shared by competition, autonomous, the bench test, transfer-only and shot-calibration OpModes through `ShootingConfiguration`; stage 1 timing and the closed-gate run use `StaggeredFeedTiming`.
+November 5 gate update: Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the transfer command (both linked transfer motors, 0.7 default power since 2026-12-17) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.15 s (the Axon MINI+ rated 100° travel at 6 V; the earlier goBILDA-tuned value was 0.10 s), and closes the gate after a 0.20 s feed (0.35 s total open window). Recovery is 0.00 s. With the gate closed after a completed timed feed, stage 1 keeps running (past full) through the readiness wait; at the next opening it stops until the next feed starts. Since 2026-11-18 the transfer has a single stage: `transfer_motor_2` is mechanically linked to stage 1 and always gets the same command. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Gate-command delay updated 2026-12-17 to the Axon MINI+ rated 0.15 s / 0.20 s feed / 0.00 s recovery, shared by competition, autonomous, the bench test, transfer-only and shot-calibration OpModes through `ShootingConfiguration`; stage 1 timing and the closed-gate run use `StaggeredFeedTiming`.
 
 The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): logical closed `0.5` (177.5°), logical open `0.2183098592` (77.5°); after REVERSE the physical shaft is 177.5° closed to 277.5° open, a 100° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V (0.15 s for the 100° swing) is catalog reference; the command-to-feed delay uses it, and loaded gate travel is marked expected by the team (2026-12-17).
 
@@ -143,7 +143,14 @@ motors) reverse together at full power, and GP2 LT still stops the transfer. Oth
 opposing bumpers, including across controllers, stop collection. Release bumpers to resume
 automatic sensor-based collection. Gate commands, firing timing and shot
 readiness are unchanged. Shooting requests, gate travel, recovery feeding and GP2 LT
-retain priority over stage-1 loading overrides. No separate transfer controls were added.
+retain priority over stage-1 loading overrides.
+
+December 17 transfer power: loading and feeding run at 0.7 (`TransferSubsystem.TRANSFER_POWER`, was 1.0) at every
+START. Hold **GP2 B** and press **D-pad Up / Down** to change it by 0.1, between 0.3 and 1.0. While B is held the
+D-pad does not trim the hood. The change lasts for that OpMode run only; D-pad Right and turret rehome do not
+reset it, and the GP1 RB + LB purge always reverses at full power. The driver view shows
+`Transfer power (GP2 B + D-pad Up/Down)`. The slower default lets the flywheel recover between balls; see
+[the loaded tune](ShooterVelocityTuning.md#december-17-2026-loaded-4-ball-tune).
 
 October 27 localization verification passed all 159 unit tests (zero failures, errors or skipped tests), `:TeamCode:assembleDebug` and `:TeamCode:lintDebug` (0 errors, 14 existing warnings). New coverage includes acquisition from all 16 mapped tags at arbitrary headings, capture-time motion compensation, field-axis velocity rotation, rejected/duplicate observations, field-reference resets and continued tracking without camera visibility. This is desktop validation; no deployment or robot measurement was performed.
 
@@ -155,6 +162,7 @@ Desktop verification on October 26 passed all 153 tests (zero failures, errors o
 | Full queue | After 0.5 s HIGH, intake stops (no reversal); stage 1 runs on 0.5 s, then holds until LOW | Same full-queue policy |
 | Collection override | RB: intake + stage 1 forward past full; LB: intake reverse only, pause loading; GP1 RB + LB: purge, intake and stage 1 reverse together at full power (GP2 LT still stops the transfer); other opposing bumpers: stop collection | Existing bench controls and interlocks |
 | Transfer loading | Stage 1 (both linked motors) loads until full | Same rule |
+| Transfer power | 0.7 default; GP2 B + D-pad Up/Down +/-0.1 (0.3 to 1.0) | 0.7 default; GP2 D-pad Up/Down +/-0.1 or Dashboard (0 to 1) |
 | Feeding mode | Always continuous (staggered removed 2026-11-19) | Same continuous policy (2026-11-19) |
 | Manual feeding | GP1 A or GP2 RT bypasses readiness and feeds immediately; GP2 LT inhibits | GP1 B or GP2 RT (GP1 A lowers RPM); GP2 LT inhibits |
 | Staggered feeding | Not available in competition (removed 2026-11-19) | Not available (removed 2026-11-19); bench yaw checks |

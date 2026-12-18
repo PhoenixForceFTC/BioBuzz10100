@@ -1,5 +1,9 @@
 # Transfer "two balls, pause, two balls" diagnosis (2026-12-06)
 
+> **Update 2026-12-17:** the values below are from 2026-12-06. Current values are a 160 RPM keep-feeding limit, a
+> 45 ticks/s bang-bang threshold (about 69 flywheel RPM) and 0.7 transfer power. See
+> [the loaded 4-ball tune](ShooterVelocityTuning.md#december-17-2026-loaded-4-ball-tune).
+
 Symptom reported: in **Test: Intake + Index + Shooter**, a held rapid-fire (continuous) volley
 fires two balls, pauses, then fires another two; on a fresh battery the same volley fires at
 random intervals with no rhythm. Both transfer motors were checked and turn the correct way.

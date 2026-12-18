@@ -21,7 +21,7 @@ public final class IntakeShooterTestController {
     public static final double READY_STABLE_SECONDS = CompetitionFeedController.READY_STABLE_SECONDS;
     public static final double RPM_COARSE_STEP = 100.0;
     public static final double RPM_FINE_STEP = 10.0;
-    public static final double TRANSFER_POWER_STEP = 0.1;
+    public static final double TRANSFER_POWER_STEP = TransferSubsystem.TRANSFER_POWER_STEP;
 
     // The competition coordinator: continuous timing; stage 1 starts after the gate-to-transfer delay.
     private final FiringCoordinator firing = CompetitionFeedController.firing();
@@ -56,9 +56,7 @@ public final class IntakeShooterTestController {
 
     /** One press-edge transfer-power change: +0.10 up, -0.10 down, clamped to 0..1. */
     public static double stepTransferPower(double power, boolean up, boolean down) {
-        double base = Double.isFinite(power) ? power : TransferSubsystem.TRANSFER_POWER;
-        double next = base + ((up ? 1 : 0) - (down ? 1 : 0)) * TRANSFER_POWER_STEP;
-        return Math.max(0, Math.min(1, Math.round(next * 100.0) / 100.0));
+        return TransferSubsystem.stepTransferPower(power, up, down, 0);
     }
 
     /**

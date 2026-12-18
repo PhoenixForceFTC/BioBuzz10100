@@ -24,12 +24,20 @@ public class TransferSubsystem {
     // Both linked transfer motors use this direction (motor 2 changed from REVERSE on 2026-11-18 when it
     // was moved onto the stage 1 linkage). A wrong direction makes the two motors fight each other.
     public static final DcMotor.Direction MOTOR_DIRECTION = DcMotor.Direction.FORWARD;
-    public static final double TRANSFER_POWER = 1.0;
+    /**
+     * Default forward stage-1 power for loading and feeding, everywhere (TeleOp, autonomous and bench). 0.7 since the
+     * December 17, 2026 rapid-fire bench tune (was 1.0): the slower feed lets the flywheel recover between balls.
+     */
+    public static final double TRANSFER_POWER = 0.7;
+    /** One operator press (competition GP2 B + D-pad Up/Down, bench GP2 D-pad Up/Down). */
+    public static final double TRANSFER_POWER_STEP = 0.1;
+    /** Lowest power the competition control can select, so a match adjustment can never stop the transfer. */
+    public static final double MIN_COMPETITION_TRANSFER_POWER = 0.3;
     /**
      * GP1 RB + LB held together: the purge. Both linked motors reverse at full power (the intake reverses with
      * them), so a jam or a wrong ball leaves the robot through the intake.
      */
-    public static final double REVERSE_POWER = -TRANSFER_POWER;
+    public static final double REVERSE_POWER = -1.0;
     // Stage 1: goBILDA 5203 Yellow Jacket 6000 RPM (1:1), encoder counted at motor 1's shaft.
     public static final double STAGE_1_TICKS_PER_REV = BareMotorSpecifications.ENCODER_TICKS_PER_REV; // 28
     public static final double FULL_CONFIRM_TIME_SECONDS = 0.5;
@@ -68,7 +76,7 @@ public class TransferSubsystem {
         sensorState = fullSensor.getState();
     }
 
-    /** Both linked motors share one configuration: open-loop full power, motor 1's encoder is telemetry only. */
+    /** Both linked motors share one configuration: open-loop power, motor 1's encoder is telemetry only. */
     private static DcMotorEx initMotor(HardwareMap hardwareMap, String name) {
         DcMotorEx m = hardwareMap.get(DcMotorEx.class, name);
         m.setPower(0.0);
@@ -171,10 +179,17 @@ public class TransferSubsystem {
     }
 
     /**
-     * Bench tuning hook: sets the forward stage-1 power for loading and feeding (0..1). The default is
-     * {@link #TRANSFER_POWER} (full); the purge still reverses at {@link #REVERSE_POWER}.
+     * Operator setting (competition and bench): forward stage-1 power for loading and feeding (0..1). The default is
+     * {@link #TRANSFER_POWER}; the purge always reverses at {@link #REVERSE_POWER} (full).
      */
     public void setTransferPower(double power) { controller.setPower(power); }
+
+    /** One press-edge change of {@link #TRANSFER_POWER_STEP}, clamped to {@code minimum}..1 without drift. */
+    public static double stepTransferPower(double power, boolean up, boolean down, double minimum) {
+        double base = Double.isFinite(power) ? power : TRANSFER_POWER;
+        double next = base + ((up ? 1 : 0) - (down ? 1 : 0)) * TRANSFER_POWER_STEP;
+        return Math.max(minimum, Math.min(1, Math.round(next * 100.0) / 100.0));
+    }
 
     public double getStage1MeasuredRpm() { return stage1MeasuredRpm; }
 

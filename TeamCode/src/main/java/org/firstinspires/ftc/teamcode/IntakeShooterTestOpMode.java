@@ -38,14 +38,14 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
     // Bang-bang + feedforward fusion controller (only flywheel controller in this bench, same as competition):
     // beyond FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND error, full power when slow and coast when fast; inside that
     // band, kS + kV * target + kP * error. Motor power at 12 V; kV and kP are per motor tick/s. Defaults: kS/kP
-    // final team values 2026-12-17: kS 0.06, kV 0.00036136164133738, kP 0.0015, threshold 60 ticks/s
+    // final team values 2026-12-17: kS 0.06, kV 0.00034500184133738, kP 0.00325, threshold 45 ticks/s
     // (competition values, shared with both TeleOps and autonomous).
     /** Feedforward kS (static friction) and kV (speed), motor power at 12 V. */
     public static volatile double FUSION_KS = ShooterVelocityTuning.INITIAL_FUSION_KS;
     public static volatile double FUSION_KV = ShooterVelocityTuning.INITIAL_FUSION_KV;
     /** Proportional correction kP, power per motor tick/s of error. */
     public static volatile double FUSION_KP = ShooterVelocityTuning.INITIAL_FUSION_KP;
-    /** Speed error above which fusion switches to bang-bang, motor ticks/s (60 ~ 92 flywheel RPM). */
+    /** Speed error above which fusion switches to bang-bang, motor ticks/s (45 ~ 69 flywheel RPM). */
     public static volatile double FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND =
             ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND;
     /** Intake ball-counter current threshold: bump above learned free-run and absolute minimum (A). */
@@ -488,7 +488,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
         telemetry.addLine("Shooting = competition TeleOp: CONTINUOUS feed, gate and stage 1 start together");
         telemetry.addLine("Automatic intake/index after arming: LOW forward, 0.5 s HIGH stop; paused while shooting");
         telemetry.addLine("GP1/GP2 RB forces intake + stage 1 forward / LB reverses intake / GP1 RB+LB = purge (reverse intake + transfer)");
-        telemetry.addLine("GP2 D-pad Up/Down = Transfer power +/-0.10 (0..1, live Dashboard TRANSFER_POWER; default 1.00)");
+        telemetry.addLine("GP2 D-pad Up/Down = Transfer power +/-0.10 (0..1, live Dashboard TRANSFER_POWER; default 0.70)");
         telemetry.addLine("Flywheel controller = BANG_BANG_FUSION only (competition TeleOps' controller and tuned defaults)");
         telemetry.addLine("Flywheel off unless RT held (no idle) | Hold RT = Selected RPM | RT + LT = Auto Shot once ready (0.15 s)");
         telemetry.addLine("GP1 B or GP2 RT = Manual Feed (readiness bypassed) | GP2 LT = Inhibit (gate closed, transfer stopped)");

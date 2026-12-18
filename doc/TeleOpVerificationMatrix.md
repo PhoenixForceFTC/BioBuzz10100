@@ -1735,3 +1735,27 @@ expected in [HardwareReviewImplementationStatus.md](HardwareReviewImplementation
 
 This is a team status record, not a new measurement log. The software checks and
 simulation results in this matrix are unchanged.
+
+## Loaded flywheel tune and GP2 transfer power (December 17, 2026)
+
+`ShooterVelocityTuning` defaults are now kS 0.06, kV 0.00034500184133738, kP 0.00325 and a 45 motor ticks/s
+bang-bang threshold, and `TransferSubsystem.TRANSFER_POWER` is 0.7 (was 1.0). Both competition TeleOps, autonomous
+and the test OpModes use them. The purge stays at -1.0. In both competition TeleOps, holding GP2 B and pressing
+D-pad Up/Down changes transfer power by 0.1 between 0.3 and 1.0, starting from 0.7 at every START; the D-pad does
+not trim the hood while B is held. Bench evidence and open checks are in
+[ShooterVelocityTuning.md](ShooterVelocityTuning.md#december-17-2026-loaded-4-ball-tune).
+
+New tests: `bothAlliancesAdjustTransferPowerWithGp2BAndDpad` (both wrappers: press edges, held press, 0.3 floor,
+both motors, full-reverse purge), `TransferStage1SpeedTest#defaultPowerIsTheTunedValueAndPurgeStaysAtFullReverse`
+and `#competitionPowerStepsStayBetweenTheMinimumAndFullPower`. `bothAlliancesApplyAndClearAutoTrimsOnAutomaticHoodAndRpm`
+also checks that B + D-pad Up leaves the hood alone. Renamed: `stage1RunsTheDefaultPowerOpenLoop`,
+`fusionUsesFullPowerOnlyAboveFortyFiveTicksPerSecondError`.
+
+Verification (macOS, JDK 21): `:TeamCode:testDebugUnitTest` 437 passed, 0 failed; `:TeamCode:assembleDebug` and
+`:TeamCode:lintDebug` passed; full `:TeamCode:simTeleOpTest` 54 run, **4 failed**. The same four fail on the unmodified
+commit 03f28a5 (53 run, 4 failed), because they expect the transfer to start in the same tick as the gate, while that
+commit added the 0.25 s gate-to-feed delay: `bothAlliancesFeedContinuouslyOnEitherManualControlAndIgnoreGp2B`,
+`bothAlliancesManualDriveQueueFeedAndInhibit`, `benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs` and
+`benchManualFeedAndInhibitFollowCompetitionThroughActualOpMode`. Assertions after the first failure in each were not
+reached. `npm run zenith:check` also fails on the committed `autos/audience-side.auto.json`, whose `name` is
+`new-auto-2`; no autos were changed here. These new defaults have not been deployed as a build.

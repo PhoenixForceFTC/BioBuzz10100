@@ -9,7 +9,7 @@ public class FiringCoordinatorTest {
         FiringCoordinator f = ShootingConfiguration.firing();
         TransferController transfer = new TransferController();
         transfer.update(0, false, false, false);
-        assertEquals(1, transfer.stage1(), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0);
 
         update(f, 1, true, true, true);
         double opened = 1 + f.stableSeconds + .01;
@@ -28,13 +28,13 @@ public class FiringCoordinatorTest {
         update(f, feeding, true, true, true);
         transfer.update(feeding, true, f.feeding(), true);
         assertTrue(f.feeding());
-        assertEquals(1, transfer.stage1(), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0);
         // The gate and the transfer stay active through the 0.20-second feed window.
         update(f, feeding + .15, true, true, true);
         transfer.update(feeding + .15, true, f.feeding(), true);
         assertTrue(f.gateOpen());
         assertTrue(f.feeding());
-        assertEquals(1, transfer.stage1(), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0);
         update(f, feeding + f.feedWindowSeconds - .01, true, true, true);
         assertTrue(f.feeding());
 
@@ -54,7 +54,7 @@ public class FiringCoordinatorTest {
         f.update(recovery + .002, false, false, false, false, true, true, true, "");
         assertFalse(f.closedGateStage1());
         transfer.update(recovery + .002, false, f.feeding(), false);
-        assertEquals(1, transfer.stage1(), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0);
     }
 
     private FiringCoordinator f() { return new FiringCoordinator(.2,.1,.15,.3,.1); }

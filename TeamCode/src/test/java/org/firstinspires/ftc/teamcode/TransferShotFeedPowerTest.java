@@ -10,7 +10,7 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 /**
- * The transfer (both linked motors) always runs at the commanded full power for shots and loading;
+ * The transfer (both linked motors) always runs at the commanded power for shots and loading;
  * there is no stall limit or safety cut-off.
  */
 public class TransferShotFeedPowerTest {
@@ -34,11 +34,11 @@ public class TransferShotFeedPowerTest {
         transfer = new TransferSubsystem(map);
     }
 
-    @Test public void shotFeedKeepsBothMotorsAtFullPowerEvenWhenStage1ReadsStalled() {
+    @Test public void shotFeedKeepsBothMotorsAtCommandedPowerEvenWhenStage1ReadsStalled() {
         for (double t = 0; t < 5; t += .02) {
             transfer.update(t, true, false); // Feeding: both linked motors together.
-            assertEquals("motor 1 at t=" + t, 1, stage1.getPower(), 0);
-            assertEquals("motor 2 at t=" + t, 1, motor2.getPower(), 0);
+            assertEquals("motor 1 at t=" + t, TransferSubsystem.TRANSFER_POWER, stage1.getPower(), 0);
+            assertEquals("motor 2 at t=" + t, TransferSubsystem.TRANSFER_POWER, motor2.getPower(), 0);
         }
     }
 
@@ -51,7 +51,7 @@ public class TransferShotFeedPowerTest {
     }
 
     @Test public void loadingIntoAStallIsNeverCut() {
-        // No stall limit (removed 2026-11-19): 0 RPM at stall current on both motors keeps full power.
+        // No stall limit (removed 2026-11-19): 0 RPM at stall current on both motors keeps the commanded power.
         FakeHardwareMap stalled = new FakeHardwareMap();
         StalledMotor first = new StalledMotor(), second = new StalledMotor();
         FakeDigitalChannel full = new FakeDigitalChannel();
@@ -62,11 +62,11 @@ public class TransferShotFeedPowerTest {
         TransferSubsystem t2 = new TransferSubsystem(stalled);
         for (double t = 0; t < 10; t += .02) {
             t2.update(t, false, false);
-            assertEquals("motor 1 at t=" + t, 1, first.getPower(), 0);
-            assertEquals("motor 2 at t=" + t, 1, second.getPower(), 0);
+            assertEquals("motor 1 at t=" + t, TransferSubsystem.TRANSFER_POWER, first.getPower(), 0);
+            assertEquals("motor 2 at t=" + t, TransferSubsystem.TRANSFER_POWER, second.getPower(), 0);
             t2.update(t + .01, false, false, true, true); // Closed-gate / override stage 1 into a jam.
-            assertEquals(1, first.getPower(), 0);
-            assertEquals(1, second.getPower(), 0);
+            assertEquals(TransferSubsystem.TRANSFER_POWER, first.getPower(), 0);
+            assertEquals(TransferSubsystem.TRANSFER_POWER, second.getPower(), 0);
         }
     }
 
@@ -76,8 +76,8 @@ public class TransferShotFeedPowerTest {
         assertEquals(0, motor2.getPower(), 0);
         for (double t = .02; t < 3; t += .02) {
             transfer.update(t, true, false, true); // Stage 1 released.
-            assertEquals(1, stage1.getPower(), 0);
-            assertEquals(1, motor2.getPower(), 0);
+            assertEquals(TransferSubsystem.TRANSFER_POWER, stage1.getPower(), 0);
+            assertEquals(TransferSubsystem.TRANSFER_POWER, motor2.getPower(), 0);
         }
     }
 }

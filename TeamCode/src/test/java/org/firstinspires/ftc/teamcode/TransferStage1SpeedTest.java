@@ -9,7 +9,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 /**
- * Stage 1 (both linked motors) runs open-loop full power for loading, run-on, override and shots; motor 1's
+ * Stage 1 (both linked motors) runs open loop at the default power for loading, run-on, override and shots; motor 1's
  * encoder is telemetry only.
  */
 public class TransferStage1SpeedTest {
@@ -28,36 +28,59 @@ public class TransferStage1SpeedTest {
         transfer = new TransferSubsystem(map);
     }
 
-    @Test public void stage1AlwaysRunsFullPowerOpenLoop() {
+    @Test public void stage1RunsTheDefaultPowerOpenLoop() {
         transfer.update(0, false, false);
-        assertFullPower(); // Automatic loading uses both linked motors.
+        assertDefaultPower(); // Automatic loading uses both linked motors.
 
         transfer.update(.02, true, false); // Shot feed.
-        assertFullPower();
+        assertDefaultPower();
 
         full.setSimulatedInputState(true);
         transfer.update(.04, false, false);
         transfer.update(.04 + TransferSubsystem.FULL_CONFIRM_TIME_SECONDS, false, false);
         assertTrue(transfer.isFull());
-        assertFullPower(); // Fourth-ball run-on.
+        assertDefaultPower(); // Fourth-ball run-on.
         double afterRunOn = .05 + TransferSubsystem.FULL_CONFIRM_TIME_SECONDS + TransferSubsystem.STAGE_1_FULL_RUN_ON_SECONDS;
         transfer.update(afterRunOn, false, false);
         assertEquals(0, stage1.getPower(), 0); // Full: stopped until LOW or a shot.
         assertEquals(0, motor2.getPower(), 0);
         transfer.update(afterRunOn + .02, false, false, true, true);
-        assertFullPower(); // Intake-forward override past full.
+        assertDefaultPower(); // Intake-forward override past full.
     }
 
     @Test public void measuredStage1SpeedComesFromItsOwnEncoder() {
         transfer.update(0, false, false);
         for (int i = 1; i <= 100; i++) { stage1.update(.01); transfer.update(i * .01, false, false); }
-        assertEquals(6000, transfer.getStage1MeasuredRpm(), 300);
+        assertEquals(6000 * TransferSubsystem.TRANSFER_POWER, transfer.getStage1MeasuredRpm(), 300);
     }
 
-    private void assertFullPower() {
+    private void assertDefaultPower() {
         assertEquals(DcMotor.RunMode.RUN_WITHOUT_ENCODER, stage1.getMode());
-        assertEquals(1, stage1.getPower(), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER, stage1.getPower(), 0);
         assertEquals(DcMotor.RunMode.RUN_WITHOUT_ENCODER, motor2.getMode());
-        assertEquals(1, motor2.getPower(), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER, motor2.getPower(), 0);
+    }
+
+    @Test public void defaultPowerIsTheTunedValueAndPurgeStaysAtFullReverse() {
+        assertEquals(.7, TransferSubsystem.TRANSFER_POWER, 0); // Loaded 4-ball bench tune, December 17, 2026.
+        assertEquals(-1, TransferSubsystem.REVERSE_POWER, 0);
+        transfer.setTransferPower(.4); // An operator change never weakens the purge.
+        transfer.update(0, false, false, true, false, true);
+        assertEquals(-1, stage1.getPower(), 0);
+        assertEquals(-1, motor2.getPower(), 0);
+        transfer.update(.02, true, false);
+        assertEquals(.4, stage1.getPower(), 0);
+        assertEquals(.4, motor2.getPower(), 0);
+    }
+
+    @Test public void competitionPowerStepsStayBetweenTheMinimumAndFullPower() {
+        double minimum = TransferSubsystem.MIN_COMPETITION_TRANSFER_POWER, power = TransferSubsystem.TRANSFER_POWER;
+        assertEquals(.8, TransferSubsystem.stepTransferPower(power, true, false, minimum), 0);
+        assertEquals(.6, TransferSubsystem.stepTransferPower(power, false, true, minimum), 0);
+        assertEquals(power, TransferSubsystem.stepTransferPower(power, true, true, minimum), 0);
+        for (int i = 0; i < 20; i++) power = TransferSubsystem.stepTransferPower(power, false, true, minimum);
+        assertEquals(.3, power, 0);
+        for (int i = 0; i < 20; i++) power = TransferSubsystem.stepTransferPower(power, true, false, minimum);
+        assertEquals(1, power, 0);
     }
 }

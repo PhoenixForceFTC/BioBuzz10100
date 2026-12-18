@@ -33,15 +33,15 @@ class CompetitionSimTest {
             s.run();
             for (int tick : new int[]{20, 70, 125}) {
                 assertEquals(1, s.trace.at(OpModePhase.ACTIVE, tick).intakePower, s.diagnostic());
-                // Loading while aiming runs stage 1 at full open-loop power.
+                // Loading while aiming runs stage 1 at the default open-loop power.
                 MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, tick), s.diagnostic());
-                assertEquals(1, s.trace.at(OpModePhase.ACTIVE, tick).transfer2Power, s.diagnostic()); // Linked to stage 1.
+                assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, tick).transfer2Power, s.diagnostic()); // Linked to stage 1.
                 assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, tick).gatePosition, s.diagnostic());
             }
             for (int tick : new int[]{50, 85, 100, 110})
                 assertEquals(0, s.trace.at(OpModePhase.ACTIVE, tick).intakePower, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 50).transfer1Power, s.diagnostic());
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 100).transfer2Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 100).transfer2Power, s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE, 100).telemetry.contains("Shot : MANUAL FEED"));
             assertEquals(600, h.ledIntake.getPulseWidth(), 1);
             assertEquals(600, h.ledShooter.getPulseWidth(), 1);
@@ -57,7 +57,10 @@ class CompetitionSimTest {
                     h, .02, 160, 285, (p,t,a,b) -> {
                 boolean active = p == OpModePhase.ACTIVE;
                 a.right_trigger = active && t < 160 ? 1 : 0;
-                b.dpad_up = b.y = active && t >= 50 && t < 75;
+                b.y = active && t >= 50 && t < 75;
+                // The second Up press is made with B held: it steps transfer power, never the hood trim.
+                b.b = active && t >= 148 && t < 160;
+                b.dpad_up = active && ((t >= 50 && t < 75) || (t >= 150 && t < 156));
                 b.right_stick_x = active && t >= 50 && t < 60 ? .5f : 0;
                 b.dpad_right = active && ((t >= 110 && t < 135) || (t >= 235 && t < 260));
                 b.dpad_down = b.a = active && t >= 190 && t < 215;
@@ -78,6 +81,8 @@ class CompetitionSimTest {
             // RT released (from tick 160): hood and RPM still follow the measured table, not a manual fallback.
             TeleOpTrace.Sample released = s.trace.at(OpModePhase.ACTIVE, 185);
             assertEquals(before.hood, released.hood, 1e-9);
+            assertTrue(cleared.telemetry.contains("Transfer power (GP2 B + D-pad Up/Down) : 0.70"), s.diagnostic());
+            assertTrue(released.telemetry.contains("Transfer power (GP2 B + D-pad Up/Down) : 0.80"), s.diagnostic());
             assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 2800 \\|")
                     .matcher(released.telemetry).find(), s.diagnostic());
             assertTrue(released.telemetry.contains("Shot : AUTO HOLD (RT aims, RT + LT fires)"), s.diagnostic());
@@ -466,13 +471,13 @@ class CompetitionSimTest {
             // Continuous only: no staggered gate delay, timed window or recovery pause. The feed runs
             // unbroken while held, including across GP2 B presses (GP2 B no longer selects a feed mode).
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick >= 10 && v.tick < 230) {
-                assertEquals(1, v.transfer1Power, s.diagnostic());
-                assertEquals(1, v.transfer2Power, s.diagnostic());
+                assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer1Power, s.diagnostic());
+                assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer2Power, s.diagnostic());
                 assertTrue(v.feedingThroughOpenGate(), s.diagnostic());
                 assertFalse(v.telemetry.contains("STAGGERED"), s.diagnostic());
             }
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 280).transfer1Power, s.diagnostic());
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 280).transfer2Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 280).transfer1Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 280).transfer2Power, s.diagnostic());
             // Inhibit and release still stop the feed.
             assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 235).gatePosition, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 235).transfer1Power, s.diagnostic());
@@ -593,6 +598,38 @@ class CompetitionSimTest {
         }
     }
 
+    /** GP2 B + D-pad Up/Down steps transfer power by 0.1 within 0.3..1; the purge stays at full reverse. */
+    @Test void bothAlliancesAdjustTransferPowerWithGp2BAndDpad() throws Exception {
+        for (String alliance : new String[]{"Red", "Blue"}) {
+            BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
+            TeleOpScenario s = new TeleOpScenario(alliance + "-transfer-power", alliance + "MecanumTeleOp",
+                    h, .02, 160, 320, (p,t,a,b) -> {
+                boolean active = p == OpModePhase.ACTIVE;
+                h.distance.setSimulatedInputState(false);
+                b.b = active && t >= 20 && t < 240;
+                // Two Up presses (the second held), then six Down presses, which reach the 0.3 floor.
+                b.dpad_up = active && ((t >= 30 && t < 35) || (t >= 40 && t < 60));
+                b.dpad_down = active && t >= 100 && t < 220 && t % 20 < 10;
+                a.right_bumper = a.left_bumper = active && t >= 250 && t < 270; // Purge.
+            });
+            s.run();
+            assertFalse(s.result.endedBeforeStop(), s.diagnostic());
+            int[] ticks = {15, 25, 37, 59, 90, 105, 125, 145, 165, 185, 205, 235, 280, 310};
+            double[] powers = {.7, .7, .8, .9, .9, .8, .7, .6, .5, .4, .3, .3, .3, .3};
+            for (int i = 0; i < ticks.length; i++) {
+                TeleOpTrace.Sample v = s.trace.at(OpModePhase.ACTIVE, ticks[i]);
+                assertEquals(powers[i], v.transfer1Power, 1e-9, "tick " + ticks[i] + " " + s.diagnostic());
+                assertEquals(powers[i], v.transfer2Power, 1e-9, "tick " + ticks[i] + " " + s.diagnostic());
+                assertTrue(v.telemetry.contains(String.format(java.util.Locale.US,
+                        "Transfer power (GP2 B + D-pad Up/Down) : %.2f", powers[i])), s.diagnostic());
+            }
+            TeleOpTrace.Sample purge = s.trace.at(OpModePhase.ACTIVE, 260);
+            assertEquals(-1, purge.transfer1Power, s.diagnostic());
+            assertEquals(-1, purge.transfer2Power, s.diagnostic());
+            assertStopped(h);
+        }
+    }
+
     @Test void missingRequiredTransferHardwareCleansUpInitializedOutputs() throws Exception {
         BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
         h.map.remove(null, "transfer_motor_2", h.transfer2);
@@ -640,7 +677,7 @@ class CompetitionSimTest {
             // 0.5 s HIGH (about tick 25) confirms full: the intake stops (no reversal) while stage 1
             // runs on 0.5 s to seat the fourth ball (GP1 LB at tick 40 pauses loading and ends it).
             MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, 35), s.diagnostic());
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 35).transfer2Power, s.diagnostic()); // Run-on on both motors.
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 35).transfer2Power, s.diagnostic()); // Run-on on both motors.
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 35).intakePower, s.diagnostic());
             // Intake light is the estimated ball count: the sensor starts HIGH here (one ball's blip), full
             // confirms four, and the shot reset returns it to WHITE until a new ball is counted. Direction
@@ -670,7 +707,7 @@ class CompetitionSimTest {
             // RB overrides confirmed full on GP2 as well as GP1 (both linked transfer motors), without opening the gate.
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 95).intakePower, s.diagnostic());
             MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, 95), s.diagnostic());
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 95).transfer2Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 95).transfer2Power, s.diagnostic());
             assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 95).gatePosition, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 102).transfer1Power, s.diagnostic());
             // Reverse only powers intake, even with space; conflicting controls across pads stop collection.
@@ -682,13 +719,13 @@ class CompetitionSimTest {
             }
             assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 150).intakePower, s.diagnostic());
             MechanismsSimTest.assertLoading(s.trace.at(OpModePhase.ACTIVE, 150), s.diagnostic());
-            // Manual shot feed (from tick 160) also runs stage 1 at full open-loop power.
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 200).transfer1Power, s.diagnostic());
+            // Manual shot feed (from tick 160) also runs stage 1 at the default open-loop power.
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 200).transfer1Power, s.diagnostic());
             assertFalse(s.trace.at(OpModePhase.ACTIVE, 200).transfer1VelocityMode, s.diagnostic());
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 200).transfer2Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 200).transfer2Power, s.diagnostic());
             assertEquals(-1, s.trace.at(OpModePhase.ACTIVE, 225).intakePower, s.diagnostic());
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 225).transfer1Power, s.diagnostic());
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 225).transfer2Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 225).transfer1Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 225).transfer2Power, s.diagnostic());
             assertTrue(s.trace.samples.stream().anyMatch(TeleOpTrace.Sample::feedingThroughOpenGate), s.diagnostic());
             assertEquals(GateSubsystem.CLOSED_POSITION, s.trace.at(OpModePhase.ACTIVE, 270).gatePosition, s.diagnostic());
             assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 270).transfer1Power, s.diagnostic());
@@ -700,10 +737,10 @@ class CompetitionSimTest {
                 if (Math.abs(v.gatePosition - GateSubsystem.OPEN_POSITION) < 1e-9) {
                     if (Double.isNaN(openedAt)) openedAt = v.seconds;
                     // Default continuous mode starts both transfers on the opening command.
-                    assertEquals(1, v.transfer1Power, s.diagnostic());
-                    assertEquals(1, v.transfer2Power, s.diagnostic());
+                    assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer1Power, s.diagnostic());
+                    assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer2Power, s.diagnostic());
                 } else openedAt = Double.NaN;
-                if (v.tick >= 160 && v.tick < 170) assertEquals(1, v.transfer1Power, s.diagnostic());
+                if (v.tick >= 160 && v.tick < 170) assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer1Power, s.diagnostic());
             }
             assertEquals(150.0/355, s.trace.at(OpModePhase.ACTIVE, 55).depollinator, 1e-9);
             assertStopped(h);
@@ -812,7 +849,7 @@ class CompetitionSimTest {
             // Open-loop power from the main loop, not the hub velocity PIDF loop.
             for (com.qualcomm.robotcore.hardware.DcMotor.RunMode mode : activeMode)
                 assertEquals(com.qualcomm.robotcore.hardware.DcMotor.RunMode.RUN_WITHOUT_ENCODER, mode, s.diagnostic());
-            // From rest the error is far above 60 ticks/s: full power; overspeed only coasts.
+            // From rest the error is far above 45 ticks/s: full power; overspeed only coasts.
             assertEquals(1, activePower.get(1), 1e-9, s.diagnostic());
             for (double power : activePower) assertTrue(power >= 0 && power <= 1, s.diagnostic());
             double target = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(

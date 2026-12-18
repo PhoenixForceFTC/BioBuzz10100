@@ -32,7 +32,7 @@ and has no flywheel idle. See [bench controls](IntakeShooterTest.md).
 | Shot readiness | Closed | Paused by the existing shooting controls | Readiness stable for 0.15 s for timed shots |
 | Gate command delay | Held open | Off | 0.15 s after the open command (Axon MINI+ rated 100° travel at 6 V) |
 | Timed shot feed | Held open | Full forward-feed power | From 0.15 s until the window closes at 0.35 s |
-| Recovery / readiness wait | Closed | Full power (past full) after a completed timed feed | 0.00 s recovery, then until readiness requalifies |
+| Recovery / readiness wait | Closed | 0.7 default power (past full) after a completed timed feed | 0.00 s recovery, then until readiness requalifies |
 
 Each fresh confirmation starts the 0.5 s stage-1 run-on once while stage 1 is loading. LOW immediately
 clears full, resets the confirmation/run-on timers and resumes loading. Another HIGH needs a
@@ -49,7 +49,7 @@ Continued requests repeat readiness, gate opening, feed and recovery. Releasing 
 required readiness, or STOP may end a cycle early. After shooting, ordinary
 stage-1 loading resumes according to the OpMode's existing controls.
 
-Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate opens first and the full-power transfer command (both motors) starts after the gate delay: the rated 0.15 s swing plus a 0.10 s pause after the gate is open (0.25 s). Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.15 s, and closes the gate after the shared 0.20 s feed (0.35 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged. The gate-only test stays open while its trigger is held and does not initialize transfer motors.
+Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate opens first and the transfer command (both motors, 0.7 default power since 2026-12-17) starts after the gate delay: the rated 0.15 s swing plus a 0.10 s pause after the gate is open (0.25 s). Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.15 s, and closes the gate after the shared 0.20 s feed (0.35 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged. The gate-only test stays open while its trigger is held and does not initialize transfer motors.
 
 In both final competition TeleOps, RB on either gamepad also forces intake and
 stage-1 loading forward past the full sensor. LB reverses only the intake and

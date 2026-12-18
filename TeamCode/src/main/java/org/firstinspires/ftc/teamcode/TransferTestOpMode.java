@@ -12,7 +12,7 @@ public class TransferTestOpMode extends LinearOpMode {
         RobotLoop loop = new RobotLoop(hardwareMap);
         GateSubsystem gate = new GateSubsystem(hardwareMap);
         TransferSubsystem transfer = new TransferSubsystem(hardwareMap);
-        telemetry.addLine("transfer_motor_1: Expansion Hub motor/encoder port 2, FORWARD, full power");
+        telemetry.addLine("transfer_motor_1: Expansion Hub motor/encoder port 2, FORWARD, " + TransferSubsystem.TRANSFER_POWER + " power");
         telemetry.addLine("transfer_motor_2: Expansion Hub motor port 3, FORWARD, no encoder | linked to stage 1, same power");
         telemetry.addLine("distance_sensor: Expansion Hub digital port 0, Digital Device input");
         telemetry.addLine("After START: stage 1 (both motors) loads | 0.5 s HIGH = full, then 0.5 s stage-1 run-on | LOW resumes");

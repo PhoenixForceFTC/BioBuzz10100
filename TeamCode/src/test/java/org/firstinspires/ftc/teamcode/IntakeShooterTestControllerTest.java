@@ -261,17 +261,17 @@ public class IntakeShooterTestControllerTest {
         TransferController transfer = new TransferController();
         c.update(1, true, false, false, false, false, false, false, true, false, false);
         load(transfer, c, 1, true);
-        assertEquals(1, transfer.stage1(), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0);
         assertEquals(1, c.intakePower(transfer.full()), 0);
         load(transfer, c, 1 + TransferSubsystem.FULL_CONFIRM_TIME_SECONDS + .01, true);
         assertTrue(transfer.full());
         assertEquals(1, c.intakePower(transfer.full()), 0); // RB overrides confirmed HIGH.
-        assertEquals(1, transfer.stage1(), 0); // Competition RB also forces stage 1 past full.
+        assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0); // Competition RB also forces stage 1 past full.
 
         c.update(1.6, false, false, false, false, false, false, false, true, false, false);
         assertEquals(0, c.intakePower(transfer.full()), 0); // Release RB: automatic stop, not reverse.
         load(transfer, c, 1.61, false);
-        assertFalse(transfer.full()); assertEquals(1, transfer.stage1(), 0);
+        assertFalse(transfer.full()); assertEquals(TransferSubsystem.TRANSFER_POWER, transfer.stage1(), 0);
         assertEquals(1, c.intakePower(transfer.full()), 0); // LOW restores automatic forward.
 
         c.update(1.7, false, true, false, false, false, false, false, true, false, false);

@@ -81,7 +81,7 @@ public class PlannerRobotTest {
                 if (!fed) firstFeed = now;
                 fed = true;
                 assertTrue(robot.gate.isOpenCommanded());
-                assertEquals(1, power("transfer_motor_1"), 0); assertEquals(1, power("transfer_motor_2"), 0);
+                assertEquals(TransferSubsystem.TRANSFER_POWER, power("transfer_motor_1"), 0); assertEquals(TransferSubsystem.TRANSFER_POWER, power("transfer_motor_2"), 0);
                 assertEquals("intake pauses while shooting", 0, power("intake_motor"), 0);
             }
         }
@@ -142,12 +142,12 @@ public class PlannerRobotTest {
 
     @Test public void transferHoldPausesLoadingAndGateHoldOpens() {
         tick(.02);
-        assertEquals("TeleOp loads stage 1 until full", 1, power("transfer_motor_1"), 0);
+        assertEquals("TeleOp loads stage 1 until full", TransferSubsystem.TRANSFER_POWER, power("transfer_motor_1"), 0);
         robot.holdTransfer(true); tick(.02);
         assertEquals(0, power("transfer_motor_1"), 0);
         robot.holdTransfer(false); robot.gateOpen(true); tick(.02);
         assertTrue(robot.gate.isOpenCommanded());
-        assertEquals(1, power("transfer_motor_1"), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER, power("transfer_motor_1"), 0);
         robot.gateOpen(false); tick(.02);
         assertFalse(robot.gate.isOpenCommanded());
     }

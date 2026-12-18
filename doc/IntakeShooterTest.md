@@ -29,23 +29,24 @@ configurations can still use a `turret_encoder` alias for port 1. Transfer stage
 The intake runs the requested power directly in every OpMode; the intake jam
 "jiggle" recovery was removed, so there is no automatic stall detection or reversal.
 
-**Stage 1 speed:** stage 1 (goBILDA 5203 6000 RPM Yellow Jacket) runs open-loop
-full power (`RUN_WITHOUT_ENCODER`) for loading, the intake-forward override, the
+**Stage 1 speed:** stage 1 (goBILDA 5203 6000 RPM Yellow Jacket) runs open loop
+at 0.7 power by default (`RUN_WITHOUT_ENCODER`) for loading, the intake-forward override, the
 0.5 s fourth-ball run-on and shot feeding. Its own encoder is read only for the
 "Transfer Stage 1 Speed (RPM, motor encoder)" telemetry line.
 
 **Adjustable transfer power (December 18, 2026).** The bench Dashboard field
 `TRANSFER_POWER` sets the forward stage-1 power for loading and feeding, bounded
-0..1 each loop and defaulting to 1.0 (full). GP2 D-pad up/down changes it by +0.10 /
+0..1 each loop and defaulting to 0.7 (1.0 until
+the December 17, 2026 loaded tune). GP2 D-pad up/down changes it by +0.10 /
 -0.10 per press (clamped 0..1, rounded to two decimals). Live edits apply on the next
-loop and do not change the competition TeleOps or autonomous (they still use
-`TransferSubsystem.TRANSFER_POWER`). The GP1 RB + LB purge still reverses both
+loop and do not change the competition TeleOps or autonomous: both start from
+`TransferSubsystem.TRANSFER_POWER`, and the TeleOps adjust it with GP2 B + D-pad Up/Down. The GP1 RB + LB purge still reverses both
 linked motors at full power (`TransferSubsystem.REVERSE_POWER`). Telemetry shows
 `Transfer power setting` and the Dashboard packet includes `Transfer power`.
 
 Simulation decision: the fixture now drives the `intake_motor` encoder from physical
 turret yaw. The Mechanisms and both competition-wrapper scenarios assert that stage 1
-stays out of velocity control at full open-loop power while loading and feeding.
+stays out of velocity control at the default open-loop power while loading and feeding.
 No ball-contact or loaded-transfer model is claimed. Five encoder-routing tests cover
 initialization order, direction-sign removal, the alias and independence from
 transfer loading. No robot deployment was verified.
@@ -144,7 +145,7 @@ band and made continuous fire feel staggered.
 | Other bumpers held together | Stop intake and loading |
 | Armed, RT released | Flywheel off (no bench idle; the 3000 RPM idle is competition-only) |
 | Hold RT | Run the flywheel at the selected RPM; release turns it off (coast). RT alone does not pause collection |
-| Hold RT + LT | Automatic shot: once readiness holds for 0.15 s, open the gate and run the transfer (both motors) at full power in the same loop; keep feeding until either trigger is released or feed readiness is lost |
+| Hold RT + LT | Automatic shot: once readiness holds for 0.15 s, open the gate and run the transfer (both motors) at the selected power in the same loop; keep feeding until either trigger is released or feed readiness is lost |
 | Hold GP1 B or GP2 RT | Manual feed (GP1 B is bench-only; competition uses GP1 A / GP2 RT): open the gate and run the transfer at once, bypassing homing/RPM/aim readiness (works with the flywheel off) |
 | Hold GP2 LT | Inhibit: force the gate closed and stop the transfer; overrides every feed without disarming |
 | Tap Y / A | Increase / decrease flywheel output RPM by 100 |
@@ -153,7 +154,7 @@ band and made continuous fire feel staggered.
 | Right stick X | Rotate turret; release holds its target |
 | Tap GP2 left stick left / right | Select the **RED** / **BLUE** hive for the range line (one step per press) |
 | Tap GP2 left stick up / down | Select the **FAR** / **AUDIENCE** cell for the range line (one step per press) |
-| Tap GP2 D-pad up / down | Increase / decrease forward transfer power by 0.10 (clamped 0..1; default 1.00; purge stays full reverse) |
+| Tap GP2 D-pad up / down | Increase / decrease forward transfer power by 0.10 (clamped 0..1; default 0.70; purge stays full reverse) |
 | X | Rehome yaw and hood when bumpers and triggers are released |
 | GP2 X | Reset fusion kS/kV/kP and the bang-bang threshold to their initial settings (not RPM) |
 | GP1 Back | Stop intake, transfer and flywheel and close gate; release Back, B, bumpers and triggers to resume |
@@ -246,7 +247,7 @@ The next closed-loop command or stop restores the fusion command.
 Fusion uses `RUN_WITHOUT_ENCODER` (encoder readings still work) and runs every main
 loop, including recovery, using one cached velocity sample per loop:
 
-- **Speed error above the bang-bang threshold** (default 60 motor ticks/s, about 92
+- **Speed error above the bang-bang threshold** (default 45 motor ticks/s, about 69
   flywheel RPM; live Dashboard field `FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND`,
   bounded 0..3070.667 motor ticks/s): bang-bang. Full power when slow, zero power (FLOAT coast) when
   fast. There is no reverse braking.
@@ -254,8 +255,9 @@ loop, including recovery, using one cached velocity sample per loop:
   by `12 V / battery`. `kS` overcomes static friction, `kV` holds the target speed and
   `kP` is a small correction for the remaining error.
 
-Final values (December 17, 2026): `kS` 0.06, `kV` 0.00036136164133738 and `kP` 0.0015,
-with a 60 motor ticks/s bang-bang threshold. They replace the November 20, 2026 gains
+Final values (December 17, 2026, loaded 4-ball tune): `kS` 0.06, `kV` 0.00034500184133738 and
+`kP` 0.00325, with a 45 motor ticks/s bang-bang threshold. They replace the earlier December 17
+values (kV 0.00036136164133738, kP 0.0015, threshold 60), the November 20, 2026 gains
 (kS 0.04, kP 0.0021) and the December 7 kV refit (0.000378; before that,
 0.00038404662763466). These are motor power at
 12 V; `kV` and `kP` are per motor tick/s. The competition TeleOps, autonomous and this
@@ -386,7 +388,7 @@ The bench OpMode (`Test: Intake + Index + Shooter`) now uses only the competitio
 bang-bang + feedforward fusion controller; its PIDF fields, gain controls, GP2 B
 controller toggle and PIDF telemetry/packets were removed. The Dashboard exposes
 `FUSION_KS`, `FUSION_KV`, `FUSION_KP` and
-`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` (bounded 0..3070.667 motor ticks/s, default 60)
+`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` (bounded 0..3070.667 motor ticks/s, default 45 since the December 17 loaded tune)
 with GP2 X resetting all four; live edits apply to the bench turret and do not stop
 the flywheel. The tuned defaults stay the competition values.
 
@@ -405,7 +407,7 @@ ticks/s; 28 ticks/rev). This supersedes the catalog-derived 6000 motor RPM (4285
 output RPM) cap and the November 20, 6100 motor RPM at 14 V observation. RPM
 selections still clamp to 0..4700 flywheel RPM in both the OpMode and the controller;
 the live Dashboard bang-bang threshold is bounded to 0..3070.667 motor ticks/s. The
-final 60 ticks/s threshold, fusion gains and 100/160 RPM readiness and continuation
+then-current 60 ticks/s threshold, fusion gains and 100/160 RPM readiness and continuation
 tolerances are unchanged.
 
 Verification: `:TeamCode:testDebugUnitTest :TeamCode:assembleDebug` passed (51 suites

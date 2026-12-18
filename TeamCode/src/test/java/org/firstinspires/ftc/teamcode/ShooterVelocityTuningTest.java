@@ -8,23 +8,23 @@ public class ShooterVelocityTuningTest {
     private static double fusion(double target, double measured, double volts) {
         return ShooterVelocityTuning.fusionPower(target, measured, volts, KS, KV, KP);
     }
-    @Test public void fusionUsesFullPowerOnlyAboveSixtyTicksPerSecondError() {
+    @Test public void fusionUsesFullPowerOnlyAboveFortyFiveTicksPerSecondError() {
         double target = 1300; // motor ticks/s, about 2786 flywheel RPM
-        assertEquals(60, ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND, 0);
-        // Slow by more than 60 ticks/s: full power in the commanded direction.
-        for (double measured : new double[] {-100, 0, 900, 1239.9}) {
+        assertEquals(45, ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND, 0);
+        // Slow by more than 45 ticks/s: full power in the commanded direction.
+        for (double measured : new double[] {-100, 0, 900, 1254.9}) {
             assertTrue(ShooterVelocityTuning.fusionUsesBangBang(target, measured));
             assertEquals(1, fusion(target, measured, 12), 0);
             assertEquals(-1, fusion(-target, -measured, 12), 0);
         }
-        // Fast by more than 60 ticks/s: coast at zero power, never reverse-power braking.
-        for (double measured : new double[] {1360.1, 1600, 2500}) {
+        // Fast by more than 45 ticks/s: coast at zero power, never reverse-power braking.
+        for (double measured : new double[] {1345.1, 1600, 2500}) {
             assertTrue(ShooterVelocityTuning.fusionUsesBangBang(target, measured));
             assertEquals(0, fusion(target, measured, 12), 0);
             assertEquals(0, fusion(-target, -measured, 12), 0);
         }
-        // Exactly 60 ticks/s of error is still inside the feedforward band.
-        for (double measured : new double[] {1240, 1280, 1300, 1320, 1360}) {
+        // Exactly 45 ticks/s of error is still inside the feedforward band.
+        for (double measured : new double[] {1255, 1280, 1300, 1320, 1345}) {
             assertFalse(ShooterVelocityTuning.fusionUsesBangBang(target, measured));
             double expected = KS + KV * target + KP * (target - measured);
             assertEquals(expected, fusion(target, measured, 12), 1e-12);
@@ -81,10 +81,10 @@ public class ShooterVelocityTuningTest {
         }
     }
     @Test public void defaultFusionGainsAreTheTeamTunedValuesWithinTheirLimits() {
-        // Final team bench values, December 17, 2026.
+        // Loaded 4-ball bench tune, December 17, 2026.
         assertEquals(0.06, ShooterVelocityTuning.INITIAL_FUSION_KS, 0);
-        assertEquals(0.00036136164133738, ShooterVelocityTuning.INITIAL_FUSION_KV, 0);
-        assertEquals(0.0015, ShooterVelocityTuning.INITIAL_FUSION_KP, 0);
+        assertEquals(0.00034500184133738, ShooterVelocityTuning.INITIAL_FUSION_KV, 0);
+        assertEquals(0.00325, ShooterVelocityTuning.INITIAL_FUSION_KP, 0);
         assertTrue(ShooterVelocityTuning.INITIAL_FUSION_KS <= ShooterVelocityTuning.MAX_FUSION_KS);
         assertTrue(ShooterVelocityTuning.INITIAL_FUSION_KV <= ShooterVelocityTuning.MAX_FUSION_KV);
         assertTrue(ShooterVelocityTuning.INITIAL_FUSION_KP <= ShooterVelocityTuning.MAX_FUSION_KP);

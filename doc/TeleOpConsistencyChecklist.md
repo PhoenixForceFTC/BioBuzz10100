@@ -37,6 +37,7 @@ The user's latest decision to keep the newer working-tree controls is authoritat
 | Flywheel | Follows the measured shot table automatically whether or not RT is held; holds 3000 output RPM idle when no calibrated/aimable solution is available (was 3500 until 2026-11-19) |
 | GP2 RS-X | Manual yaw with RT released; clockwise-positive fine yaw offset while RT is held |
 | GP2 Dpad Up/Down | Bounded automatic hood trim, 0.5 degree steps (+/-5 deg), at any time whether or not RT is held; D-pad Right clears |
+| GP2 B (hold) + Dpad Up/Down | Transfer power +/-0.1 for loading and feeding (0.7 at START, 0.3 to 1.0); replaces the hood trim while B is held; purge stays full reverse (2026-12-17) |
 | GP2 Y/A | Bounded automatic RPM trim, +/-50 RPM steps (+/-500 RPM), at any time whether or not RT is held; D-pad Right clears |
 | GP2 Dpad Right | Clear all auto offsets; also cleared by turret rehome |
 | GP2 X | Turret rehome with auto aim released |
@@ -54,7 +55,7 @@ lowers launch elevation. Offset changes restart feed qualification. A resulting
 setpoint outside mechanism limits blocks automatic firing; offsets cannot turn an
 uncalibrated profile into a valid one. Without a calibrated/aimable solution the
 flywheel holds the 3000 RPM idle fallback regardless of RT, and automatic firing
-still requires RT + LT. Feeding is continuous only; GP2 B has no competition function (2026-11-19).
+still requires RT + LT. Feeding is continuous only; GP2 B is only the transfer-power modifier (2026-12-17).
 
 Shooting requests, gate travel, recovery and inhibit pause ordinary intake/loading;
 RT alone does not. Explicit intake direction overrides remain available. Actual
@@ -161,4 +162,4 @@ servo load and optical color are not modeled.
 
 November 5 gate policy (wiring updated 2026-12-13/14): The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2183098592`, a 100° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference; loaded gate travel is marked expected by the team (2026-12-17).
 
-Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the full-power transfer command (both linked transfer motors) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.15 s, and closes the gate after the shared 0.20 s feed (0.35 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the shared 0.15 s delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged.
+Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the transfer command (both linked transfer motors, 0.7 default power since 2026-12-17) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.15 s, and closes the gate after the shared 0.20 s feed (0.35 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the shared 0.15 s delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged.

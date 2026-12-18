@@ -113,7 +113,7 @@ public class AutonomousIntegrationTest {
     }
     private void assertStage1Loading() {
         assertEquals(com.qualcomm.robotcore.hardware.DcMotor.RunMode.RUN_WITHOUT_ENCODER,stage1Mode());
-        assertEquals(1,power("transfer_motor_1"),0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_1"),0);
     }
     @Test public void actualRegistryMatchesCatalogAndResourceKeys() throws Exception {
         JSONObject catalog=new JSONObject(new String(Files.readAllBytes(new File("../autos/robot.json").toPath()),"UTF-8"));
@@ -273,9 +273,9 @@ public class AutonomousIntegrationTest {
         assertEquals(0,power("transfer_motor_1"),0); assertEquals(0,power("transfer_motor_2"),0);
         tick(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS);
         assertTrue(robot.transfer.isFeeding());
-        assertEquals(1,power("transfer_motor_1"),0); assertEquals(1,power("transfer_motor_2"),0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_1"),0); assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_2"),0);
         tick(.05);
-        assertEquals(1,power("transfer_motor_1"),0); assertEquals(1,power("transfer_motor_2"),0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_1"),0); assertEquals(TransferSubsystem.TRANSFER_POWER,power("transfer_motor_2"),0);
         assertEquals(com.qualcomm.robotcore.hardware.DcMotor.RunMode.RUN_WITHOUT_ENCODER,stage1Mode());
         feed.end(EndCondition.INTERRUPTED);
         assertFalse(robot.gate.isOpenCommanded()); assertEquals(0,power("transfer_motor_1"),0); assertEquals(0,power("transfer_motor_2"),0);
@@ -308,7 +308,7 @@ public class AutonomousIntegrationTest {
         full.setSimulatedInputState(true); set("loadOn"); set("intakeOn");
         tick(0); tick(.499); assertFalse(robot.transfer.isFull());
         tick(.002); assertTrue(robot.transfer.isFull()); assertEquals(0,power("intake_motor"),0);
-        assertStage1Loading(); // Intake stops; stage 1 runs on at full power to seat the ball.
+        assertStage1Loading(); // Intake stops; stage 1 runs on to seat the ball.
         tick(.498); assertStage1Loading(); assertEquals(0,power("intake_motor"),0);
         tick(.003); assertEquals(0,power("transfer_motor_1"),0); assertEquals(0,power("intake_motor"),0);
         set("transferStop"); full.setSimulatedInputState(false); set("loadOn"); tick(.02);

@@ -44,7 +44,7 @@ class MechanismsSimTest {
     // Stage 1 loading (like shot feeding) is open-loop full power; it never enters velocity control.
     static void assertLoading(TeleOpTrace.Sample v, String diagnostic) {
         assertFalse(v.transfer1VelocityMode, diagnostic);
-        assertEquals(1, v.transfer1Power, 0, diagnostic);
+        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer1Power, 0, diagnostic);
     }
 
     @Test void transferFullDwellTimedFeedAndInhibit() throws Exception {
@@ -56,7 +56,7 @@ class MechanismsSimTest {
         });
         s.run();
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 20), s.diagnostic());
-        assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 20).transfer2Power); // Linked motor 2 loads with stage 1.
+        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 20).transfer2Power); // Linked motor 2 loads with stage 1.
         // 0.5 s HIGH (about tick 25) confirms full; stage 1 runs on 0.5 s (to about tick 50), then stops.
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 35), s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 45), s.diagnostic());
@@ -152,7 +152,7 @@ class MechanismsSimTest {
             assertFalse(s.result.endedBeforeStop(), s.diagnostic());
             assertTrue(s.trace.samples.stream().anyMatch(v -> v.intakePower != 0));
             assertLoading(s.trace.at(OpModePhase.ACTIVE, 30), s.diagnostic());
-            assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 30).transfer2Power, s.diagnostic()); // Linked to stage 1.
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 30).transfer2Power, s.diagnostic()); // Linked to stage 1.
             assertLoading(s.trace.at(OpModePhase.ACTIVE, 70), s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE, 76).telemetry.contains(
                     String.format("Selected flywheel (RPM) : %.0f", baseRpm + 10)), s.diagnostic());
@@ -193,7 +193,7 @@ class MechanismsSimTest {
         // reversing it, while stage 1 runs on until about tick 190 to seat the fourth ball.
         assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 175).intakePower, s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 175), s.diagnostic());
-        assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 175).transfer2Power, s.diagnostic()); // Run-on on both motors.
+        assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, s.trace.at(OpModePhase.ACTIVE, 175).transfer2Power, s.diagnostic()); // Run-on on both motors.
         // RB while HIGH/full forces the intake and (competition override) stage 1 forward.
         assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 220).intakePower, s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 220), s.diagnostic());
@@ -207,15 +207,15 @@ class MechanismsSimTest {
         assertEquals(1, s.trace.at(OpModePhase.ACTIVE, 400).intakePower, s.diagnostic());
         assertLoading(s.trace.at(OpModePhase.ACTIVE, 400), s.diagnostic());
         assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
-                && v.tick >= 420 && v.tick < 570 && v.feedingThroughOpenGate() && v.transfer2Power == 1), s.diagnostic());
+                && v.tick >= 420 && v.tick < 570 && v.feedingThroughOpenGate() && v.transfer2Power == org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER), s.diagnostic());
         // Competition firing (matched 2026-11-21): whenever the gate is open, both linked transfer motors already
         // feed at full power in the same tick, with no gate-open-to-transfer wait.
         int feedTicks = 0;
         for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE) {
             if (v.gateOpen()) {
                 assertEquals(0, v.intakePower, s.diagnostic()); // Automatic collection pauses while shooting.
-                assertEquals(1, v.transfer1Power, s.diagnostic());
-                assertEquals(1, v.transfer2Power, s.diagnostic());
+                assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer1Power, s.diagnostic());
+                assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer2Power, s.diagnostic());
                 feedTicks++;
             }
             if (v.tick < 420 || v.tick >= 570) assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
@@ -249,9 +249,9 @@ class MechanismsSimTest {
         for (int tick : new int[]{20, 21, 24, 26, 59, 70, 74, 76, 99, 110, 114, 116, 139}) {
             TeleOpTrace.Sample v = s.trace.at(OpModePhase.ACTIVE, tick);
             assertEquals(GateSubsystem.OPEN_POSITION, v.gatePosition, 1e-9, s.diagnostic());
-            assertEquals(1, v.transfer1Power, s.diagnostic());
-            assertFalse(v.transfer1VelocityMode, s.diagnostic()); // Shots feed at full open-loop power.
-            assertEquals(1, v.transfer2Power, s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer1Power, s.diagnostic());
+            assertFalse(v.transfer1VelocityMode, s.diagnostic()); // Shots feed at the default open-loop power.
+            assertEquals(org.firstinspires.ftc.teamcode.TransferSubsystem.TRANSFER_POWER, v.transfer2Power, s.diagnostic());
             assertEquals(0, v.intakePower, s.diagnostic());
         }
         for (int tick : new int[]{62, 68, 100, 105, 140, 145, 170}) {
@@ -340,7 +340,7 @@ class MechanismsSimTest {
         TeleOpTrace.Sample afterGp2B = s.trace.at(OpModePhase.ACTIVE, 290);
         assertTrue(afterGp2B.telemetry.contains("Flywheel regulation : BANG_BANG_FUSION"), s.diagnostic());
         assertTrue(afterGp2B.telemetry.contains("Fusion zone / power : OFF"), s.diagnostic());
-        assertTrue(afterGp2B.telemetry.contains("Fusion tuning (live Dashboard) : kS 0.060 | kV 0.000361 | kP 0.0015 | bang-bang above 60 ticks/s"),
+        assertTrue(afterGp2B.telemetry.contains("Fusion tuning (live Dashboard) : kS 0.060 | kV 0.000345 | kP 0.0033 | bang-bang above 45 ticks/s"),
                 s.diagnostic());
         assertEquals(0, h.flywheel.getPower());
         assertEquals(0, h.transfer1.getPower());

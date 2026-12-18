@@ -14,7 +14,7 @@ public final class TransferController {
             throw new IllegalArgumentException("Invalid transfer configuration");
         this.power = power; this.confirmationSeconds = confirmationSeconds;
     }
-    /** Live stage-1 power for loading and feeding; 0 stops the transfer, 1 is the default full power. */
+    /** Live stage-1 power for loading and feeding; 0 stops the transfer, 1 is full power (default {@link TransferSubsystem#TRANSFER_POWER}). */
     public void setPower(double power) {
         if (!RobotMath.finite(power) || power < 0 || power > 1)
             throw new IllegalArgumentException("Invalid transfer power");
