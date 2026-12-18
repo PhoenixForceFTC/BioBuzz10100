@@ -5,7 +5,7 @@ import static org.junit.Assert.*;
 import static org.firstinspires.ftc.teamcode.ControllerFixtures.*;
 
 public class FiringCoordinatorTest {
-    @Test public void configuredCycleWaitsPointOneSecondsAfterGateCommandAndFeedsTwoTenths() {
+    @Test public void configuredCycleWaitsRatedGateTravelAfterGateCommandAndFeedsTwoTenths() {
         FiringCoordinator f = ShootingConfiguration.firing();
         TransferController transfer = new TransferController();
         transfer.update(0, false, false, false);
@@ -15,14 +15,16 @@ public class FiringCoordinatorTest {
         double opened = 1 + f.stableSeconds + .01;
         update(f, opened, true, true, true);
         assertTrue(f.gateOpen());
-        // The transfer waits until 0.10 seconds after the open command.
-        update(f, opened + .099, true, true, true);
-        transfer.update(opened + .099, false, f.feeding(), true);
+        // The transfer waits the Axon MINI+ 6 V rated 100-degree travel (0.15 s) plus the 0.10 s pause after open.
+        assertEquals(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, f.gateTravelSeconds, 0);
+        double delay = f.gateTravelSeconds;
+        update(f, opened + delay - .001, true, true, true);
+        transfer.update(opened + delay - .001, false, f.feeding(), true);
         assertTrue(f.gateOpen());
         assertFalse(f.feeding());
         assertEquals(0, transfer.stage1(), 0);
 
-        double feeding = opened + .101;
+        double feeding = opened + delay + .001;
         update(f, feeding, true, true, true);
         transfer.update(feeding, true, f.feeding(), true);
         assertTrue(f.feeding());
@@ -95,11 +97,36 @@ public class FiringCoordinatorTest {
         }
         assertTrue(sawFeed); assertTrue(f.feedAttempts()>0);
     }
+    /** READY already covered 0.15 s of continuous tight checks, so pressing LT opens the gate in that loop. */
+    @Test public void continuousTightHistoryLetsTheShotStartWithoutASecondStableWait() {
+        CompetitionFeedController controller = new CompetitionFeedController();
+        FiringCoordinator ready = controller.firing();
+        controller.updateSelection(0.0, ready);
+        ready.setContinuousTightSince(0.0);
+        ready.update(0.20, true, false, false, false, true, true, true, "");
+        assertTrue(ready.gateOpen());
+        assertFalse(ready.feeding());
+        ready.update(0.20 + ready.gateTravelSeconds, true, false, false, false, true, true, true, "");
+        assertTrue(ready.feeding());
+        // Without that prior interval (for example after a tracking loss) the 0.15 s wait still applies.
+        FiringCoordinator fresh = controller.firing();
+        controller.updateSelection(0.20, fresh);
+        fresh.update(0.20, true, false, false, false, true, true, true, "");
+        assertFalse(fresh.gateOpen());
+        fresh.update(0.34, true, false, false, false, true, true, true, "");
+        assertFalse(fresh.feeding());
+        fresh.update(0.36, true, false, false, false, true, true, true, "");
+        assertTrue(fresh.gateOpen());
+        assertFalse(fresh.feeding());
+        fresh.update(0.36 + fresh.gateTravelSeconds, true, false, false, false, true, true, true, "");
+        assertTrue(fresh.feeding());
+    }
     @Test public void manualFeedStaysContinuousAndAutoMustRequalifyAfterOverride() {
         FiringCoordinator f=ShootingConfiguration.firing(); f.update(0,true,true,false,false,true,true,true,"");
         assertTrue(f.gateOpen());
-        f.update(.099,true,true,false,false,true,true,true,""); assertFalse(f.feeding());
-        f.update(.101,true,true,false,false,true,true,true,""); assertTrue(f.feeding());
+        double delay = f.gateTravelSeconds;
+        f.update(delay-.001,true,true,false,false,true,true,true,""); assertFalse(f.feeding());
+        f.update(delay+.001,true,true,false,false,true,true,true,""); assertTrue(f.feeding());
         f.update(1,true,true,false,false,true,true,true,""); assertTrue(f.feeding());
         f.update(1.01,true,false,false,false,true,true,true,""); assertFalse(f.feeding()); assertFalse(f.gateOpen());
         f.update(1.01+f.stableSeconds+.01,true,false,false,false,true,true,true,""); assertTrue(f.gateOpen());

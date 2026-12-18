@@ -50,7 +50,7 @@ No measured/verified flag was enabled, no dependency pin was upgraded by this Ze
 
 **Changes (catalog now 52 commands, 27 conditions).**
 - Runtime alignment with TeleOp: Zenith autos now use TeleOp's bang-bang + feedforward fusion flywheel controller and turret encoder correction (shared `CompetitionShotPipeline.configureTurret`, also used by both TeleOps and `PlannerRobot`; before, `BioBuzzRobot` left the subsystem default PIDF). They drive the three status lights with TeleOp's rules (fault blink, intake, shooter, reference) and run the linear slide controller (zeroed in INIT like TeleOp, updated every loop after START, unpowered at STOP). **This changes on-robot autonomous flywheel behavior** and is not yet run on the robot.
-- New actions: `intakeForce` (RB), `slideRaise` / `slideLower` / `waitSlideSettled` (stick clicks on either gamepad), `flywheelIdle`, `aimTrim` (GP2 trims), `relocalize` (GP2 D-pad Left's Limelight refinement, mid-route), `lightsShow`. New `side` value `NEAREST` for `aim` / `selectTarget` / `volley` (TeleOp RT's cell rule). New conditions `slideUp`, `slideDown`, `slideFault`, `relocalized`. New FULL_ROBOT channels `slide`, `lights`.
+- New actions: `intakeForce` (RB), `slideRaise` / `slideLower` / `waitSlideSettled` (GP1 B/X or GP2 stick clicks), `flywheelIdle`, `aimTrim` (GP2 trims), `relocalize` (GP2 D-pad Left's Limelight refinement, mid-route), `lightsShow`. New `side` value `NEAREST` for `aim` / `selectTarget` / `volley` (TeleOp RT's cell rule). New conditions `slideUp`, `slideDown`, `slideFault`, `relocalized`. New FULL_ROBOT channels `slide`, `lights`.
 
 | Check | Result |
 | --- | --- |

@@ -40,7 +40,7 @@ master's Pedro stack against V1's `PedroDrive` + planner export.
 | Pedro snapshot vs 3.0.1 | Not a confirmed cause | Same algorithm family; differences are path skipping, drivetrain-aware interpolation and `maxPathSpeed`. |
 | Start pose written before Pinpoint settles | Needs a robot test (not changed) | TeleOp waits `READY_SETTLE_SECONDS`; `PedroDrive` applies the start pose on the first READY read. Changing it would alter the Zenith autos and their tests. Check the INIT pose (below). |
 
-`PedroConfiguration.TUNING_VERIFIED` stays `false`.
+`PedroConfiguration.TUNING_VERIFIED` is `true` (set 2026-11-21 on the team's instruction; the checklist results are not recorded). Do not flip it; see `AGENTS.md`.
 
 ### Robot test checklist
 
@@ -81,8 +81,8 @@ TeleOp and `PlannerRobot` both call it. All 125 SimLoop TeleOp traces were byte-
 | Stage-1 loading | `TransferSubsystem` via `CompetitionShotPipeline.feed` | Transfer LOAD / HOLD | partly |
 | Gate | `GateSubsystem` via `CompetitionShotPipeline.feed` | Gate | yes |
 | GP2 LT feed inhibit | `Request.inhibit` | not a step (Stop all / Gate cover it) | no |
-| Depollinator (GP1 B/X) | `DepollinatorSubsystem` | Depollinator | yes |
-| Linear slide (either gamepad's stick clicks) | `LinearSlideSubsystem` | Slide | yes |
+| Depollinator (GP1 RS/LS click) | `DepollinatorSubsystem` | Depollinator | yes |
+| Linear slide (GP1 B/X, GP2 stick clicks) | `LinearSlideSubsystem` | Slide | yes |
 | Corner rehome + Limelight refinement | `AutoStartRelocalization`, `ShotCoordinator.requestFieldRehomeRefinement` | Relocalize HIVE TAGS / SET POSE | INIT only |
 | Auto pose handoff | `AutoPoseHandoff` | saved every loop | yes |
 | Status lights | `RobotStatusLights` | automatic TeleOp colors; Lights step | colors only |

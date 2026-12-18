@@ -31,20 +31,31 @@ public class GateSubsystem {
     public static final double CLOSED_ANGLE_DEG = SERVO_TRAVEL_DEG / 2.0;
     // Gate swing: 100 degrees, always opening in the same direction (clockwise from the output shaft).
     public static final double GATE_OPEN_TRAVEL_DEG = 100.0;
-    // REVERSE maps logical 0.5 -> 0.2183098592 to physical 0.5 -> 0.7816901408: 1500 -> 2063 us, 100 deg CW.
+    // Logical position angles are BEFORE the REVERSE direction: closed 177.5 deg -> open 77.5 deg.
+    // REVERSE maps logical 0.5 -> 0.2183098592 to physical 0.5 -> 0.7816901408: 1500 -> 2063 us,
+    // which is 177.5 deg -> 277.5 deg (100 deg CW) in the increasing-PWM-clockwise convention.
     public static final double OPEN_ANGLE_DEG = CLOSED_ANGLE_DEG - GATE_OPEN_TRAVEL_DEG;
     public static final double CLOSED_POSITION = CLOSED_ANGLE_DEG / SERVO_TRAVEL_DEG;
     public static final double OPEN_POSITION = OPEN_ANGLE_DEG / SERVO_TRAVEL_DEG;
+    /** Physical shaft angles after REVERSE: the physical shaft travels 177.5 -> 277.5 deg (closed -> open). */
+    public static final double CLOSED_PHYSICAL_ANGLE_DEG = SERVO_TRAVEL_DEG - CLOSED_ANGLE_DEG;
+    public static final double OPEN_PHYSICAL_ANGLE_DEG = SERVO_TRAVEL_DEG - OPEN_ANGLE_DEG;
+    public static final double CLOSED_PHYSICAL_POSITION = 1.0 - CLOSED_POSITION;
+    public static final double OPEN_PHYSICAL_POSITION = 1.0 - OPEN_POSITION;
     public static final double TRIGGER_DEADBAND = 0.1;
-    // Catalog reference only; the loaded speed has not been measured. The gate is powered from the 6 V
-    // injector, so the 6.0 V column applies (0.090 s/60 deg -> 0.15 s for the 100-degree swing).
+    // The gate is powered from the 6 V injector, so the 6.0 V column applies
+    // (0.090 s/60 deg -> 0.15 s for the 100-degree swing). The team accepted this rated 6 V travel
+    // as the real gate delay instead of a separate loaded stopwatch measurement.
     public static final double SECONDS_PER_60_DEG_AT_6V = AxonMiniPlus.SECONDS_PER_60_DEG_AT_6V;
     public static final double RATED_OPEN_TRAVEL_SECONDS = GATE_OPEN_TRAVEL_DEG
             / 60.0 * SECONDS_PER_60_DEG_AT_6V;
-    // Operator-requested feed delay, not an additional servo settling allowance. It was tuned on the
-    // faster goBILDA (0.043 s/60 deg); the MINI+ rated 100-degree travel is RATED_OPEN_TRAVEL_SECONDS
-    // (0.15 s at 6.0 V), so re-measure this delay on the robot before relying on timed feeds.
-    public static final double FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS = 0.10;
+    // Extra pause after the rated gate swing before the transfer runs (2026-12-18): 0.10 s.
+    public static final double EXTRA_FEED_PAUSE_AFTER_OPEN_SECONDS = 0.10;
+    // Command-to-feed delay = Axon MINI+ 6 V rated 100-degree travel (0.15 s) plus the 0.10 s pause
+    // after the gate is open, not the old 0.10 s tuned on the faster goBILDA (0.043 s/60 deg).
+    // There is no gate position feedback.
+    public static final double FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS = RATED_OPEN_TRAVEL_SECONDS
+            + EXTRA_FEED_PAUSE_AFTER_OPEN_SECONDS;
 
     private final Servo servo;
     private boolean open = false;
@@ -110,7 +121,9 @@ public class GateSubsystem {
                 RATED_OPEN_TRAVEL_SECONDS);
         telemetry.addData("Gate Command-to-Feed Delay (s)", feedDelaySeconds);
         telemetry.addData("Gate Feed Allowed", isOpenForFeeding());
-        telemetry.addData("Gate Target (deg)", "%.1f (%s)",
+        telemetry.addData("Gate Target Logical Angle (deg, pre-REVERSE)", "%.1f (%s)",
                 open ? OPEN_ANGLE_DEG : CLOSED_ANGLE_DEG, open ? "OPEN" : "CLOSED");
+        telemetry.addData("Gate Target Physical Shaft Angle (deg)", "%.1f (%s)",
+                open ? OPEN_PHYSICAL_ANGLE_DEG : CLOSED_PHYSICAL_ANGLE_DEG, open ? "OPEN" : "CLOSED");
     }
 }

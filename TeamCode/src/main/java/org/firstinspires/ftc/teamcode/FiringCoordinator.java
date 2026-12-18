@@ -9,6 +9,7 @@ public final class FiringCoordinator {
     private State state = State.IDLE;
     private double entered, stableSince = Double.NaN;
     private boolean gateOpen, feeding, committed;
+    private double continuousTightSince = Double.NaN;
     private boolean previousManual;
     private int attempts;
     private String reason = "Idle";
@@ -20,6 +21,11 @@ public final class FiringCoordinator {
         this.gateTravelSeconds = gateTravelSeconds; this.feedToExitSeconds = feedToExitSeconds;
         this.feedWindowSeconds = feedWindowSeconds; this.recoverySeconds = recoverySeconds; this.stableSeconds = stableSeconds;
     }
+    /**
+     * Start time of the current unbroken tight-tracking run, or NaN when checks are not continuously tight.
+     * The shot coordinator supplies it so a driver who waits for READY does not wait again after pressing LT.
+     */
+    public void setContinuousTightSince(double since) { continuousTightSince = since; }
     public void update(double now, boolean auto, boolean manual, boolean inhibit, boolean flywheelStop,
                        boolean hardValid, boolean tightTracking, boolean looseTracking, String rejection) {
         gateOpen = feeding = false;
@@ -43,7 +49,8 @@ public final class FiringCoordinator {
         }
         if (state == State.PREPARING) {
             if (manual || tightTracking) {
-                if (Double.isNaN(stableSince)) stableSince = now;
+                if (Double.isNaN(stableSince)) stableSince = Double.isFinite(continuousTightSince)
+                        && continuousTightSince <= now ? continuousTightSince : now;
                 if (manual || now - stableSince >= stableSeconds) enter(State.GATE_OPENING, now, "Gate command-to-feed delay");
             } else { stableSince = Double.NaN; reason = "Waiting for stable turret / hood / RPM"; }
         }

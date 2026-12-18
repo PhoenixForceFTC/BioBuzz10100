@@ -13,28 +13,29 @@ public class ShotCalibrationTest {
         double in = ShotCalibration.METERS_PER_INCH;
         assertTrue(p.calibrated);
         assertEquals(ShootingConfiguration.CALIBRATION_GEOMETRY_ID, p.geometryId);
-        double[][] measured = {{12, 2860, 12}, {24, 2920, 8}, {36, 3010, 5}, {48, 3220, 5}, {60, 3220, 0}};
+        double[][] measured = {{12, 2830, 15.5}, {24, 2780, 10}, {36, 2840, 7.5}, {48, 3080, 4.5}, {60, 3230, 0}};
         for (double[] r : measured) {
             assertEquals(r[1], p.sample(r[0] * in).rpm, 1e-9);
             assertEquals(r[2], p.sample(r[0] * in).hoodDeg, 1e-9);
         }
-        assertEquals(2890, p.sample(18 * in).rpm, 1e-9);   // halfway 12-24 in
-        assertEquals(10, p.sample(18 * in).hoodDeg, 1e-9);
-        assertEquals(2965, p.sample(30 * in).rpm, 1e-9);   // halfway 24-36 in
-        assertEquals(6.5, p.sample(30 * in).hoodDeg, 1e-9);
-        assertEquals(3115, p.sample(42 * in).rpm, 1e-9);
-        assertEquals(5, p.sample(42 * in).hoodDeg, 1e-9);
-        assertEquals(3220, p.sample(54 * in).rpm, 1e-9);
-        assertEquals(2.5, p.sample(54 * in).hoodDeg, 1e-9);
+        assertEquals(2805, p.sample(18 * in).rpm, 1e-9);   // halfway 12-24 in
+        assertEquals(12.75, p.sample(18 * in).hoodDeg, 1e-9);
+        assertEquals(2810, p.sample(30 * in).rpm, 1e-9);   // halfway 24-36 in
+        assertEquals(8.75, p.sample(30 * in).hoodDeg, 1e-9);
+        assertEquals(2960, p.sample(42 * in).rpm, 1e-9);
+        assertEquals(6, p.sample(42 * in).hoodDeg, 1e-9);
+        assertEquals(3155, p.sample(54 * in).rpm, 1e-9);
+        assertEquals(2.25, p.sample(54 * in).hoodDeg, 1e-9);
         // Beyond the measured ends the nearest end segment's line continues.
-        assertEquals(2830, p.sample(6 * in).rpm, 1e-9);    // 12-24 in line: +60 RPM / -4 deg per 12 in
-        assertEquals(14, p.sample(6 * in).hoodDeg, 1e-9);
-        assertEquals(2800, p.sample(0).rpm, 1e-9);
-        assertEquals(16, p.sample(0).hoodDeg, 1e-9);
-        assertEquals(3220, p.sample(72 * in).rpm, 1e-9);   // 48-60 in line: RPM flat, -5 deg per 12 in
+        assertEquals(2855, p.sample(6 * in).rpm, 1e-9);    // 12-24 in line: -50 RPM / -5.5 deg per 12 in
+        assertEquals(18.25, p.sample(6 * in).hoodDeg, 1e-9);
+        assertEquals(2880, p.sample(0).rpm, 1e-9);
+        assertEquals(21, p.sample(0).hoodDeg, 1e-9);
+        assertEquals(3380, p.sample(72 * in).rpm, 1e-9);   // 48-60 in line: +150 RPM / -4.5 deg per 12 in
         assertEquals(0, p.sample(72 * in).hoodDeg, 1e-9);   // clamped at hood home
+        assertEquals(3680, p.sample(96 * in).rpm, 1e-9);
         assertEquals(0, p.sample(96 * in).hoodDeg, 1e-9);
-        assertEquals(3220, p.sample(1000 * in).rpm, 1e-9);
+        assertEquals(4700, p.sample(1000 * in).rpm, 1e-9);  // clamped at flywheel target ceiling
         assertNull(p.sample(-1));
         assertNull(p.sample(Double.NaN));
     }

@@ -9,7 +9,8 @@ It initializes the intake, both transfer motors, full sensor, gate, turret servo
 turret encoder, flywheel and the turret Limelight, plus the Pinpoint when one is
 configured. It does not initialize the drivetrain or depollinator. Use Gamepad 1;
 Gamepad 2 has the competition manual feed (RT), inhibit (LT) and bumpers plus the
-flywheel tuning controls and the hive selector. The status lights and the Pinpoint
+hive selector; flywheel fusion gains and the bang-bang threshold are live in FTC
+Dashboard, and GP2 X resets them. The status lights and the Pinpoint
 are optional and only reported when missing; without them the bench still runs, it
 just cannot localize.
 
@@ -32,6 +33,15 @@ The intake runs the requested power directly in every OpMode; the intake jam
 full power (`RUN_WITHOUT_ENCODER`) for loading, the intake-forward override, the
 0.5 s fourth-ball run-on and shot feeding. Its own encoder is read only for the
 "Transfer Stage 1 Speed (RPM, motor encoder)" telemetry line.
+
+**Adjustable transfer power (December 18, 2026).** The bench Dashboard field
+`TRANSFER_POWER` sets the forward stage-1 power for loading and feeding, bounded
+0..1 each loop and defaulting to 1.0 (full). GP2 D-pad up/down changes it by +0.10 /
+-0.10 per press (clamped 0..1, rounded to two decimals). Live edits apply on the next
+loop and do not change the competition TeleOps or autonomous (they still use
+`TransferSubsystem.TRANSFER_POWER`). The GP1 RB + LB purge still reverses both
+linked motors at full power (`TransferSubsystem.REVERSE_POWER`). Telemetry shows
+`Transfer power setting` and the Dashboard packet includes `Transfer power`.
 
 Simulation decision: the fixture now drives the `intake_motor` encoder from physical
 turret yaw. The Mechanisms and both competition-wrapper scenarios assert that stage 1
@@ -60,7 +70,8 @@ B until GP1 B became a bench-only manual feed).
 `led_intake` shows the estimated ball count (WHITE 0, RED 1, ORANGE 2, YELLOW 3, GREEN 4),
 shared with competition TeleOp and autonomous; it blinks WHITE while a shot actually feeds,
 then returns to the 0-ball WHITE. On the bench, the Dashboard exposes `BALL_SPIKE_DELTA_AMPS` and
-`BALL_SPIKE_MIN_AMPS`; the detailed telemetry shows the learned free-run current, the
+`BALL_SPIKE_MIN_AMPS` (defaults 1.0 A delta and 1.5 A minimum, final team values);
+the detailed telemetry shows the learned free-run current, the
 sensor/current counts and the last event. Raise the threshold if free-run noise counts a
 ball; lower it if a ball entry is missed. The sensor blip is the primary signal and the
 current bump covers a missed blip. The intake current is sampled at 20 Hz, so a very short
@@ -93,10 +104,11 @@ is the same `PoseHistory` acquisition/drift/re-localization path the competition
 uses, so the bench pose and range are what competition aim would see, without adding a
 second firing coordinator to the bench.
 
-`led_status` (the third light) shows localization: GREEN = localized and the camera
+`led_status` (the third light) shows bench camera localization: BLUE = localized and the camera
 confirmed the pose within the last 2 s, ORANGE = field pose known but the camera has not
 confirmed recently (turret moving, hive out of view, or a hive just selected), YELLOW =
-turret homing, RED = homing fault. INIT localizes too, but camera frames only count after
+turret homing, RED = homing fault. (Competition and autonomous use GREEN for any fresh
+field pose; see [CompetitionTeleOp.md](CompetitionTeleOp.md).) INIT localizes too, but camera frames only count after
 the turret is homed, because the encoder zero defines the capture-time yaw.
 
 Bench notes:
@@ -136,17 +148,19 @@ band and made continuous fire feel staggered.
 | Hold GP1 B or GP2 RT | Manual feed (GP1 B is bench-only; competition uses GP1 A / GP2 RT): open the gate and run the transfer at once, bypassing homing/RPM/aim readiness (works with the flywheel off) |
 | Hold GP2 LT | Inhibit: force the gate closed and stop the transfer; overrides every feed without disarming |
 | Tap Y / A | Increase / decrease flywheel output RPM by 100 |
-| Tap D-pad right / left | Increase / decrease flywheel output RPM by 10 (fine); all RPM steps clamp to 0..4285.714 flywheel RPM; starts at 3000 RPM |
+| Tap D-pad right / left | Increase / decrease flywheel output RPM by 10 (fine); all RPM steps clamp to 0..4700 flywheel RPM; starts at 3000 RPM |
 | D-pad up / down | Lower / raise launch elevation by 0.5 degrees per press |
 | Right stick X | Rotate turret; release holds its target |
 | Tap GP2 left stick left / right | Select the **RED** / **BLUE** hive for the range line (one step per press) |
 | Tap GP2 left stick up / down | Select the **FAR** / **AUDIENCE** cell for the range line (one step per press) |
+| Tap GP2 D-pad up / down | Increase / decrease forward transfer power by 0.10 (clamped 0..1; default 1.00; purge stays full reverse) |
 | X | Rehome yaw and hood when bumpers and triggers are released |
+| GP2 X | Reset fusion kS/kV/kP and the bang-bang threshold to their initial settings (not RPM) |
 | GP1 Back | Stop intake, transfer and flywheel and close gate; release Back, B, bumpers and triggers to resume |
-| Press GP1 left stick | Toggle **open-loop max**: RT then runs the flywheel at full power (full battery voltage, `RUN_WITHOUT_ENCODER`, no velocity loop); press again to return to the selected controller. Toggling stops the flywheel and closes the gate like a controller switch |
+| Press GP1 left stick | Toggle **open-loop max**: RT then runs the flywheel at full power (full battery voltage, `RUN_WITHOUT_ENCODER`, no velocity loop); press again to return to fusion. Toggling stops the flywheel, closes the gate and resets feed measurements |
 
 Each button acts once per press. RPM changes apply on the next loop; a change of
-up to 133 RPM does not interrupt a feed already running (see below), but a new shot
+up to 160 RPM does not interrupt a feed already running (see below), but a new shot
 requalifies at the new target.
 
 **Automatic shot readiness.** RT + LT requires a homed turret, measured flywheel
@@ -157,7 +171,7 @@ complete, the yaw stick released and no RPM or hood change this loop, all holdin
 the shared 0.15-second ready delay. The gate and stage 1 then start together, as in
 competition. Feeding continues, with no timed window or recovery pause,
 while the competition's looser continuation check holds: yaw error within 3 degrees,
-hood settled and flywheel within 133 output RPM of the target. If that is lost the
+hood settled and flywheel within 160 output RPM of the target. If that is lost the
 gate closes, the coordinator records RECOVERY, and the shot requalifies the full
 0.15 s before reopening. Releasing either trigger, pressing B, losing home or GP2 LT
 stops feeding. Bench readiness does not include an aim solution: the turret is manual and
@@ -167,7 +181,7 @@ launched balls.
 
 **Manual feed (GP1 B or GP2 RT)** opens the gate and runs the transfer at
 full forward power while held, with no readiness, feed window or recovery. GP2 LT, GP1 Back,
-STOP and controller switches retain priority; startup and controller switches still require
+STOP and open-loop switches retain priority; startup and open-loop switches still require
 releasing the motor controls to re-arm. A manual feed with RT released feeds with the
 flywheel off (there is no bench idle); hold RT first to shoot at the selected RPM.
 
@@ -180,9 +194,9 @@ Simulation decision for the competition shooting port (November 19, 2026): run
 `Mechanisms`. The four actual-bench scenarios now check, through the real OpMode, that
 the gate and both linked transfer motors start together with automatic collection
 paused (`benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`), the GP2 RT
-manual feed with the flywheel off, the GP2 LT inhibit and B stop/re-arm
+manual feed with the flywheel off, the GP2 LT inhibit and GP1 Back stop/re-arm
 (`benchManualFeedAndInhibitFollowCompetitionThroughActualOpMode`), fusion regulation
-from START and the GP2 B switch to PIDF
+from START and the former GP2 B switch to PIDF (removed 2026-12-16)
 (`benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode`), and +/-10 RPM fine
 steps in telemetry (`benchActualOpModeStartsAndStopsSafely`). These scenarios had been
 failing in INIT since at least November 18 because FTC Dashboard's static setup needs
@@ -213,66 +227,74 @@ assertions; the fixture was left at the measured 6100 RPM. `IntakeShooterTestCon
 (21), `CompetitionFeedControllerTest` and `FiringCoordinatorTest` pass. `Competition` was not
 rerun: no shared competition class changed. Physical ball spacing still needs robot testing.
 
-The flywheel starts with the bang-bang + feedforward fusion controller, the
-competition TeleOp's `MecanumTeleOp.FLYWHEEL_CONTROLLER` (it started with PIDF until
-November 19, 2026). **Tap GP2 B** to switch between fusion and the FTC SDK's encoder
-velocity PIDF controller in `RUN_USING_ENCODER` mode.
-Switching stops the motors and closes the gate; release GP1/GP2 B, bumpers and triggers
-to re-arm, then hold RT again. A held GP2 B toggles only once. The selected RPM and
-both controllers' tuning are retained, while comparison measurements reset.
+The flywheel uses only the bang-bang + feedforward fusion controller, the
+competition TeleOp's `MecanumTeleOp.FLYWHEEL_CONTROLLER` with the competition tuned
+defaults. The earlier GP2 B switch between fusion and the FTC SDK's encoder velocity
+PIDF controller in `RUN_USING_ENCODER`, the PIDF Dashboard fields and the GP2
+PIDF gain controls were removed December 16, 2026. There is no controller toggle in
+the bench now; it stays on fusion (or open-loop max below) for the whole run. GP2 X
+resets the fusion kS/kV/kP and the bang-bang threshold to their initial settings.
+The selected RPM and the live fusion tuning are retained.
 
-**Open-loop max (GP1 left-stick press)** bypasses both controllers: while RT is held,
-`TurretSubsystem.runShooterOpenLoop(1.0)` applies full power with the motor in
-`RUN_WITHOUT_ENCODER`, so speed depends on battery voltage and load. The encoder is still
-read for telemetry and readiness. RPM readiness becomes "measured at or above the selected
-RPM", so RT + LT auto shots still wait for spin-up; manual feed is unchanged. The next
-closed-loop command or stop restores the selected controller's run mode (PIDF goes back to
-`RUN_USING_ENCODER`).
+**Open-loop max (GP1 left-stick press)** bypasses the fusion controller: while RT is
+held, `TurretSubsystem.runShooterOpenLoop(1.0)` applies full power with the motor in
+`RUN_WITHOUT_ENCODER`, so speed depends on battery voltage and load. The encoder is
+still read for telemetry and readiness. RPM readiness becomes "measured at or above the
+selected RPM", so RT + LT auto shots still wait for spin-up; manual feed is unchanged.
+The next closed-loop command or stop restores the fusion command.
 
 Fusion uses `RUN_WITHOUT_ENCODER` (encoder readings still work) and runs every main
 loop, including recovery, using one cached velocity sample per loop:
 
-- **Speed error above 80 motor ticks/s (about 171 flywheel RPM):** bang-bang. Full
-  power when slow, zero power (FLOAT coast) when fast. There is no reverse braking.
-- **Error within 80 ticks/s:** feedforward, `kS + kV * target + kP * error`, scaled by
-  `12 V / battery`. `kS` overcomes static friction, `kV` holds the target speed and
+- **Speed error above the bang-bang threshold** (default 60 motor ticks/s, about 92
+  flywheel RPM; live Dashboard field `FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND`,
+  bounded 0..3070.667 motor ticks/s): bang-bang. Full power when slow, zero power (FLOAT coast) when
+  fast. There is no reverse braking.
+- **Error within the threshold:** feedforward, `kS + kV * target + kP * error`, scaled
+  by `12 V / battery`. `kS` overcomes static friction, `kV` holds the target speed and
   `kP` is a small correction for the remaining error.
 
-Starting values: `kS` 0.04 and `kP` 0.0021 are the team-tuned gains from November 20, 2026
-(about 14 V); `kV` is 0.000378, refit December 7, 2026 from the free speed (5430-5464 RPM at
-12 V) and a 3000 RPM hold (`Fusion power` 0.499 at 13.7 V = 0.570 at 12 V). The November 20
-kV was 0.00038404662763466; an earlier 0.000366 omitted the kS offset at the hold and
-commanded 0.552 at 3000 RPM. These are motor power at
-12 V; `kV` and `kP` are per motor tick/s. The competition TeleOps use the same values. Edit
-`FUSION_KS`, `FUSION_KV` and `FUSION_KP` live in Dashboard. Releasing RT or stopping
+Final values (December 17, 2026): `kS` 0.06, `kV` 0.00036136164133738 and `kP` 0.0015,
+with a 60 motor ticks/s bang-bang threshold. They replace the November 20, 2026 gains
+(kS 0.04, kP 0.0021) and the December 7 kV refit (0.000378; before that,
+0.00038404662763466). These are motor power at
+12 V; `kV` and `kP` are per motor tick/s. The competition TeleOps, autonomous and this
+bench use the same values. Edit `FUSION_KS`, `FUSION_KV`, `FUSION_KP` and
+`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` live in Dashboard. Releasing RT or stopping
 commands zero power and coasts in FLOAT. The command never opposes the spin
 direction, so lowering the target by 200 RPM or more simply coasts down to the
-band, which takes longer than a powered brake would. PIDF remains P=40, I=0, D=0 with
-voltage-compensated F. The GP2 D-pad and Y/A tuning controls only affect PIDF;
-GP2 X resets both controllers' gains.
+band, which takes longer than a powered brake would. The bench has no PIDF path;
+other turret diagnostics still default to PIDF (P=40, I=0, D=0 with
+voltage-compensated F). GP2 X resets both the gains and the threshold; changing
+either does not stop the motor or reset measurements.
 
-Actual/selected RPM, active controller, fusion zone (BANG-BANG or FEEDFORWARD),
-commanded power and error in ticks/s, lowest RPM in the last/current feed, and
+Actual/selected RPM, active controller (bench always
+`BANG_BANG_FUSION`), fusion zone (BANG-BANG or FEEDFORWARD),
+commanded power and error in ticks/s plus the tuned kS/kV/kP and bang-bang threshold,
+lowest RPM in the last/current feed, and
 elapsed/last return to RPM tolerance (seconds) are displayed. Return time also
 includes spin-up, and ends at first entry into the RPM tolerance, before the
-separate stable-readiness check. Compare controllers at the same target, battery
-condition and ball supply. Feed/recovery timing and RPM interlocks are identical
-for both controllers. Full power cannot compensate for insufficient motor power
-under sustained load. If the zone keeps flipping between BANG-BANG and FEEDFORWARD
-while holding a target, the feedforward is too far off to stay inside the band:
-correct `kV` (or `kS`) before raising `kP`.
+separate stable-readiness check. To compare bang-bang and feedforward behavior at the
+same target, battery condition and ball supply, change
+`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` in Dashboard: a lower threshold makes more
+errors bang-bang, a higher threshold keeps more error in the feedforward law. Feed/recovery
+timing and RPM interlocks are identical across the threshold. Full power cannot
+compensate for insufficient motor power under sustained load. If the zone keeps
+flipping between BANG-BANG and FEEDFORWARD while holding a target, the feedforward is
+too far off to stay inside the band: correct `kV` (or `kS`) before raising `kP`.
+Comparing against hub PIDF now requires a separate diagnostic OpMode or build.
 
 The installed hood uses increasing PWM to lower away from its upper stop: home
-is 0.578873 and full downward travel is approximately 0.747887. D-pad Up increases
+is 0.618310 and full downward travel is approximately 0.787324. D-pad Up increases
 travel; Down returns toward home and does nothing if already at home. Both angle
 commands and raw servo commands are bounded to the permitted side of home. Verify
 with one Up press and then one Down press before attempting the full range.
 
-The goBILDA 5203 Yellow Jacket 6000 RPM motor drives the flywheel through a 20T motor pulley and a 28T flywheel pulley (2026-12-14).
-The flywheel turns 20/28 (0.7142857) of the motor (28 motor revs per 20 flywheel revs); the configured free-speed estimate and target cap
-are 4285.714 flywheel RPM. The motor encoder remains 28 counts/rev. The bench has no idle (the
+The goBILDA 5203 Yellow Jacket 6000 RPM catalog motor drives the flywheel through a 20T motor pulley and a 28T flywheel pulley (2026-12-14).
+The flywheel turns 20/28 (0.7142857) of the motor (28 motor revs per 20 flywheel revs); the reported installed maximum and target cap
+is 4700 flywheel RPM at 14.05 V, equivalent to 6580 motor RPM. The motor encoder remains 28 counts/rev. The bench has no idle (the
 competition TeleOp's 3000 RPM idle is competition-only). The RT selected target starts
-at the competition manual RPM, 3000 (`MecanumTeleOp.FLYWHEEL_IDLE_RPM`; it was 2800,
+at the competition idle RPM, 3000 (`MecanumTeleOp.FLYWHEEL_IDLE_RPM`; it was 2800,
 then briefly 3500, on November 19, 2026). Calibration displays flywheel output RPM. It does not save session files.
 
 Turret PWM direction is reversed for the reported mounting so the right stick
@@ -282,7 +304,7 @@ servos still hold position using their internal controllers, and the Through-Bor
 encoder still reports angle/rate and qualifies initial feed readiness. Check that
 physical clockwise motion increases the displayed robot heading. If it does not,
 verify encoder sign before enabling external correction. Only `Test: Turret` uses
-B to toggle optional correction; B in this combined test remains the motor stop.
+B to toggle optional correction; in this combined test GP1 Back is the motor stop.
 
 If RT spins the flywheel but RT + LT does not feed, read **FEED STATUS** at the top
 of telemetry. It identifies missing trigger input, a held GP2 LT inhibit, required homing,
@@ -346,13 +368,48 @@ STOP or a loop exception attempts to stop every motor and close the gate.
 Verification of the hive range line (December 6, 2026): `:TeamCode:testDebugUnitTest`
 and `:TeamCode:assembleDebug` pass, including the new `HiveLocalizerTest` (acquisition from
 the visible hive, range to a different selected hive, hive change without losing the field
-pose, camera loss keeping odometry but dropping the green light, and no localization before
+pose, camera loss keeping odometry but dropping the camera-confirmed blue light, and no localization before
 the turret is homed). `MechanismsSimTest` was run with the bench fixture still lacking a
 Pinpoint and camera: 9 of 11 passed, including the bench start/stop and manual feed/inhibit
 scenarios, so the OpMode still runs and reports localization OFFLINE. The two failures
 (`bench-transfer-cycle` and `bench-fusion`) reproduce byte-for-byte on the unmodified tree,
 so they are pre-existing and unrelated to this change. No robot deployment
-or physical localization accuracy was verified; the camera mount, tag geometry and Pinpoint
-placement still need the physical checks in [the tuning checklist](TuningVerificationChecklist.md).
+or physical localization accuracy was verified; the team marked Pinpoint pod signs, offsets and
+calibration as expected on 2026-12-17. The camera mount and tag geometry still need the physical
+checks in [the tuning checklist](TuningVerificationChecklist.md).
 
-See [shared motor baseline, PIDF tuning and hood reference](ShooterVelocityTuning.md) for the 4285.714 flywheel RPM target cap, GP2 live tuning controls, and calibration compatibility.
+See [shared motor baseline, fusion tuning and hood reference](ShooterVelocityTuning.md) for the 4700 flywheel RPM target cap, live Dashboard fusion tuning and threshold, and calibration compatibility.
+
+## December 16, 2026: bench PIDF path removed, fusion-only with live threshold
+
+The bench OpMode (`Test: Intake + Index + Shooter`) now uses only the competition
+bang-bang + feedforward fusion controller; its PIDF fields, gain controls, GP2 B
+controller toggle and PIDF telemetry/packets were removed. The Dashboard exposes
+`FUSION_KS`, `FUSION_KV`, `FUSION_KP` and
+`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` (bounded 0..3070.667 motor ticks/s, default 60)
+with GP2 X resetting all four; live edits apply to the bench turret and do not stop
+the flywheel. The tuned defaults stay the competition values.
+
+Verification: `:TeamCode:testDebugUnitTest :TeamCode:assembleDebug` passed (51 suites
+/ 413 tests, 0 failures/errors/skips) and full `:TeamCode:simTeleOpTest` passed (6
+suites / 51 tests), including the updated bench fusion scenario (fusion from START,
+GP2 B inert, no PIDF telemetry, unchanged hold/feed timing). No robot run or
+deployment; see [ShooterVelocityTuning.md](ShooterVelocityTuning.md) and
+[TeleOpVerificationMatrix.md](TeleOpVerificationMatrix.md).
+
+## Reported flywheel maximum: 4700 output RPM at 14.05 V
+
+The bench and competition flywheel target cap is now 4700 flywheel output RPM at
+14.05 V, equivalent to 6580 motor RPM through the 20T:28T belt (3070.667 motor encoder
+ticks/s; 28 ticks/rev). This supersedes the catalog-derived 6000 motor RPM (4285.714
+output RPM) cap and the November 20, 6100 motor RPM at 14 V observation. RPM
+selections still clamp to 0..4700 flywheel RPM in both the OpMode and the controller;
+the live Dashboard bang-bang threshold is bounded to 0..3070.667 motor ticks/s. The
+final 60 ticks/s threshold, fusion gains and 100/160 RPM readiness and continuation
+tolerances are unchanged.
+
+Verification: `:TeamCode:testDebugUnitTest :TeamCode:assembleDebug` passed (51 suites
+/ 413 tests, 0 failures/errors/skips), full `:TeamCode:simTeleOpTest` passed (6 suites
+/ 51 tests), and `:TeamCode:lintDebug` passed. No robot run or physical deployment;
+see [ShooterVelocityTuning.md](ShooterVelocityTuning.md) for the conversion and
+verification details.

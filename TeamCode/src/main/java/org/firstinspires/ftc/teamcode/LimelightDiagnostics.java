@@ -23,7 +23,7 @@ public final class LimelightDiagnostics {
         telemetry.addData("Usable metric poses", "%d / %d (not field localization)", usable, observation.tags.size());
         for (TagObservation tag : observation.tags) {
             telemetry.addData("Metric tag " + tag.id,
-                    "right %.3f down %.3f forward %.3f m | area %.3f%% | usable %s",
+                    "right %.3f down %.3f forward %.3f m | ta %.4f | usable %s",
                     tag.x,tag.y,tag.z,tag.area,tag.usable());
             telemetry.addData("Tag " + tag.id + " R/P/Y (deg), facing",
                     "%.1f / %.1f / %.1f | %.3f (> %.2f) | %s",

@@ -193,8 +193,13 @@ public final class AutonomousCommands {
             double seconds = seconds(a);
             return instant(() -> robot.showLights(color, seconds), "lights");
         });
-        command("collectPollen", "drive,intake,transfer,gate,pollenCamera", "seconds", (a,c) ->
-                collect(number(a,"seconds",28.0,.001,28)));
+        command("collectPollen", "drive,intake,transfer,gate,pollenCamera", "seconds", (a,c) -> {
+            // Refuse clearly while pollen calibration is ineligible instead of driving stage-1 loading.
+            String ineligible = robot.vision == null ? "Pollen camera unavailable" : robot.vision.calibrationIneligibility();
+            if (ineligible != null)
+                throw new IllegalArgumentException("collectPollen: pollen calibration ineligible: " + ineligible);
+            return collect(number(a,"seconds",28.0,.001,28));
+        });
         command("pollenVisionEnable", "pollenCamera", "", (a,c) -> instant(() -> {
             robot.vision.setEnabled(true); robot.pollenSnapshot=null;
         }, "pollenCamera"));
@@ -455,7 +460,8 @@ public final class AutonomousCommands {
         PollenPathFollower navigation = new PollenPathFollower(robot.drive);
         Command duration = timed(seconds, () -> {
             stopFeed(); navigation.stop();
-            MotionSample p=robot.drive.sample(); navigator.start(robot.nanoTime(),p.x*1000,p.y*1000); out.loading(true);
+            MotionSample p=robot.drive.sample(); navigator.start(robot.nanoTime(),p.x*1000,p.y*1000);
+            out.loading(false); // Stage-1 loading starts only after hardware/calibration are ready.
         }, navigator::isFinished, null, lease -> {
             navigator.stop(robot.nanoTime());
             RobotShutdown.stopAll(
@@ -466,9 +472,14 @@ public final class AutonomousCommands {
         Command collection = new CommandBuilder().requiring(duration.requirements()).setStart(duration::start)
                 .setExecute(() -> {
                     long now=robot.nanoTime(); MotionSample p=robot.drive.sample();
-                    navigator.update(now,robot.pollenSnapshot == null ? null : robot.pollenSnapshot.target,
-                            p.x*1000,p.y*1000,Math.toDegrees(p.heading),
-                            robot.drive.ready(now*1e-9) && robot.pollenSnapshot != null && robot.pollenSnapshot.autonomousReady,robot.transfer.isFull());
+                    PollenVision.Snapshot snapshot = robot.pollenSnapshot;
+                    boolean hardwareReady = robot.drive.ready(now*1e-9) && snapshot != null && snapshot.cameraReady;
+                    boolean calibrationReady = snapshot != null && snapshot.calibrationEligible;
+                    navigator.update(now, snapshot == null ? null : snapshot.target,
+                            p.x*1000,p.y*1000,Math.toDegrees(p.heading), hardwareReady, calibrationReady,
+                            snapshot == null ? "Pollen snapshot unavailable" : snapshot.calibrationStatus,
+                            robot.transfer.isFull());
+                    out.loading(navigator.isActive());
                     out.intake(navigator.getIntakePower()); robot.collectionStatus=navigator.getState()+": "+navigator.getStatus();
                     navigation.update(navigator,now);
                 }).setDone(duration::done).setEnd(reason -> {

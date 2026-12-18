@@ -39,8 +39,12 @@ public class TeleOpIntegrationPolicyTest {
         a.reset(); assertEquals(0, a.yawDeg(), 0); assertEquals(0, a.hoodDeg(), 0); assertEquals(0, a.rpm(), 0);
     }
     private static TurretSubsystem homedTurret(double[] clock) {
+        return homedTurret(clock, new org.horizon36596.simloop.fakehardware.FakeMotor(2800, 8, 28));
+    }
+    private static TurretSubsystem homedTurret(double[] clock,
+            org.horizon36596.simloop.fakehardware.FakeMotor shooter) {
         org.horizon36596.simloop.fakehardware.FakeHardwareMap map = new org.horizon36596.simloop.fakehardware.FakeHardwareMap();
-        map.register("turret_motor", new org.horizon36596.simloop.fakehardware.FakeMotor(2800, 8, 28));
+        map.register("turret_motor", shooter);
         map.register("turret_encoder", new org.horizon36596.simloop.fakehardware.FakeMotor(2800, 8, 28));
         map.register("turret_servo_1", new org.horizon36596.simloop.fakehardware.FakeServo());
         map.register("turret_servo_2", new org.horizon36596.simloop.fakehardware.FakeServo());
@@ -66,6 +70,46 @@ public class TeleOpIntegrationPolicyTest {
                 new ShotProfile.Row(.2, hoodDeg, 2800), new ShotProfile.Row(5, hoodDeg, 2800));
     }
 
+    @Test public void automaticReadinessWaitsForStableChecksAndFeedsAsSoonAsReady() {
+        double[] clock = {0};
+        org.horizon36596.simloop.fakehardware.FakeMotor shooter = new org.horizon36596.simloop.fakehardware.FakeMotor(2800, 8, 28);
+        TurretSubsystem turret = homedTurret(clock, shooter);
+        ShotCoordinator shots = teleOpShots(turret, constantHood(10));
+        shots.firing().configureFeedMode(0, true, ShootingConfiguration.FEED_WINDOW_SECONDS,
+                ShootingConfiguration.RECOVERY_SECONDS, ShootingConfiguration.READY_STABLE_SECONDS, true);
+        // Place the robot so the selected opening lies on the turret's home bearing (encoder reads 0 deg).
+        GoalTarget target = TeleOpFieldReference.target(TurretSubsystem.Alliance.RED, TurretSubsystem.HiveSide.AUDIENCE);
+        double bearing = ShootingConfiguration.MOUNT.zeroYaw;
+        double x = target.x - Math.cos(bearing) - ShootingConfiguration.MOUNT.pivot.x;
+        double y = target.y - Math.sin(bearing) - ShootingConfiguration.MOUNT.pivot.y;
+        int firstTight = -1, readyAt = -1, gateAt = -1, feedAt = -1;
+        for (int i = 0; i < 300; i++) {
+            clock[0] += .02; turret.update(clock[0]);
+            shots.update(clock[0], new MotionSample(clock[0], x, y, 0, 0, 0, 0, 0, .02, true, true, "test"),
+                    true, true, false, false, false);
+            turret.applyYawCommand(clock[0]);
+            shooter.update(.02);
+            ShotPlanner.Solution solution = shots.solution();
+            double yawError = solution.valid ? Math.abs(ShotReadiness.pointingErrorDegrees(
+                    Math.toDegrees(solution.yaw), turret.getEncoderAngleDegrees())) : Double.POSITIVE_INFINITY;
+            boolean tight = ShotReadiness.angleReady(yawError) && turret.isHoodTracking() && turret.isShooterAtSpeed();
+            if (tight && firstTight < 0) firstTight = i;
+            if (readyAt < 0 && shots.automaticTrackingReady()) readyAt = i;
+            if (gateAt < 0 && shots.firing().gateOpen()) gateAt = i;
+            if (feedAt < 0 && shots.firing().feeding()) feedAt = i;
+            if (readyAt >= 0 && feedAt >= 0) break;
+        }
+        assertTrue("checks never passed: valid=" + shots.solution().valid + " reason=" + shots.solution().reason
+                + " aim=" + shots.solution().aimable + " yaw=" + Math.toDegrees(shots.solution().yaw)
+                + " enc=" + turret.getEncoderAngleDegrees() + " hoodTracking=" + turret.isHoodTracking()
+                + " targetHood=" + turret.getTargetPitchDegrees() + " shooter=" + turret.isShooterAtSpeed()
+                + " rpm=" + turret.getShooterCurrentRpm() + "/" + turret.getTargetShooterRpm(), firstTight >= 0);
+        assertTrue("READY must wait for the 0.15 s stable interval: tight at " + firstTight + ", ready at " + readyAt,
+                readyAt >= firstTight && readyAt - firstTight >= 7);
+        assertEquals("the gate must open as soon as READY is shown", readyAt, gateAt);
+        assertTrue("the transfer must wait for the gate delay: gate at " + gateAt + ", feed at " + feedAt,
+                feedAt - gateAt >= Math.round(shots.firing().gateTravelSeconds / .02));
+    }
     @Test public void selectedCellDoesNotChatterWhileDrivingAlongTheMidline() {
         double[] clock = {0};
         TurretSubsystem turret = homedTurret(clock);
@@ -81,10 +125,10 @@ public class TeleOpIntegrationPolicyTest {
         assertEquals(TurretSubsystem.HiveSide.FAR, turret.getActiveHiveSide()); // Clearly on the far half: one switch.
     }
 
-    @Test public void hoodAndRpmTrimsAreOnlyAvailableWithACalibratedSolutionAndStayAdjustableOutOfRange() {
+    @Test public void hoodAndRpmTrimAvailabilityTracksCalibratedSolutionAndStaysAdjustableOutOfRange() {
         double[] clock = {0};
         TurretSubsystem turret = homedTurret(clock);
-        // An uncalibrated profile: auto aim sets yaw only, so GP2 keeps the manual hood/RPM.
+        // An uncalibrated profile: no calibrated automatic solution, so the idle RPM fallback applies.
         ShotCoordinator uncalibrated = teleOpShots(turret, ShotProfile.example());
         for (int i = 0; i < 5; i++) aimLoop(clock, turret, uncalibrated, -1.5, -.5);
         assertFalse(uncalibrated.solution().aimable);

@@ -193,7 +193,7 @@ The target is nominal: x = hive pivot ±12.75 in, y = opening offset, z = 59.5 i
 
 ### H7 — Shot table / vertical *(low for the angle trend)*
 
-Range and hood/RPM do not depend on yaw, so a vertical error should be range-dependent, not angle-dependent. The 2026-12-06 hood-home change still carries "revalidate these rows on the robot" (`ShootingConfiguration.java:44-49`); close it out, but it does not explain an angle trend.
+Range and hood/RPM do not depend on yaw, so a vertical error should be range-dependent, not angle-dependent. The 2026-12-17 hood-home correction still carries "revalidate these rows on the robot" (`ShootingConfiguration.java`); close it out, but it does not explain an angle trend.
 
 ### H8 — Encoder-correction reset / wrap corner cases *(low-medium; transient)*
 

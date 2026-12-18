@@ -27,7 +27,7 @@ Source of truth: `MecanumTeleOp` (both `RedMecanumTeleOp` / `BlueMecanumTeleOp` 
 | TeleOp control or behavior | Zenith action | Same code? | Difference / status |
 | --- | --- | --- | --- |
 | GP1 left stick (drive), right stick X (turn, full speed, no cap) | `path`, `driveHold`, `driveStop` | Pedro follower (`PedroDrive`), not `MecanumDrivetrain.driveRobotCentricRateLimited` | BY DESIGN. The reversal rate limiter is TeleOp-only. The TeleOp javadoc and `CompetitionTeleOp.md` claimed an RT turn cap the code does not have: **FIXED** (docs). |
-| GP1 B / X | `depollinatorHome` / `depollinatorDeploy` | `DepollinatorSubsystem.deploy()/home()` | OK |
+| GP1 LS / RS click | `depollinatorHome` / `depollinatorDeploy` | `DepollinatorSubsystem.deploy()/home()` | OK |
 | GP1 RT (auto-aim yaw, hood, RPM at the own cell on the robot's half) | `aim` with `side: NEAREST` | `ShotCoordinator` (`setFollowNearestCell`), `AutoAimAdjustments` | OK. Aim mode is `AUTONOMOUS_RELOCALIZING` (route tag corrections) vs TeleOp `TELEOP_ODOMETRY`: BY DESIGN ([plan](MatchAutonomousPlanCycle.md#autonomous-tag-relocalization)). |
 | GP1 RT with no calibrated solution: flywheel holds the manual RPM | `aim`, `volley`, `shoot` | was a gap: the auto left the flywheel at its last value (0 at START), so a `volley` FIRE fallback could feed into a stopped flywheel | **FIXED**: shared `CompetitionShotPipeline.holdManualRpmWithoutSolution`; the auto's manual RPM is the last positive `flywheelSetRpm`/`flywheelSpinUp`/`flywheelIdle`, else 3000. Test `automaticAimWithoutASolutionHoldsTeleOpsManualRpm`. |
 | GP1 RT + LT (fire when ready) | `volley`, `shoot` | shared `FiringCoordinator` (`CompetitionFeedController.firing()`, continuous) | OK |
@@ -43,7 +43,7 @@ Source of truth: `MecanumTeleOp` (both `RedMecanumTeleOp` / `BlueMecanumTeleOp` 
 | GP2 D-pad Right (clear trims) | `aimTrim` all 0, `aimOff` | same | OK |
 | GP2 X (rehome turret; also clears trims) | `turretHome` | `homeTurretAndZeroEncoder` | trims were kept: **FIXED** (`turretHome` clears them). Test `turretHomeClearsAutoAimTrimsLikeTeleOpGp2X`. |
 | GP2 D-pad Left (corner pose, then Limelight refinement) | `setFieldPose` (authored pose) + `relocalize` | `AutoStartRelocalization` + `ShotCoordinator` refinement | OK; the author types the corner pose (TeleOp's are in the wrappers' `getFieldRehomePose`). |
-| GP2 left / right stick click (slide down / up) | `slideLower` / `slideRaise`, `waitSlideSettled` | `LinearSlideSubsystem` | OK |
+| GP1 B / X or GP2 left / right stick click (slide down / up) | `slideLower` / `slideRaise`, `waitSlideSettled` | `LinearSlideSubsystem` | OK |
 | Flywheel idles at 3000 RPM from START | `flywheelIdle`, `volley` `after: IDLE` | `CompetitionShotPipeline.FLYWHEEL_IDLE_RPM` | Autos start with the flywheel off: BY DESIGN. |
 | Flywheel controller (bang-bang + feedforward fusion), encoder correction | automatic | `CompetitionShotPipeline.configureTurret` | OK |
 | Status lights, fault blink | automatic; `lightsShow` | `RobotStatusLights` | OK |
@@ -77,7 +77,7 @@ Checked for every command: parameter names, types, `min`/`max`, defaults and enu
 | `turretHome` | timeoutSeconds (5) | turretYaw, gate, transfer | — | Clears trims now (B, fixed) |
 | `turretSetYaw`, `turretAdjustYaw`, `turretHold`, `waitTurretReady` | yawDeg [-194.4139, 194.4139], deltaDeg [-388.8278, 388.8278], timeoutSeconds | turretYaw | — | OK; range widened 2026-12-10 for the new gear train (delta bound rounded inward inside the 388.827868... Java limit) |
 | `hoodSet`, `hoodAdjust`, `hoodHome`, `waitHoodReady` | travelDeg [0, 30], deltaDeg [-30, 30] | hood | — | OK |
-| `flywheelSetRpm`, `flywheelSpinUp`, `flywheelStop`, `flywheelIdle` | rpm [0 or 1, 4285.714] | flywheel (+gate, transfer for stop) | — | OK (2026-12-14 20T:28T belt cap) |
+| `flywheelSetRpm`, `flywheelSpinUp`, `flywheelStop`, `flywheelIdle` | rpm [0 or 1, 4700] | flywheel (+gate, transfer for stop) | — | OK (4700 flywheel RPM cap at 14.05 V = 6580 motor RPM through the 20T:28T belt) |
 | `selectTarget`, `aim`, `aimOff`, `aimTrim` | side, frame, spin; trims ±10/±5/±500 | turretYaw, hood, flywheel, gate, transfer | — | `aim` holds the manual RPM without a solution (B, fixed) |
 | `shoot` | seconds | 5 shooter channels | **L 4** | Launch model: **C, fixed** |
 | `prepareShotPreset` | preset | 5 shooter channels | — | OK |

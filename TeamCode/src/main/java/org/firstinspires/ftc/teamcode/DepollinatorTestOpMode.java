@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-/** Tests only the depollinator servo, with the same B home / X deploy controls as competition TeleOp. */
+/** Tests only the depollinator servo, with the same left-stick-click home / right-stick-click deploy controls as competition TeleOp. */
 @TeleOp(name = "Test: Depollinator Only", group = "Test")
 public class DepollinatorTestOpMode extends LinearOpMode {
 
@@ -11,7 +11,7 @@ public class DepollinatorTestOpMode extends LinearOpMode {
     public void runOpMode() {
         RobotLoop loop = new RobotLoop(hardwareMap);
         DepollinatorSubsystem depollinator = new DepollinatorSubsystem(hardwareMap);
-        telemetry.addLine("Expansion Hub servo 4: depollinator | B = Home (up) | X = Deploy (down)");
+        telemetry.addLine("Expansion Hub servo 4: depollinator | LS Click = Home (up) | RS Click = Deploy (down)");
         depollinator.addTelemetry(telemetry);
         loop.addTelemetry(telemetry); telemetry.update();
 
@@ -21,8 +21,8 @@ public class DepollinatorTestOpMode extends LinearOpMode {
         boolean previousDeploy = false;
         while (opModeIsActive()) {
             loop.begin();
-            boolean homePressed = gamepad1.b;
-            boolean deployPressed = gamepad1.x;
+            boolean homePressed = gamepad1.left_stick_button;
+            boolean deployPressed = gamepad1.right_stick_button;
             if (homePressed && !previousHome) {
                 depollinator.home();
             } else if (deployPressed && !previousDeploy && !homePressed) {

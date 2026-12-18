@@ -153,6 +153,25 @@ public class LinearSlideControllerTest {
                 > LinearSlideController.MAX_TRAVEL_DEG / AxonMaxPlus.DEGREES_PER_SECOND_AT_6V);
     }
 
+    @Test public void longLoopGapFaultsInsteadOfFoldingATurn() {
+        LinearSlideController c = new LinearSlideController(false, 900, 10);
+        c.zero(0);
+        assertEquals(0, c.update(0, 0), 0);
+        double before = c.getPositionDeg();
+        // 0.36 s > the 0.345 s half-turn limit at the rated 6 V speed: 180 deg is ambiguous.
+        assertEquals(0, c.update(.36, 200), 0);
+        assertEquals(LinearSlideController.State.FAULT, c.getState());
+        assertTrue(c.getFaultReason(), c.getFaultReason().contains("loop gap"));
+        assertEquals(before, c.getPositionDeg(), 1e-9);
+        // A normal loop period stays well under the limit.
+        LinearSlideController ok = new LinearSlideController(false, 900, 10);
+        ok.zero(0);
+        ok.update(0, 0);
+        ok.update(LinearSlideController.MAX_LOOP_GAP_SECONDS - .001, 90);
+        assertNotEquals(LinearSlideController.State.FAULT, ok.getState());
+        assertEquals(90, ok.getPositionDeg(), 1e-9);
+    }
+
     @Test public void sixVoltInjectorGivesRatedSpeedAndATighterTimeout() {
         // The slide moved from the 4.8 V Hub rail to the 6 V injector on 2026-12-14. Use the 6.0 V column.
         double hubRailDegPerSecond = 60.0 / 0.140;

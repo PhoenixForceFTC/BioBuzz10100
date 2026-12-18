@@ -122,8 +122,20 @@ public final class RobotStatusLights {
         if (ready) return Color.GREEN;
         return spinning || state == FiringCoordinator.State.PREPARING ? Color.YELLOW : Color.OFF;
     }
+    /**
+     * Competition / autonomous reference light: GREEN = fresh field pose is present (corner rehome,
+     * handoff or camera correction), ORANGE = field reference unavailable/stale, YELLOW = homing,
+     * RED = turret unavailable/home fault. GREEN does not mean the camera confirmed the pose.
+     */
     public void showReference(boolean hardwareAvailable, boolean homed, boolean freshFieldPose) {
         show(2, !hardwareAvailable ? Color.RED : !homed ? Color.YELLOW : freshFieldPose ? Color.GREEN : Color.ORANGE);
+    }
+    /**
+     * Bench / test reference light: BLUE = camera confirmed the pose within the bench timeout
+     * (not a field pose by itself), ORANGE = not camera confirmed, YELLOW = homing, RED = fault.
+     */
+    public void showCameraReference(boolean hardwareAvailable, boolean homed, boolean cameraConfirmed) {
+        show(2, !hardwareAvailable ? Color.RED : !homed ? Color.YELLOW : cameraConfirmed ? Color.BLUE : Color.ORANGE);
     }
     private static Color blink(double now, Color color) {
         return ((long) Math.floor(now / BLINK_HALF_PERIOD_SECONDS) & 1) == 0 ? color : Color.OFF;

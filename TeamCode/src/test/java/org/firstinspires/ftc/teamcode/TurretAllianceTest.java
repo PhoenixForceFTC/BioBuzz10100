@@ -46,13 +46,26 @@ public class TurretAllianceTest {
         assertEquals(100.0 / 355.0, GateSubsystem.CLOSED_POSITION - GateSubsystem.OPEN_POSITION, 1e-12);
         // Opening still increases PWM (clockwise with REVERSE); the travel change must not flip direction.
         assertTrue(GateSubsystem.OPEN_POSITION < GateSubsystem.CLOSED_POSITION);
-        // 6 V injector catalog reference: 0.090 s/60 degrees at 6.0 V, so 100 degrees takes 0.15 s.
+        // 6 V injector rating: 0.090 s/60 degrees at 6.0 V, so 100 degrees takes 0.15 s.
         assertEquals(0.15, GateSubsystem.RATED_OPEN_TRAVEL_SECONDS, 1e-9);
-        // The operator-tuned command-to-feed delay is intentionally unchanged by the hardware swap.
-        assertEquals(0.10, GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, 0);
+        // The command-to-feed delay uses that rated 6 V 100-degree travel plus a 0.10 s pause
+        // after the gate is open before the transfer runs.
+        assertEquals(0.10, GateSubsystem.EXTRA_FEED_PAUSE_AFTER_OPEN_SECONDS, 1e-9);
+        assertEquals(GateSubsystem.RATED_OPEN_TRAVEL_SECONDS
+                        + GateSubsystem.EXTRA_FEED_PAUSE_AFTER_OPEN_SECONDS,
+                GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, 1e-9);
+        assertEquals(0.25, GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS, 1e-9);
         assertEquals(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS,
-                ShootingConfiguration.GATE_TO_FEED_DELAY_SECONDS, 0);
+                ShootingConfiguration.GATE_TO_FEED_DELAY_SECONDS, 1e-9);
         assertEquals(com.qualcomm.robotcore.hardware.Servo.Direction.REVERSE, GateSubsystem.SERVO_DIRECTION);
+        // Logical angles are pre-REVERSE (177.5 -> 77.5); the physical shaft swings 177.5 -> 277.5 deg CW.
+        assertEquals(177.5, GateSubsystem.CLOSED_ANGLE_DEG, 1e-9);
+        assertEquals(77.5, GateSubsystem.OPEN_ANGLE_DEG, 1e-9);
+        assertEquals(177.5, GateSubsystem.CLOSED_PHYSICAL_ANGLE_DEG, 1e-9);
+        assertEquals(277.5, GateSubsystem.OPEN_PHYSICAL_ANGLE_DEG, 1e-9);
+        assertEquals(1.0 - GateSubsystem.OPEN_POSITION, GateSubsystem.OPEN_PHYSICAL_POSITION, 1e-12);
+        assertEquals(0.7816901408, GateSubsystem.OPEN_PHYSICAL_POSITION, 1e-9);
+        assertEquals(100.0, GateSubsystem.OPEN_PHYSICAL_ANGLE_DEG - GateSubsystem.CLOSED_PHYSICAL_ANGLE_DEG, 1e-9);
     }
 
     @Test public void depollinatorDeploysClockwiseFromThirtyDegreeUpPosition() {

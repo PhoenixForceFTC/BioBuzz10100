@@ -16,12 +16,12 @@ telemetry. Staggered shooting (every OpMode) also keeps stage 1 running while th
 
 The table below describes the shared timed-shot defaults used by competition, autonomous,
 calibration, transfer-only and the bench test (tuned on the robot 2026-11-15): stage 1
-starts feeding 0.10 s after the gate opens, and the gate closes after a 0.20 s feed (0.30 s
+starts feeding 0.15 s after the gate opens, and the gate closes after a 0.20 s feed (0.35 s
 total gate-open window). Stage 1 no longer waits for the gate-open midpoint (changed
 2026-11-18). Competition selects
 continuous/staggered as described below. **Test: Intake + Index + Shooter** now uses the competition
 continuous policy (2026-11-19): RT + LT feeds after readiness, GP2 RT feeds bypassing readiness, and GP2 LT
-inhibits. Unlike competition, the bench starts the transfer 0.10 s after the gate-open command for every feed
+inhibits. Unlike competition, the bench starts the transfer 0.15 s after the gate-open command for every feed
 and has no flywheel idle. See [bench controls](IntakeShooterTest.md).
 
 | Phase | Gate | Stage 1 (both linked motors) | Duration |
@@ -30,8 +30,8 @@ and has no flywheel idle. See [bench controls](IntakeShooterTest.md).
 | Full confirmation / intake stop | Closed | Continue forward | 0.5 s run-on to seat the fourth ball; pause, feed or shutdown cancels it |
 | Confirmed full | Closed | Off | While HIGH remains confirmed; LOW resumes loading |
 | Shot readiness | Closed | Paused by the existing shooting controls | Readiness stable for 0.15 s for timed shots |
-| Gate command delay | Held open | Off | 0.10 s after the open command |
-| Timed shot feed | Held open | Full forward-feed power | From 0.10 s until the window closes at 0.30 s |
+| Gate command delay | Held open | Off | 0.15 s after the open command (Axon MINI+ rated 100° travel at 6 V) |
+| Timed shot feed | Held open | Full forward-feed power | From 0.15 s until the window closes at 0.35 s |
 | Recovery / readiness wait | Closed | Full power (past full) after a completed timed feed | 0.00 s recovery, then until readiness requalifies |
 
 Each fresh confirmation starts the 0.5 s stage-1 run-on once while stage 1 is loading. LOW immediately
@@ -40,8 +40,8 @@ fresh continuous 0.5 seconds. Bench, competition and autonomous intake stop (nev
 reverse) at confirmation and resume forward on LOW, with RB/LB overriding the sensor.
 This replaces the previous full-queue intake reversal; the stage-1 run-on is unchanged.
 
-An uninterrupted timed attempt commands the gate open for about **0.30 seconds**:
-0.10 seconds after the open command plus 0.20 seconds of stage-1 feeding.
+An uninterrupted timed attempt commands the gate open for about **0.35 seconds**:
+0.15 seconds after the open command plus 0.20 seconds of stage-1 feeding.
 With the gate closed after a completed timed attempt, stage 1 keeps
 running through the readiness wait; it stops at the next opening and restarts when that feed begins.
 This closed-gate run does not apply after tracking-loss recovery, inhibit, release or STOP.
@@ -49,7 +49,7 @@ Continued requests repeat readiness, gate opening, feed and recovery. Releasing 
 required readiness, or STOP may end a cycle early. After shooting, ordinary
 stage-1 loading resumes according to the OpMode's existing controls.
 
-Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the full-power transfer command (both motors) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.10 s, and closes the gate after the shared 0.20 s feed (0.30 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the shared 0.10 s delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged. The gate-only test stays open while its trigger is held and does not initialize transfer motors.
+Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate opens first and the full-power transfer command (both motors) starts after the gate delay: the rated 0.15 s swing plus a 0.10 s pause after the gate is open (0.25 s). Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.15 s, and closes the gate after the shared 0.20 s feed (0.35 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged. The gate-only test stays open while its trigger is held and does not initialize transfer motors.
 
 In both final competition TeleOps, RB on either gamepad also forces intake and
 stage-1 loading forward past the full sensor. LB reverses only the intake and
@@ -65,9 +65,9 @@ existing transfer priority. Autonomous and bench control mappings are unchanged.
 - `GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS` owns the diagnostic/autonomous command-to-feed delay;
   `ShootingConfiguration.GATE_TO_FEED_DELAY_SECONDS` uses that same value.
 - `ShootingConfiguration.FEED_WINDOW_SECONDS` owns the diagnostic/autonomous feed duration.
-  Recovery and readiness remain 0.35 s and 0.15 s.
+  Recovery and readiness remain 0.00 s and 0.15 s.
 - Both alliance competition TeleOps use `CompetitionFeedController` for mode
-  selection and stage-1 feed timing, with the shared 0.10 s gate and 0.20 s feed settings.
+  selection and stage-1 feed timing, with the shared 0.25 s gate-to-transfer delay (0.15 s swing plus 0.10 s pause) and 0.20 s feed settings.
   Both match-autonomous adapters and guided shot calibration retain their existing
   shared settings and policies. The combined intake/index/shooter
   test uses the bench-only overrides described above.
@@ -83,14 +83,13 @@ existing transfer priority. Autonomous and bench control mappings are unchanged.
 - Pollen collection keeps its gate closed for the whole run (stage 1 loads normally).
   Intake-only, turret-only and auto-aim tests do not initialize the transfer.
 
-The team reports immediate gate settling. Software applies the requested fixed
-0.20-second command-to-feed delay with no additional settling allowance.
-The 0.50-second feed duration remains a starting value for loaded robot testing;
+Software applies the configured 0.15-second command-to-feed delay with no additional settling allowance; this matches the Axon MINI+'s rated 0.15 s 100-degree travel at 6 V (0.090 s/60°), so a slower loaded swing can still be moving when a timed feed starts.
+The team marked the loaded 0.15-second gate timing, 0.20-second feed duration,
+0.00-second recovery, ball clearance and flywheel recovery as expected on 2026-12-17;
 gate arrival has no position feedback.
-`FEED_TO_EXIT_SECONDS` remains the separate, unmeasured 0.12-second exit-delay
+`FEED_TO_EXIT_SECONDS` remains the separate 0.12-second exit-delay
 estimate; it does not stop the motors. Release timing does not gate firing
-(gate removed 2026-11-15). Confirm ball clearance, exit timing and flywheel recovery
-on the robot when tuning these values. Timed attempts do not count launched balls.
+(gate removed 2026-11-15). Timed attempts do not count launched balls.
 
 ## No stage 1 stall protection (removed 2026-11-19)
 
@@ -105,7 +104,7 @@ are gone. Stage 1 (goBILDA 5203 1:1, about 9 A at stall per motor) overheated on
 must watch the transfer current telemetry (motor 1 / motor 2, 5 Hz) and clear jams by
 hand.
 
-The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2183098592`, a 100° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference only; actual loaded speed is unmeasured.
+The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2183098592`, a 100° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference; loaded gate travel is marked expected by the team (2026-12-17).
 
 ## Desktop verification
 

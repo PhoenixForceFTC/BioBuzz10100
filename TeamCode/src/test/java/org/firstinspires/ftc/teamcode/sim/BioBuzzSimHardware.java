@@ -76,15 +76,15 @@ final class BioBuzzSimHardware {
     }
     BioBuzzSimHardware withTurret() {
         yaw1 = servo("turret_servo_1"); yaw2 = servo("turret_servo_2"); hood = servo("turret_pitch");
-        // Independent team observation: 6100 motor RPM at 14 V, 28 ticks/rev, 20T:28T flywheel belt.
-        // Response rate remains synthetic; no calibrated shot/load dynamics.
-        flywheel = new FakeMotor(6100.0 / 60 * 28, 10, 28);
+        // Independent team observation: 4700 flywheel RPM = 6580 motor RPM at 14.05 V, 28 ticks/rev,
+        // 20T:28T flywheel belt. Response rate remains synthetic; no calibrated shot/load dynamics.
+        flywheel = new FakeMotor(6580.0 / 60 * 28, 10, 28);
         map.register("turret_motor", flywheel);
         // Real through-bore quadrature is plugged into the intake motor's encoder port (the intake has
         // no encoder). Register only the installed name, exercising the production fallback lookup.
         if (intake == null) intake = motor("intake_motor");
         encoder = intake;
-        map.register("Control Hub", new FakeVoltageSensor(14.0));
+        map.register("Control Hub", new FakeVoltageSensor(14.05));
         return this;
     }
     BioBuzzSimHardware withPinpoint() {
@@ -120,7 +120,7 @@ final class BioBuzzSimHardware {
                 .withPinpoint().withCamera(AprilTagLayout.empty());
     }
 
-    /** Raised-tag start Y (in). With the 45-deg Limelight (41-deg VFOV) the lower FOV edge
+    /** Raised-tag start Y (in). With the 49-deg Limelight (41-deg VFOV) the lower FOV edge
      * clears the tags at about 81 in horizontal camera distance; 40 in keeps them well centered. */
     static final double RAISED_TAG_VIEW_Y_INCHES = -40;
 

@@ -21,6 +21,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 
+if ($Return -and ($Full -or $Stay -or $NoWifiSwitch)) {
+    throw '-Return cannot be combined with -Full, -Stay or -NoWifiSwitch; use -Return alone.'
+}
+if ($Stay -and $NoWifiSwitch) { throw '-Stay and -NoWifiSwitch cannot be combined.' }
+
 $task = if ($Return) { ':TeamCode:robotWifiReturn' } elseif ($Full) { ':TeamCode:robotInstall' } else { ':TeamCode:robotSloth' }
 $gradleArgs = @($task)
 if ($Stay) { $gradleArgs += '-Probot.stay' }

@@ -30,20 +30,20 @@ The user's latest decision to keep the newer working-tree controls is authoritat
 | Input / default | Both competition TeleOps |
 | --- | --- |
 | GP1 sticks | Robot-centric translation and rotation |
-| GP1 RT | Auto-aim at the nearest alliance cell plus hood and distance RPM preparation; ordinary collection continues; releasing RT stops auto aim |
+| GP1 RT | Auto-aim yaw at the nearest alliance cell; ordinary collection continues; releasing RT stops auto aim. Hood/RPM follow the measured table automatically whether or not RT is held |
 | GP1 RT + LT | Readiness-checked automatic fire request while both are held; LT alone does nothing and releasing either trigger stops the shot; ordinary collection pauses |
 | GP1 A or GP2 RT | Explicit manual readiness bypass; immediate continuous feed (gate and both linked stage-1 motors together) |
 | GP2 LT | Close gate, stop transfer and pause automatic intake; explicit intake bumper overrides remain available |
-| Flywheel | Idles at 3000 output RPM from START (was 3500 until 2026-11-19); returns to the manual setting when RT is released |
+| Flywheel | Follows the measured shot table automatically whether or not RT is held; holds 3000 output RPM idle when no calibrated/aimable solution is available (was 3500 until 2026-11-19) |
 | GP2 RS-X | Manual yaw with RT released; clockwise-positive fine yaw offset while RT is held |
-| GP2 Dpad Up/Down | Hood travel +/-0.5 degrees; trims the automatic hood only while RT is held with a calibrated solution |
-| GP2 Y/A | RPM +/-50; trims the automatic RPM only while RT is held with a calibrated solution |
+| GP2 Dpad Up/Down | Bounded automatic hood trim, 0.5 degree steps (+/-5 deg), at any time whether or not RT is held; D-pad Right clears |
+| GP2 Y/A | Bounded automatic RPM trim, +/-50 RPM steps (+/-500 RPM), at any time whether or not RT is held; D-pad Right clears |
 | GP2 Dpad Right | Clear all auto offsets; also cleared by turret rehome |
 | GP2 X | Turret rehome with auto aim released |
 | GP2 Dpad Left | Explicit alliance-corner field reference and optional camera refinement |
 | GP2 Back | Show/hide full diagnostics telemetry; the short driver view is always on top |
-| GP1 B / X | Home / deploy depollinator; home priority |
-| Either RS / LS click | Linear slide fully up / fully down |
+| GP1 LS / RS click | Home / deploy depollinator; home priority |
+| GP1 B / X or GP2 RS / LS click | Linear slide fully up / fully down; lower priority |
 | Either controller RB / LB | Force intake + stage 1 forward / reverse intake and pause stage 1; GP1 RB + LB purge reverses intake and stage 1 together at full power; other opposing bumpers stop collection |
 | GP1 rumble (2026-11-19) | `DriverRumble`: two pulses when the queue becomes full; steady rumble while RT is held until the shot is ready. GP2 does not rumble |
 | Fault lights (2026-11-19) | A new turret homing, slide, Pinpoint or firing fault blinks all three lights red for 2 s. See [CompetitionTeleOp.md](CompetitionTeleOp.md#gp1-rumble-and-fault-lights-november-19) |
@@ -52,8 +52,9 @@ Offsets persist across RT release during this OpMode session. Bounds are yaw +/-
 degrees at 15 deg/s full stick, hood +/-5 degrees, RPM +/-500. Positive hood travel
 lowers launch elevation. Offset changes restart feed qualification. A resulting
 setpoint outside mechanism limits blocks automatic firing; offsets cannot turn an
-uncalibrated profile into a valid one. Release both GP1 triggers for the existing manual fallback.
-Feeding is continuous only; GP2 B has no competition function (2026-11-19).
+uncalibrated profile into a valid one. Without a calibrated/aimable solution the
+flywheel holds the 3000 RPM idle fallback regardless of RT, and automatic firing
+still requires RT + LT. Feeding is continuous only; GP2 B has no competition function (2026-11-19).
 
 Shooting requests, gate travel, recovery and inhibit pause ordinary intake/loading;
 RT alone does not. Explicit intake direction overrides remain available. Actual
@@ -64,8 +65,9 @@ feeding takes priority over stage-1 collection controls. Full confirmation is
 
 - Corrected competition collection arbitration: aim-only keeps loading; shooting
   pauses ordinary intake as well as stage 1. Existing bumper priorities remain.
-- Added bounded GP2 yaw/hood/RPM adjustments during automatic aiming, reset controls,
-  and readiness requalification after edits. Both alliance wrappers share the code.
+- Added bounded GP2 yaw/hood/RPM adjustments (hood/RPM automatic trims at any time;
+  yaw trim while RT is held), reset controls, and readiness requalification after edits.
+  Both alliance wrappers share the code.
 - Replaced gate-open-as-ready telemetry with the actual automatic tracking checks;
   manual bypass and inhibit have explicit labels. Green shooter light means current
   checks pass; the firing state machine still applies its stable-readiness timer.
@@ -84,13 +86,13 @@ feeding takes priority over stage-1 collection controls. Full confirmation is
 | IntakeTestOpMode | Shared motor setup; competition adds sensor-based automatic direction and shooting coordination |
 | TransferTestOpMode | Shared full debounce, 0.5 s stage-1 run-on, stage-1 loading on both linked motors and inhibit; competition adds selected feed sequence |
 | GateTestOpMode | Shared positions/PWM; direct diagnostic gate commands stay isolated |
-| IntakeShooterTestOpMode | Shooting policy shared with competition since 2026-11-19 (`CompetitionFeedController` continuous feed, GP2 RT manual feed (plus bench-only GP1 B), GP2 LT inhibit, collection paused while shooting, fusion flywheel, rumble/lights); bench arming, GP1 Back stop, RT for selected RPM, bench yaw readiness and live tuning remain diagnostic. Bench-only: no flywheel idle (the 3000 RPM idle is competition-only) and stage 1 starts 0.10 s after the gate-open command |
+| IntakeShooterTestOpMode | Shooting policy shared with competition since 2026-11-19 (`CompetitionFeedController` continuous feed, GP2 RT manual feed (plus bench-only GP1 B), GP2 LT inhibit, collection paused while shooting, fusion flywheel, rumble/lights); bench arming, GP1 Back stop, RT for selected RPM, bench yaw readiness and live tuning remain diagnostic. Bench-only: no flywheel idle (the 3000 RPM idle is competition-only); feed is continuous, with gate and stage 1 starting together |
 | TurretTestOpMode | Shared homing, hood, flywheel and bounded yaw; competition deliberately uses measured-angle release hold and encoder correction |
 | AutoAimTestOpMode | Now exercises the competition localization/nearest-cell path; no intake, gate, transfer or drivetrain ownership |
 | PinpointTestOpMode | Same odometry implementation; raw calibration/reset controls remain isolated, competition uses explicit corner rehome |
 | LimelightTagTestOpMode | Tag/pipeline inspection stays diagnostic; competition consumes the shared vision source and validated pose observations |
 | GoalStateTestOpMode | Classifier remains diagnostic: driver decides whether the nearest alliance cell is raised |
-| DepollinatorTestOpMode | Same subsystem and GP1 B home / X deploy controls; user reports installed and working |
+| DepollinatorTestOpMode | Same subsystem and GP1 left-stick click home / right-stick click deploy controls; user reports installed and working |
 | ShotCalibrationOpMode | Measurement/recording tool only; no fabricated profile or calibration flags imported |
 | ServoZeroCalibrationOpMode | Disconnected-servo raw positioning stays outside match controls |
 | LightsTestOpMode | Same light subsystem/palette; diagnostic lets operator select channels independently |
@@ -107,7 +109,7 @@ names, not hardcoded port numbers.
 | --- | --- | --- |
 | Control Hub servo 3 | led_intake | Estimated balls in the robot: 0 WHITE, 1 RED, 2 ORANGE, 3 YELLOW, 4 GREEN; blinks WHITE while a shot feeds |
 | Control Hub servo 4 | led_shooter | Yellow standby/preparation/recovery; green automatic tracking checks pass; violet gate opening/feeding; blinking violet manual bypass; red inhibit/fault |
-| Control Hub servo 5 | led_status | Green homed with fresh field pose; orange field reference unavailable/stale; yellow homing; red turret unavailable/home fault |
+| Control Hub servo 5 | led_status | Competition/autonomous: GREEN homed with a fresh field pose (camera, corner rehome or handoff; not proof of camera); ORANGE no/stale field reference; YELLOW homing; RED turret unavailable/home fault. Bench test (`Test: Intake + Index + Shooter`): BLUE camera confirmed, ORANGE not confirmed |
 
 Fault alert (2026-11-19): when a turret homing, slide, Pinpoint or firing fault starts, all three
 lights blink red for 2 s, then return to the colors above.
@@ -126,15 +128,16 @@ white is above 1900. This avoids relying on the Hub's selected servo type/range.
 
 - Final flywheel PIDF/controller selection and loaded gate/transfer timing.
   Staggered timing is now one shared, robot-tuned set (2026-11-15) for competition, autonomous, bench,
-  transfer-only and calibration: 0.10 s gate delay / 0.20 s feed / 0.00 s recovery, stage 1 (both linked motors) feeds
-  (0.30 s total open). Stage 1 keeps running with the gate closed between held timed shots;
-  continuous starts the transfer immediately. There is no separate stage 2 since 2026-11-18. Loaded timing is unmeasured.
+  transfer-only and calibration: 0.15 s gate delay (Axon MINI+ rated 100° travel at 6 V, set 2026-12-17) / 0.20 s feed / 0.00 s recovery, stage 1 (both linked motors) feeds
+  (0.35 s total open). Stage 1 keeps running with the gate closed between held timed shots;
+  continuous starts the transfer immediately. There is no separate stage 2 since 2026-11-18. Loaded timing is marked expected by the team (2026-12-17).
   Bench unrestricted continuous feed must not be mistaken for automatic readiness.
 - Release timing. The measured 12-60 in shot table (2026-11-15) drives auto-aim hood/RPM; release
-  timing no longer blocks automatic firing (gate removed 2026-11-15) and the current values are unmeasured.
-- Physical verification of Pinpoint scale/heading, camera convention and nominal
-  tag geometry; those measurements cannot be obtained through this code audit.
-- Actual light wiring/configuration and mounting orientation.
+  timing no longer blocks automatic firing (gate removed 2026-11-15) and the current values are marked expected by the team (2026-12-17).
+- Pinpoint pod signs, offsets and calibration: marked expected by the team (2026-12-17).
+  Camera convention and nominal tag geometry verification remain open; those measurements
+  cannot be obtained through this code audit.
+- ~~Actual light wiring/configuration and mounting orientation.~~ Marked complete 2026-12-18 on the team's instruction: not necessary to verify.
 
 No robot tests are requested now. These items are recorded so software integration
 is not confused with completed calibration. No production calibration flag was enabled.
@@ -156,6 +159,6 @@ commands and timing are observable; loaded RPM, actual balls,
 servo load and optical color are not modeled.
 
 
-November 5 gate policy (wiring updated 2026-12-13/14): The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2183098592`, a 100° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference only; actual loaded speed is unmeasured.
+November 5 gate policy (wiring updated 2026-12-13/14): The gate servo takes its signal from Expansion Hub servo port 3 and its power from the 6 V servo injector (since 2026-12-14). Since 2026-12-13 it is an Axon MINI+ (355° over 500–2500 us, REVERSE): closed `0.5`, open `0.2183098592`, a 100° swing CW from the output shaft. It receives immediate full-position targets without software ramping for maximum available speed. The 0.090 s/60-degree rating at 6.0 V is catalog reference; loaded gate travel is marked expected by the team (2026-12-17).
 
-Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the full-power transfer command (both linked transfer motors) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.10 s, and closes the gate after the shared 0.20 s feed (0.30 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the shared 0.10 s delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged.
+Both final Red/Blue TeleOps start CONTINUOUS: once a feed is authorized, the gate-open command and the full-power transfer command (both linked transfer motors) occur together, without a gate delay. Automatic readiness and GP2 LT inhibit still apply; manual feed bypasses readiness. STAGGERED opens the gate, starts stage 1 at 0.15 s, and closes the gate after the shared 0.20 s feed (0.35 s total open window). Stage 1 keeps running while the gate is closed through the recovery and any subsequent readiness wait. At the next opening the transfer stops, then repeats the shared 0.15 s delay. Release, inhibit, invalid automatic solution, tracking loss or STOP cancels transfer feeding; tracking-loss recovery does not continue closed-gate feed. Mode changes reset the sequence. Autonomous and diagnostic defaults are unchanged.

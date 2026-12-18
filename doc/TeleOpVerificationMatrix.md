@@ -49,7 +49,7 @@ records operator confirmation, not logged measurements.
 
 Latest physical observation: after correcting a flipped Red hive, the supplied
 `Test: Limelight Goal State 3D` photo shows selected Red/Far and tags 30–33,
-approximately 1.11 m forward, areas 0.006–0.007%, all `usable false`. Height/plane
+approximately 1.11 m forward, raw Limelight `ta` 0.006–0.007, all `usable false`. Height/plane
 are NaN and no classification pose has been accepted. The old diagnostic replaced
 the actual rejection with a generic lost/stale message. Raw rotation/facing
 readings remain pending; a physical normal-axis change is not established.
@@ -348,14 +348,14 @@ initialization/loop/STOP under its stated fixture; it does not certify every con
 | Intake | IntakeTestOpMode, bench, both wrappers | Forward/reverse/both/neutral, both GP1 bumpers reverse at full power (purge), confirmed-HIGH stop (no reversal), LOW recovery, bumper overrides, independent shaft encoder, shutdown; no ball-contact simulation |
 | Transfer | TransferTestOpMode, bench, both wrappers | 0.5-second HIGH dwell, 0.5-second stage-1 run-on, LOW resume, stage-1 loading, timed gate/stage-1 feed, inhibit priority, STOP; every scenario asserts both linked transfer motors share one command (2026-11-18) |
 | Depollinator | DepollinatorTestOpMode, both wrappers | Deploy/home edges, home priority, PWM range/endpoints; holds commanded position at STOP |
-| Linear slide | LinearSlideTestOpMode, both wrappers | RS/LS click raises across the analog 360/0 wrap and lowers to zero, no power in INIT, jam -> FAULT with zero power, zero power at STOP. Scenarios: `linearSlideTogglesAcrossAnalogWrap`, `jammedLinearSlideFaultsWithZeroPower`, `bothAlliancesToggleSlideOnEitherGamepad` (GP1 and GP2 inputs). SYNTHETIC unloaded slide (rated Axon MAX+ 6.0 V injector speed, no gravity/lag) raised by +physical power, reading 0 V until the first tick, then 45.6 deg raw down with the angle falling going up, so the 700 deg raise crosses the wrap twice. Claw removed 2026-11-19; 6 V injector supply since 2026-12-14 |
+| Linear slide | LinearSlideTestOpMode, both wrappers | GP1 B/X and GP2 RS/LS clicks raise across the analog 360/0 wrap and lower to zero, no power in INIT, jam -> FAULT with zero power, zero power at STOP. Scenarios: `linearSlideTogglesAcrossAnalogWrap`, `jammedLinearSlideFaultsWithZeroPower`, `bothAlliancesToggleSlideOnEitherGamepad` (GP1 and GP2 inputs). SYNTHETIC unloaded slide (rated Axon MAX+ 6.0 V injector speed, no gravity/lag) raised by +physical power, reading 0 V until the first tick, then 45.6 deg raw down with the angle falling going up, so the 700 deg raise crosses the wrap twice. Claw removed 2026-11-19; 6 V injector supply since 2026-12-14 |
 | Turret / hood / flywheel | TurretTestOpMode, bench, both wrappers | Independent finite-rate yaw on transfer motor 1's encoder input, SDK REVERSE sign normalization, paired servo commands, hood held-button edge, shaft response, startup and STOP; loaded response unmeasured |
 | Pinpoint | PinpointTestOpMode smoke, full competition fixture | SDK fake calibration/pod configuration and chassis coupling; NOT_READY fault blocks synthetic automatic shots; no physical pod calibration certified |
 | Limelight / goal state | LimelightTagTestOpMode, GoalStateTestOpMode smoke | Geometric camera; physical tag +Z-into-print convention resolved 2026-11-05 and converted once in `LimelightObservation`; inverted-camera rejection retained; physical height/plane accuracy unvalidated |
-| Localization | Both actual competition wrappers with raw (physical-convention) camera | Mapped-tag acquisition from unknown start and retention after camera loss; inverted convention rejection retained; production automatic feed remains blocked |
-| Automatic shot success | Test-only SyntheticRedTeleOp / SyntheticBlueTeleOp inheriting competition loop | Artificial calibrated rows exercise feed then Pinpoint-fault blocking; no production measured flags altered, no ball scoring |
+| Localization | Both actual competition wrappers with raw (physical-convention) camera | Mapped-tag acquisition from unknown start and retention after camera loss; inverted convention rejection retained; the installed measured profile enables automatic hood/RPM and feed once the pose/cell are valid, while no-reference scenarios keep the 3000 RPM idle target and block feeding |
+| Automatic shot success | Both actual competition wrappers (installed measured profile) and test-only SyntheticRedTeleOp / SyntheticBlueTeleOp | Installed profile reaches 12 in (15.5 deg / 2830 RPM) and 60 in (0 deg / 3230 RPM) targets and feeds; synthetic calibrated rows exercise trims, RT gating and Pinpoint-fault blocking; no ball scoring |
 | Competition integration | RedMecanumTeleOp / BlueMecanumTeleOp | Manual drive before reference, queue/feed/inhibit, early START, STOP before START, partial-init cleanup, 180 simulated seconds each |
-| Bench | IntakeShooterTestOpMode | Actual intake/stage-1 loading, LB reverse and the GP1 both-bumper purge (intake and stage 1 reverse together), confirmed-HIGH intake stop with stage-1 run-on and immediate LOW recovery; competition continuous feed (gate and both linked motors together, collection paused) after readiness; GP2 RT manual feed with the flywheel off, GP2 LT inhibit, B/re-arm; +/-10 RPM fine steps; RB reload/STOP. Scenarios: `benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`, `benchManualFeedAndInhibitFollowCompetitionThroughActualOpMode`, `benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode` (fusion default, full-power spin-up, feedforward hold inside readiness, feed, GP2 B switch to PIDF), `benchActualOpModeStartsAndStopsSafely`. Modeled feedback, no physical clearance, ball-spacing or flywheel-tuning claim |
+| Bench | IntakeShooterTestOpMode | Actual intake/stage-1 loading, LB reverse and the GP1 both-bumper purge (intake and stage 1 reverse together), confirmed-HIGH intake stop with stage-1 run-on and immediate LOW recovery; competition continuous feed (gate and both linked motors together, collection paused) after readiness; GP2 RT manual feed with the flywheel off, GP2 LT inhibit, B/re-arm; +/-10 RPM fine steps; RB reload/STOP. Scenarios: `benchLoadsHoldsFullFeedsAndReloadsThroughActualMotorOutputs`, `benchManualFeedAndInhibitFollowCompetitionThroughActualOpMode`, `benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode` (fusion only, full-power spin-up, feedforward hold inside readiness, feed, GP2 B inert, default Dashboard fusion gains and bang-bang threshold), `benchActualOpModeStartsAndStopsSafely`. Modeled feedback, no physical clearance, ball-spacing or flywheel-tuning claim |
 | Aiming / calibration diagnostics | AutoAimTestOpMode, ShotCalibrationOpMode | Real lifecycle smoke; detailed planner/calibration logic remains covered by ordinary tests; calibration does not create real measured rows in simulation |
 | Pedro diagnostic | PedroDriveTestOpMode | Manual forward drive with both transmission stages, independent shaft-feedback-to-distance assertion and STOP in Drivetrain; idle lifecycle smoke in Sensors. Pedro clock instrumented; no autonomous path-accuracy claim |
 | Raw disconnected-servo programmer | Not simulated | Upstream FakeServo has no ServoController metadata; use actual disconnected-servo procedure |
@@ -374,10 +374,10 @@ October 26, turret rotation/hood/shooting checks October 24/26 and gate mechanis
 does not revoke unchanged sign-offs or turn them into numerical calibration. New mechanics, wiring,
 direction, limits or timing changes invalidate the corresponding evidence.
 
-Still required on the robot: camera target-axis sample and known-pose acquisition; measured shot table
-and release timing; loaded gate clearance/feed timing; drive/turret/flywheel dynamic measurements;
-Control Hub loop-period p50/p95/p99/max under simultaneous load. Fixed sim ticks cannot benchmark I2C,
-USB, Lynx bulk caching, scheduling, voltage sag or thermal behavior.
+Still required on the robot: camera target-axis sample and known-pose acquisition; loaded shot-table
+accuracy and release timing; loaded gate clearance/feed timing; drive/turret/flywheel dynamic
+measurements; Control Hub loop-period p50/p95/p99/max under simultaneous load. Fixed sim ticks cannot
+benchmark I2C, USB, Lynx bulk caching, scheduling, voltage sag or thermal behavior.
 
 ## Evidence and review policy
 
@@ -388,10 +388,12 @@ and dirty changes alongside reviewer notes. The baseline manifest prevents silen
 
 Competition and bench share the shooting policy since 2026-11-19 (fusion, continuous feed,
 GP2 RT manual feed, GP2 LT inhibit). The bench keeps its release-to-arm, GP1 Back stop, RT selected RPM and
-bench yaw readiness, and uses GP1 B instead of GP1 A for manual feed (A lowers RPM there). Bench-only since
-later 2026-11-19: no 3000 RPM idle (competition-only) and stage 1 starts 0.10 s after the gate-open command.
-Keep those policies distinct when promoting a subsystem change. Production shot rows remain examples;
-synthetic success tests do not authorize automatic shots on the robot.
+bench yaw readiness, and uses GP1 B instead of GP1 A for manual feed (A lowers RPM there). Bench-only:
+no 3000 RPM idle (competition-only); since 2026-12-16 the bench is fusion-only (PIDF path and GP2 B
+toggle removed), with fusion gains and the bang-bang activation threshold live in Dashboard.
+Keep those policies distinct when promoting a subsystem change. The installed competition profile carries
+the team-measured 2026-12-16 rows; synthetic fixtures still do not authorize other profiles, and loaded
+shot accuracy remains a physical check.
 
 ## November 1, 2026 flywheel hardware update
 
@@ -1612,3 +1614,124 @@ Verification: `npm run zenith:validate` (0 errors), `npm run zenith:test` (21/21
 debug APK packaged), `:TeamCode:simTeleOpTest --tests '*CompetitionSimTest' --tests '*MechanismsSimTest'`
 (2 suites / 29 tests, 0 failures). No robot run or deployment; loaded depollinator travel and turret
 clearance still need on-robot confirmation.
+
+## Bench flywheel is fusion-only with live bang-bang threshold (2026-12-16)
+
+Change: `Test: Intake + Index + Shooter` (`IntakeShooterTestOpMode`) now uses only the
+bang-bang + feedforward fusion controller, matching both competition TeleOps and Zenith
+autonomous. The hub PIDF fields (`P`, `I`, `D`, `F_SCALE`), GP2 PIDF gain controls,
+GP2 B controller toggle, PIDF reset and PIDF config/packet fields were removed. The 2026-12-16 fusion defaults were `INITIAL_FUSION_KS` 0.04, `INITIAL_FUSION_KV` 0.000378, `INITIAL_FUSION_KP` 0.0021 and bang-bang threshold 80 motor ticks/s; current 2026-12-17 values are 0.06, 0.00036136164133738, 0.0015 and 60 motor ticks/s. Dashboard
+adds `FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` (bounded 0..2800 motor ticks/s) beside
+`FUSION_KS`, `FUSION_KV` and `FUSION_KP`; changes apply to the bench's turret instance
+without hub PIDF writes or stopping the motor. GP2 X resets all four fusion settings.
+`ShooterVelocityTuning` adds threshold-parameterized `fusionUsesBangBang` and
+`fusionPower` overloads (existing signatures keep the 80 default); `TurretSubsystem`
+stores the per-instance threshold, applies it in the fusion law and displays it in
+fusion telemetry. Other OpModes retain their PIDF defaults and unchanged behavior;
+competition/autonomous fusion values are unchanged. `TurretSubsystem.addTelemetry`
+no longer prints an "inactive in fusion mode" PIDF line.
+
+Tests: `ShooterVelocityTuningTest` adds
+`fusionAcceptsACustomBangBangThresholdWithinItsBound`;
+`ShooterLiveTuningTest` renames its bounds test to
+`fusionGainsAndThresholdAreBoundedAndInvalidValuesKeepThePriorSetting` and adds
+`liveBangBangThresholdChangesZoneOnTheSameController`.
+`MechanismsSimTest#benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode` no
+longer toggles to PIDF; it asserts the bench's default Dashboard fusion fields,
+`BANG_BANG_FUSION` from START, GP2 B inert after release, no `PIDF` text in telemetry,
+and unchanged feed/hold behavior. `tools/teleop-test-baseline.json` carries the
+renamed/added test names (and the pre-existing stale `TurretAllianceTest` gate test name
+is refreshed to `gateHomeIsCenteredAndOpenTravelIsOneHundredDegrees`). Docs updated:
+[ShooterVelocityTuning.md](ShooterVelocityTuning.md),
+[IntakeShooterTest.md](IntakeShooterTest.md) and this matrix.
+
+Simulation decision: run the unit suite (shared tuning/subsystem code) and full
+simulation (shared turret/flywheel telemetry). Verification:
+`:TeamCode:testDebugUnitTest :TeamCode:assembleDebug` passed (51 suites / 413 tests,
+0 failures/errors/skips; debug APK packaged), full
+`:TeamCode:simTeleOpTest` passed (6 suites / 51 tests), and
+`:TeamCode:lintDebug` passed (Kotlin metadata warnings from cached dashboard/Sloth jars
+during lint analysis only; build succeeded and report written). No robot run or
+deployment; the flywheel fixture is synthetic with no friction or ball load, so loaded
+tuning still needs on-robot trials.
+
+## Final bench flywheel values and wider feed RPM tolerance (2026-12-17)
+
+Change: the final team bench values become the shared defaults in
+`ShooterVelocityTuning`: `INITIAL_FUSION_KS` 0.06 (was 0.04), `INITIAL_FUSION_KV`
+0.00036136164133738 (was 0.000378), `INITIAL_FUSION_KP` 0.0015 (was 0.0021) and
+`FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` 60 motor ticks/s (was 80). These apply to
+both competition TeleOps, the combined bench test and autonomous through the shared
+constants. `TurretSubsystem.SHOOTER_READY_TOLERANCE_RPM` stays at 100 output RPM and
+`SHOOTER_LOOSE_READY_TOLERANCE_RPM` rises from 133.33 to 160 output RPM, so a running
+feed continues across a wider flywheel speed error; shot functionality is
+otherwise unchanged. `TARGET_RPM` (3000), `BALL_SPIKE_DELTA_AMPS` (1.0),
+`BALL_SPIKE_MIN_AMPS` (1.5) and the hive selection booleans already matched the final
+bench screenshot and are unchanged. Tests updated: `ShooterVelocityTuningTest`
+(threshold and default gains), `ShooterSpeedTest` (ready and loose tolerances),
+`ShooterLiveTuningTest` comment, and the bench/competition simulation expectations
+in `MechanismsSimTest` and `CompetitionSimTest`. Docs updated:
+[ShooterVelocityTuning.md](ShooterVelocityTuning.md), [IntakeShooterTest.md](IntakeShooterTest.md),
+`README.md` and this matrix.
+
+Limits: the flywheel fixture is synthetic (no friction, ball load or voltage sag), so
+this checks wiring, interlocks and the new constants, not loaded tuning. No robot run
+or deployment.
+
+## Reported flywheel maximum: 4700 output RPM at 14.05 V
+
+Change: the team reported the installed maximum as **4700 flywheel output RPM at
+14.05 V**, superseding the catalog-derived 6000 motor RPM / 4285.714 output RPM cap
+and the 2026-11-20 6100 motor RPM at 14 V observation. With the 20T:28T belt (28 motor
+revs per 20 flywheel revs, 0.7142857 flywheel rev per motor rev), 4700 flywheel RPM is
+**6580 motor RPM** at 14.05 V and **3070.667 motor encoder ticks/s** (28 ticks/rev).
+`ShooterSpeed` carries 4700 flywheel / 6580 motor RPM / 14.05 V, with
+`FLYWHEEL_MAX_RPM`, `FLYWHEEL_MAX_TARGET_RPM`, `MOTOR_MAX_RPM` and
+`REPORTED_MAX_OBSERVED_RPM` deriving the limits and conversions.
+`TurretSubsystem` configures `MotorConfigurationType.setMaxRPM(6580)` through
+`ShooterSpeed.MOTOR_MAX_RPM`; commands, profiles and calibration stay in flywheel
+output RPM while PIDF/F and fusion gains stay motor ticks/s.
+`ShooterVelocityTuning.BASE_F` derives from 6580 motor RPM at 14.05 V
+(`32767 / (6580 / 60 * 28) * (14.05 / 12)`, about 12.494 at 12 V) and
+`MAX_FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND` is 3070.667, bounding the live Dashboard
+threshold; targets clamp to 0..4700 flywheel RPM. The 2026-12-17 final fusion
+gains/threshold 60 and 100/160 RPM readiness tolerances are unchanged.
+
+Assets/docs/tests: `autos/robot.json` `flywheelSetRpm` and `flywheelSpinUp` max is
+4700; `zenith:deploy` regenerated `TeamCode/src/main/assets/autos/robot.json` and the
+deployment manifest. The path planner `RPM_MAX` default and `REPO_MAX_RPM` are 4700.
+Shooter fixtures (`BioBuzzSimHardware`, `ShooterLiveTuningTest`, `BioBuzzSimModel`)
+use 4700 flywheel RPM = 6580 motor RPM at 14.05 V. `AGENTS.md`, `README.md`,
+`TeamCode/.../readme.md`, `ShooterVelocityTuning.md`, `IntakeShooterTest.md`,
+`ShotCalibration.md`, `SoftwareConfiguration.md`, `SimLoopRobotModel.md`,
+`ZenithGuide.md`, `ZenithParityAudit.md`, `ZenithIntegrationAudit.md`,
+`ZenithAutonomousImplementationPlan.md` and this matrix were updated. Tests updated:
+`ShooterSpeedTest`, `ShooterVelocityTuningTest`, `ShooterLiveTuningTest`,
+`MechanismsSimTest`, `CompetitionSimTest`.
+
+Verification: `npm run zenith:validate` (0 errors), `zenith:test` (21/21),
+`zenith:deploy` (wrote the generated robot asset and manifest), `zenith:check`
+(0 writes/removals), `scripts/check-zenith-apk.ps1` (9 packaged assets match).
+`:TeamCode:testDebugUnitTest :TeamCode:assembleDebug` passed (51 suites / 413 tests,
+0 failures/errors/skips; debug APK packaged), `:TeamCode:lintDebug` passed (0 errors;
+existing warnings) and full `:TeamCode:simTeleOpTest` passed (6 suites / 51 tests).
+Limits: the flywheel fixture is synthetic (no friction, ball load or voltage sag) and
+this is not a physical maximum measurement; loaded tuning and shot calibration remain
+unverified. No robot run or physical deployment.
+
+## Physical checks marked expected (2026-12-17)
+
+On the team's instruction, the remaining mechanism physical checks are recorded as
+expected in [HardwareReviewImplementationStatus.md](HardwareReviewImplementationStatus.md):
+
+- Gate: 100° swing, horn spline seating, loaded travel time against 0.15 s; closed `0.5`
+  (177.5°) and open `0.2183098592` (277.5° physical).
+- Slide: full travel, analog angle scale, 6.37 s timeout, stall and loop-gap fault.
+- Turret: homing within the 120° window, encoder wiring and direction.
+- Flywheel: 4700 RPM at 14.05 V, recovery time and current.
+- Hood: home `0.618310` at 0° travel (+15° launch), 15.5° travel at `0.705634` (12 in row),
+  endpoint near `0.787324` at 30°.
+- Pinpoint: pod signs, offsets and calibration.
+
+This is a team status record, not a new measurement log. The software checks and
+simulation results in this matrix are unchanged.

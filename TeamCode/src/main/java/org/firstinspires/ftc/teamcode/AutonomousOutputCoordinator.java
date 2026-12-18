@@ -16,8 +16,8 @@ public final class AutonomousOutputCoordinator {
     private boolean loading, automaticFeed, manualFeed, gateOnly, inhibited, intakeForced;
     private double intakePower, rpm;
     /**
-     * TeleOp's manual flywheel RPM (GP2 Y/A; {@link CompetitionShotPipeline#FLYWHEEL_IDLE_RPM} from START): the last
-     * positive RPM a step set, held while automatic RPM has no calibrated solution (TeleOp RT's rule).
+     * Fallback flywheel RPM for automatic RPM without a calibrated solution, initialized to the competition idle
+     * target ({@link CompetitionShotPipeline#FLYWHEEL_IDLE_RPM}): the last positive RPM an autonomous step set.
      */
     private double manualRpm = CompetitionShotPipeline.FLYWHEEL_IDLE_RPM;
     // The final TeleOp's shot / feed / transfer / intake arbitration: continuous feed (gate and transfer together),
@@ -69,7 +69,7 @@ public final class AutonomousOutputCoordinator {
         flywheel = value == 0 ? Mode.OFF : Mode.MANUAL; rpm = value; preset = null; automaticFeed = false;
         if (value > 0) manualRpm = value;
     }
-    /** The RPM automatic aim holds without a calibrated solution (TeleOp's manual RPM). */
+    /** The RPM automatic aim holds without a calibrated solution (competition TeleOp's idle fallback). */
     public double manualRpm() { return manualRpm; }
     public void prepare(AutonomousShotPresets.Preset value) {
         preset = value; yaw = hood = Mode.MANUAL; flywheel = Mode.MANUAL; rpm = value.outputRpm; clearFeed();
@@ -105,7 +105,7 @@ public final class AutonomousOutputCoordinator {
                 shots.setAutoAimAdjustments(now, trims);
                 shots.update(now, sample, aiming(), automaticFeed(), manualFeed(), inhibited,
                     flywheel == Mode.OFF, yaw == Mode.AUTO, hood == Mode.AUTO, flywheel == Mode.AUTO);
-                // TeleOp RT: automatic RPM with no calibrated solution holds the manual RPM, never a stopped flywheel.
+                // Automatic RPM with no calibrated solution holds the idle fallback, never a stopped flywheel.
                 CompetitionShotPipeline.holdManualRpmWithoutSolution(turret, shots, aiming(), flywheel == Mode.AUTO,
                         manualRpm);
             }

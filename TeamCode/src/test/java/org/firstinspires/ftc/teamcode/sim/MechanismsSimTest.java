@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.sim;
 import org.junit.jupiter.api.Test;
 import org.horizon36596.simloop.opmode.OpModePhase;
 import org.firstinspires.ftc.teamcode.GateSubsystem;
+import org.firstinspires.ftc.teamcode.ShooterVelocityTuning;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MechanismsSimTest {
@@ -73,8 +74,8 @@ class MechanismsSimTest {
     @Test void depollinatorEdgesHomePriorityAndPwm() throws Exception {
         TeleOpScenario s = new TeleOpScenario("depollinator", "DepollinatorTestOpMode",
                 new BioBuzzSimHardware().withDepollinator(), .02, 5, 60, (p,t,a,b) -> {
-            a.x = p == OpModePhase.ACTIVE && t >= 10;   // X deploys
-            a.b = p == OpModePhase.ACTIVE && t >= 30;   // B homes and wins over the held X
+            a.right_stick_button = p == OpModePhase.ACTIVE && t >= 10;   // RS click deploys
+            a.left_stick_button = p == OpModePhase.ACTIVE && t >= 30;   // LS click homes and wins over the held deploy
         });
         s.run();
         assertEquals(150.0/355, s.trace.at(OpModePhase.ACTIVE, 20).depollinator, 1e-9);
@@ -96,11 +97,11 @@ class MechanismsSimTest {
         TeleOpTrace.Sample up = s.trace.at(OpModePhase.ACTIVE, 150);
         assertEquals(700, up.slideTravelDeg, 3, s.diagnostic());
         assertEquals(0, up.slidePower, 0, s.diagnostic());
-        assertTrue(up.telemetry.contains("Slide (RS/LS clicks) : UP"), up.telemetry);
+        assertTrue(up.telemetry.contains("Slide (B/RS up, X/LS down) : UP"), up.telemetry);
         TeleOpTrace.Sample down = s.trace.at(OpModePhase.ACTIVE, 330);
         assertEquals(0, down.slideTravelDeg, 3, s.diagnostic());
         assertEquals(0, down.slidePower, 0, s.diagnostic());
-        assertTrue(down.telemetry.contains("Slide (RS/LS clicks) : DOWN"), down.telemetry);
+        assertTrue(down.telemetry.contains("Slide (B/RS up, X/LS down) : DOWN"), down.telemetry);
         assertEquals(0, h.slideServo.getPower(), 0);
     }
 
@@ -114,7 +115,7 @@ class MechanismsSimTest {
         assertTrue(s.trace.at(OpModePhase.ACTIVE, 15).slidePower > 0, s.diagnostic());
         TeleOpTrace.Sample faulted = s.trace.at(OpModePhase.ACTIVE, 70);
         assertEquals(0, faulted.slidePower, 0, s.diagnostic());
-        assertTrue(faulted.telemetry.contains("Slide (RS/LS clicks) : FAULT: stalled"), faulted.telemetry);
+        assertTrue(faulted.telemetry.contains("Slide (B/RS up, X/LS down) : FAULT: stalled"), faulted.telemetry);
     }
 
     @Test void turretIndependentEncoderHoodEdgesAndFlywheel() throws Exception {
@@ -127,8 +128,8 @@ class MechanismsSimTest {
         s.run();
         assertTrue(Math.abs(s.trace.at(OpModePhase.ACTIVE, 60).yaw) > 5, s.diagnostic());
         assertTrue(s.trace.at(OpModePhase.ACTIVE, 90).flywheelVelocity > 1000, s.diagnostic());
-        // Installed home is 14 hood degrees below the original reference; held D-pad adds one 0.5-degree step.
-        assertEquals(.5 + (14.0 + .5) * 2 / 355, s.trace.at(OpModePhase.ACTIVE, 40).hood, 1e-8);
+        // Installed home is 21 hood degrees below the original reference; held D-pad adds one 0.5-degree step.
+        assertEquals(.5 + (21.0 + .5) * 2 / 355, s.trace.at(OpModePhase.ACTIVE, 40).hood, 1e-8);
         assertEquals(s.hardware.yaw1.getPosition(), s.hardware.yaw2.getPosition());
         assertEquals(0, s.hardware.flywheel.getPower());
     }
@@ -276,12 +277,20 @@ class MechanismsSimTest {
     /** Wiring and interlocks only: the flywheel fixture has synthetic response and no friction or ball load. */
     @Test void benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode() throws Exception {
         BioBuzzSimHardware h = new BioBuzzSimHardware().withIntake().withTransfer().withTurret();
+        assertEquals(ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND,
+                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND, 0);
+        assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KS,
+                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.FUSION_KS, 0);
+        assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KV,
+                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.FUSION_KV, 0);
+        assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KP,
+                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.FUSION_KP, 0);
         TeleOpScenario s = new TeleOpScenario("bench-fusion", "IntakeShooterTestOpMode",
                 h, .02, 160, 300, (p,t,a,b) -> {
             boolean active = p == OpModePhase.ACTIVE;
             a.right_trigger = active && t >= 40 && t < 260 ? 1 : 0;
             a.left_trigger = active && t >= 120 && t < 260 ? 1 : 0;
-            b.b = active && t >= 270 && t < 276; // One held press: fusion -> PIDF exactly once.
+            b.b = active && t >= 270 && t < 276; // Bench is fusion-only: GP2 B no longer switches controllers.
         });
         s.observer = v -> {
             if (v.phase == OpModePhase.ACTIVE && v.tick == 200)
@@ -303,26 +312,36 @@ class MechanismsSimTest {
                     s.diagnostic());
         double targetTicksPerSecond = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
                 org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.TARGET_RPM);
-        double readyToleranceTicksPerSecond = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(100);
+        double readyToleranceTicksPerSecond = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
+                org.firstinspires.ftc.teamcode.TurretSubsystem.SHOOTER_READY_TOLERANCE_RPM);
         // RT released: the target drops to zero (coast), not to an idle speed.
         TeleOpTrace.Sample released = s.trace.at(OpModePhase.ACTIVE, 265);
         assertTrue(released.telemetry.contains("Fusion zone / power : OFF"), s.diagnostic());
         assertTrue(released.flywheelVelocity < s.trace.at(OpModePhase.ACTIVE, 259).flywheelVelocity, s.diagnostic());
-        for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE) {
-            if (v.tick >= 100 && v.tick < 260) {
-                // Held by feedforward inside the unchanged +/-100 RPM readiness tolerance, not by cycling.
-                assertEquals(targetTicksPerSecond, v.flywheelVelocity, readyToleranceTicksPerSecond, s.diagnostic());
-                assertTrue(v.telemetry.contains("Fusion zone / power : FEEDFORWARD"), s.diagnostic());
+        for (TeleOpTrace.Sample v : s.trace.samples) {
+            if (v.phase == OpModePhase.ACTIVE) {
+                if (v.tick >= 100 && v.tick < 260) {
+                    // Held by feedforward inside the +/-100 RPM readiness tolerance, not by cycling.
+                    assertEquals(targetTicksPerSecond, v.flywheelVelocity, readyToleranceTicksPerSecond, s.diagnostic());
+                    assertTrue(v.telemetry.contains("Fusion zone / power : FEEDFORWARD"), s.diagnostic());
+                }
+                if (v.tick < 120 || v.tick >= 260) assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
+                // Overspeed coasts: the commanded power is never negative in either zone.
+                assertFalse(v.telemetry.contains("Fusion zone / power : BANG-BANG | -"), s.diagnostic());
+                assertFalse(v.telemetry.contains("Fusion zone / power : FEEDFORWARD | -"), s.diagnostic());
+                assertTrue(v.telemetry.contains("Flywheel regulation : BANG_BANG_FUSION"), s.diagnostic());
             }
-            if (v.tick < 120 || v.tick >= 260) assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
-            // Overspeed coasts: the commanded power is never negative in either zone.
-            assertFalse(v.telemetry.contains("Fusion zone / power : BANG-BANG | -"), s.diagnostic());
-            assertFalse(v.telemetry.contains("Fusion zone / power : FEEDFORWARD | -"), s.diagnostic());
+            assertFalse(v.telemetry.contains("PIDF"), s.diagnostic());
         }
         // The competition readiness interlock permits continuous feeding under fusion regulation.
         assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
                 && v.tick >= 120 && v.tick < 260 && v.feedingThroughOpenGate()), s.diagnostic());
-        assertTrue(s.trace.at(OpModePhase.ACTIVE, 290).telemetry.contains("Flywheel regulation : PIDF"), s.diagnostic());
+        // GP2 B is inert now: the bench stays on fusion and the released flywheel stays off.
+        TeleOpTrace.Sample afterGp2B = s.trace.at(OpModePhase.ACTIVE, 290);
+        assertTrue(afterGp2B.telemetry.contains("Flywheel regulation : BANG_BANG_FUSION"), s.diagnostic());
+        assertTrue(afterGp2B.telemetry.contains("Fusion zone / power : OFF"), s.diagnostic());
+        assertTrue(afterGp2B.telemetry.contains("Fusion tuning (live Dashboard) : kS 0.060 | kV 0.000361 | kP 0.0015 | bang-bang above 60 ticks/s"),
+                s.diagnostic());
         assertEquals(0, h.flywheel.getPower());
         assertEquals(0, h.transfer1.getPower());
         assertEquals(0, h.transfer2.getPower());

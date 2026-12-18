@@ -14,7 +14,8 @@ Section 9.1, printed p.63, identifies the CAD model as the authoritative constru
 | Frame base width/depth | 49.46 / 38.95 in. | Figure 9-8, p.70 |
 | Hive cell separation / depth | 18.84 / 12.04 in. | Figure 9-9, p.71 |
 | Raised opening bottom / top above tiles | 53.5 / 65.6 in. (1.3589 / 1.66624 m) | Figure 9-10, p.71 |
-| Opening width / peak height | 20 / 14 in. (508 / 355.6 mm) | Figure 9-11, p.72 |
+| Bottom of raised hive above tiles | 30.6 in. (77.70 cm) | Figure 9-10, p.71 |
+| Opening width / peak height / depth | 20 / 14 / 12 in. (508 / 355.6 / 304.8 mm) | Figure 9-11, p.72 |
 | Opening shoulder height | 7.61 in. (193.294 mm) | Figure 9-11, p.72 |
 | Hive tilt shown in side view | 30 degrees for the tilted cell floor relative to horizontal; the perpendicular opening plane is 60 degrees from horizontal | Figure 9-10, p.71; plane interpretation agrees with the team's clarification |
 | Pollen | Yellow, approximately 2.8 in. (71 mm in the manual), not perfectly spherical | Section 9.8, p.74 |
@@ -57,6 +58,8 @@ The PDF's linked [Event Field Setup Guide, section 11.1, p.23](https://ftc-resou
 
 ## October 26 nominal opening and individual-tag field map
 
+The [Event Field Setup Guide](https://ftc-resources.firstinspires.org/ftc/archive/2027/field/eventfieldguide) §9.1-9.4 confirms the frame is centered on the field and the two hives mount on the frame's two pivot cradles; with ARENA §9.6 (the HIVE Structure is in the center of the FIELD) this fixes the pivot X at +/-12.75 in. and Y at 0. The setup guide does not give a separate horizontal pivot-to-opening dimension, so the opening/tag Y magnitudes below stay the drawing-derived nominal values.
+
 Figure 9-9 labels the full hive length as 42.91 in. (109.0 cm). The inch value now supplies the common source: half-length is **0.544957 m**, replacing the rounded 0.545 m. Retaining the approved half-length projection, the opening Y magnitude is `0.544957*cos(30 degrees) - (1.51257 - 53.5*0.0254)/tan(60 degrees) = 0.38322519 m`. Competition uses X = +/-0.32385 m (blue/red), Y = +/-0.38322519 m (far/audience), Z = 1.51257 m.
 
 The longitudinal projection still assumes the half-length locates the front relative to the pivot. The drawings do not fully specify the pivot-to-floor surface offset, so this is a nominal approximation, not a verified absolute transform. The separately dimensioned pivot height does not make that missing surface reference disappear; an exact field Y map requires the CAD transform or a field measurement. No image-pixel measurements were used.
@@ -92,6 +95,6 @@ The installed FTC Vision **12.0.0** source, `AprilTagGameDatabase.getBioBuzzClus
 
 This robot reads Limelight `FiducialResult` poses for **individual tags**, not the SDK cluster-detection API. The legacy `OpeningGeometry` conversion therefore remains unverified until the SDK cluster axes/origin are explicitly reconciled with the Limelight tag-local frame. Copying the SDK Y/Z values directly into that conversion would mix coordinate systems. Competition current-pose aiming uses the field opening coordinates above and does not need this diagnostic conversion.
 
-Competition TeleOps no longer assume a blue-corner start. They acquire initial field position and heading from three consistent raised-tag observations, then track Pinpoint motion with periodic translation corrections; see [current decisions](CompetitionTeleOp.md). The former corner reference is now (1.643625, -1.668450) m at 180 degrees, from the measured 2026-11-29 rear/left extents, for bench comparison only. Existing +32/-74 mm Pinpoint pod offsets describe sensor placement relative to the robot center and are not additional field-position offsets.
+Competition TeleOps do not assume a corner at startup. They acquire initial field position and heading from three consistent raised-tag observations, a same-alliance autonomous pose handoff, or GP2 D-pad Left corner rehome; see [current decisions](CompetitionTeleOp.md). The rehome poses are Blue (1.643625, -1.668450) m at 180 degrees and Red (-1.643625, 1.668450) m at 0 degrees, from the measured 2026-11-29 rear/left extents. Existing +32/-74 mm Pinpoint pod offsets describe sensor placement relative to the robot center and are not additional field-position offsets.
 
 The [official field CAD](https://ftc-resources.firstinspires.org/ftc/archive/2027/field/field-cad) is the remaining reference for verifying the nominal pivot-to-cluster transform. Pollen and autonomous route work remain deferred primitive examples. An external landmark can relocalize odometry; resetting Pinpoint alone cannot establish an unknown absolute field pose.

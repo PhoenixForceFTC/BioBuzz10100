@@ -36,24 +36,26 @@ public final class ShootingConfiguration {
     // Legacy diagnostic tag-to-opening transform. SDK cluster coordinates use a different
     // origin/axes from Limelight individual-tag poses; verify that conversion before enabling.
     public static final OpeningGeometry OPENING = new OpeningGeometry("TU06-high-transform-unverified", false, 0, 0);
-    public static final String CALIBRATION_GEOMETRY_ID = "TU06-drawing-midheight-1.51257m-tag1.2676124m-plane60deg-hood-home-offset14deg";
+    public static final String CALIBRATION_GEOMETRY_ID = "TU06-drawing-midheight-1.51257m-tag1.2676124m-plane60deg-hood-home-offset21deg";
     // No measured low-state pose supplied: unsupported low observations remain TRANSITIONING.
     public static final double LOWERED_TAG_HEIGHT_METERS = Double.NaN, LOWERED_TAG_PLANE_DEG = Double.NaN;
     public static final boolean GOAL_OBSERVATION_VALIDATED = false; // Camera settings / pose quality / tolerances await validation.
     public static final boolean FIELD_RELOCALIZATION_ENABLED = true; // Team-authorized TU06 nominal map + documented camera mount.
     public static final boolean LEVEL_CHASSIS_ASSUMED = true; // No chassis pitch/roll sensor is supplied.
-    // Team-measured shot table (2026-11-21; replaces the 2026-11-19 table). Horizontal
+    // Team-measured shot table (2026-12-16; replaces the 2026-11-21 table). Horizontal
     // muzzle-to-opening range in inches, flywheel output RPM, and hood command as downward travel from
-    // home in degrees. ShotProfile.sample() interpolates RPM and hood linearly between rows. Outside
-    // 12-60 in it continues the nearest end segment's line (48-60 in above, 12-24 in below), with hood
-    // clamped to its 0-30 deg travel and RPM to the flywheel target ceiling. The 2026-12-06 hood-home
-    // correction lowered the physical home by one degree; revalidate these rows on the robot.
+    // home in degrees. The team measured launch elevation above horizontal; hood travel is
+    // 15 - elevation (home is the +15 deg command reference). ShotProfile.sample() interpolates RPM
+    // and hood linearly between rows. Outside 12-60 in it continues the nearest end segment's line
+    // (48-60 in above, 12-24 in below), with hood clamped to its 0-30 deg travel and RPM to the
+    // flywheel target ceiling. The 2026-12-17 hood-home correction moved the physical home another
+    // 2.5 degrees lower; revalidate these rows on the robot.
     public static final double[][] MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG = {
-            {12, 2860, 12},
-            {24, 2920, 8},
-            {36, 3010, 5},
-            {48, 3220, 5},
-            {60, 3220, 0},
+            {12, 2830, 15.5},
+            {24, 2780, 10},
+            {36, 2840, 7.5},
+            {48, 3080, 4.5},
+            {60, 3230, 0},
     };
     public static final ShotProfile PROFILE = measuredProfile();
     private static ShotProfile measuredProfile() {
@@ -68,11 +70,10 @@ public final class ShootingConfiguration {
     public static final double ADDITIONAL_VISION_TRANSPORT_SECONDS = 0;
     public static final double GATE_TO_FEED_DELAY_SECONDS = GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS;
     public static final double FEED_TO_EXIT_SECONDS = .12;
-    // Staggered shot timing tuned on the robot (2026-11-15): gate delay 0.10 s, stage-1 feed 0.20 s
-    // (0.30 s gate-open window) and no recovery pause. Shared by competition TeleOp,
-    // autonomous, the bench test and diagnostics; loaded timing is not a measured release calibration.
-    // The 0.10 s delay was tuned on the retired goBILDA gate (0.043 s/60 deg); the Axon MINI+ that
-    // replaced it is slower (0.15 s per 100 deg at the 6 V injector), so re-measure it.
+    // Timed-feed settings: gate delay 0.15 s (Axon MINI+ rated 100-degree travel at the 6 V
+    // injector), stage-1 feed 0.20 s (0.35 s gate-open window) and no recovery pause. Shared by
+    // competition TeleOp, autonomous, the bench test and diagnostics; the team accepted the rated
+    // 6 V gate travel as the real delay instead of a separate loaded stopwatch measurement.
     public static final double FEED_WINDOW_SECONDS = .20, RECOVERY_SECONDS = 0.0, READY_STABLE_SECONDS = .15;
     public static final boolean STARTING_FIELD_POSE_CONFIGURED = false;
     public static final double START_X_METERS = 0, START_Y_METERS = 0, START_HEADING_RAD = 0;

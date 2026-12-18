@@ -35,11 +35,11 @@ import java.util.List;
  *         Home is {@code PITCH_HOME_SERVO_POS}, the team's +15 deg launch reference.
  *         Increasing PWM lowers launch angle to -15 deg (30 deg hood travel), away from the upper stop.
  *         Config name: {@code "turret_pitch"}.</li>
- *     <li><b>Turret Shooter / Flywheel Motor (goBILDA 5203 Yellow Jacket 6000 RPM, 20T motor
+ *     <li><b>Turret Shooter / Flywheel Motor (goBILDA 5203 Yellow Jacket, 20T motor
  *         pulley to 28T flywheel pulley)</b>:
- *         Expansion Hub Motor Port 0 & Quadrature Port 0 (28 ticks/rev, 6000 motor RPM, FLOAT).
+ *         Expansion Hub Motor Port 0 &amp; Quadrature Port 0 (28 ticks/rev, 6580 motor RPM at 14.05 V, FLOAT).
  *         The flywheel turns 20/28 of the motor (28 motor revs per 20 flywheel revs), so the
- *         6000 motor RPM cap is 4285.714 flywheel RPM. Config name: {@code "turret_motor"}.</li>
+ *         4700 flywheel RPM maximum at 14.05 V is 6580 motor RPM. Config name: {@code "turret_motor"}.</li>
  *     <li><b>Limelight 3A Vision Sensor</b>:
  *         Control Hub USB 3.0 port (via powered USB hub), pitched {@link ShootingConfiguration#CAMERA_PITCH_UP_DEG} above horizontal.
  *         Config name: {@code "limelight"}.</li>
@@ -126,7 +126,7 @@ public class TurretSubsystem {
     // =========================================================================
     // HOOD TRAVEL FROM HOME (PORT 0, 2:1 LINKAGE): 0..30 DEG => LAUNCH +15..-15 DEG
     // =========================================================================
-    // Home includes a 14-degree downward offset from the original 0.5 mechanical reference.
+    // Home includes a 21-degree downward offset from the original 0.5 mechanical reference.
     // Linked 2:1 with turret angle: 1 deg of turret pitch requires 2 deg of Axon MAX+ servo rotation
     // (or set PITCH_SERVO_TO_TURRET_RATIO = 1.0 if measuring servo shaft degrees directly).
     // Increasing PWM moves down. Never command above the new home toward the upper stop.
@@ -135,19 +135,19 @@ public class TurretSubsystem {
     public static final double LAUNCH_HOME_ANGLE_DEG = 15.0;
     public static final double PITCH_HOME_DEG = 0.0;
     public static final double PITCH_SERVO_TO_TURRET_RATIO = 2.0; // 60 deg servo travel = 30 deg hood travel
-    // The previous home read one degree high in the field. On 2026-12-06 it was moved down one more
-    // hood degree (13 -> 14 below the original 0.5 reference) so the physical muzzle at home matches
-    // the +15-degree launch reference the code reports. Revalidate the measured shot table.
-    public static final double PITCH_HOME_OFFSET_DEG = 14.0;
+    // A 2026-12-17 check found the hood physically at +15 degrees while the code commanded +12.5
+    // degrees (2.5 degrees high). Home was moved down another 2.5 hood degrees (18.5 -> 21 below
+    // the original 0.5 reference) so the physical muzzle at home matches the +15-degree launch
+    // reference the code reports. Revalidate the measured shot table.
+    public static final double PITCH_HOME_OFFSET_DEG = 21.0;
     public static final double PITCH_HOME_SERVO_POS = 0.5
             + PITCH_HOME_OFFSET_DEG * PITCH_SERVO_TO_TURRET_RATIO / AXON_MAX_TRAVEL_DEG;
-    public static final double PITCH_SERVO_POS_AT_0_DEG = PITCH_HOME_SERVO_POS;
     public static final double PITCH_SERVO_DEG_PER_UNIT = AXON_MAX_TRAVEL_DEG; // 355.0 deg across 0.0..1.0
     public static final double PITCH_SERVO_DIRECTION_SIGN = 1.0;
     public static final Servo.Direction PITCH_SERVO_DIRECTION = Servo.Direction.FORWARD;
 
     // =========================================================================
-    // TURRET SHOOTER / FLYWHEEL MOTOR CONSTANTS (PORT 0, 6000 RPM BARE MOTOR, 20T:28T BELT)
+    // TURRET SHOOTER / FLYWHEEL MOTOR CONSTANTS (PORT 0, 4700 OUTPUT RPM = 6580 MOTOR RPM AT 14.05 V, 20T:28T BELT)
     // =========================================================================
     public static final double SHOOTER_MOTOR_TICKS_PER_REV = ShooterSpeed.MOTOR_TICKS_PER_REV;
     public static final double SHOOTER_MOTOR_MAX_RPM = ShooterSpeed.MOTOR_MAX_RPM;
@@ -159,10 +159,10 @@ public class TurretSubsystem {
     public static final double SHOOTER_MAX_RPM = ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM;
     // Presets and readiness tolerances are output-shaft (flywheel) RPM, independent of motor gearing.
     public static final double SHOOTER_DEFAULT_TARGET_RPM = 2800.0;
+    // Minimum output RPM used by shot calibration and profile extrapolation bounds.
     public static final double SHOOTER_MIN_AUTO_RPM = 2133.3333333333335;
-    public static final double SHOOTER_MAX_AUTO_RPM = SHOOTER_MAX_RPM;
     public static final double SHOOTER_READY_TOLERANCE_RPM = 100.0;
-    public static final double SHOOTER_LOOSE_READY_TOLERANCE_RPM = 133.33333333333334;
+    public static final double SHOOTER_LOOSE_READY_TOLERANCE_RPM = 160.0;
     public static final double SHOT_READY_YAW_TOLERANCE_DEG = ShotReadiness.YAW_TOLERANCE_DEG;
     public static final double YAW_VERIFY_MAX_VELOCITY_DEG_PER_SECOND = 3.0;
     public static final double SHOT_READY_PITCH_TOLERANCE_DEG = 0.25;
@@ -178,8 +178,6 @@ public class TurretSubsystem {
     public static final int LIMELIGHT_DEFAULT_PIPELINE = 0;
 
     // Robot-frame turret pivot offset; the rotating camera offset is separate in ShootingConfiguration.
-    public static final double TURRET_OFFSET_FORWARD_IN = ShootingConfiguration.TURRET_PIVOT_FORWARD_MM / 25.4;
-    public static final double TURRET_OFFSET_LEFT_IN = ShootingConfiguration.TURRET_PIVOT_LEFT_MM / 25.4;
 
     // Math uses CCW radians: right-facing home is -90 deg (clockwise robot heading 90 deg).
     // Single source for ShootingConfiguration.MOUNT.zeroYaw; must equal -ROTATION_HOME_ROBOT_HEADING_DEG (mod 360).
@@ -254,6 +252,7 @@ public class TurretSubsystem {
     private double fusionKs = ShooterVelocityTuning.INITIAL_FUSION_KS;
     private double fusionKv = ShooterVelocityTuning.INITIAL_FUSION_KV;
     private double fusionKp = ShooterVelocityTuning.INITIAL_FUSION_KP;
+    private double fusionBangBangErrorTicksPerSecond = ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND;
     private double shooterP = ShooterVelocityTuning.INITIAL_P, shooterFScale = ShooterVelocityTuning.INITIAL_F_SCALE;
     private double shooterI = ShooterVelocityTuning.INITIAL_I;
     private double shooterD = ShooterVelocityTuning.INITIAL_D;
@@ -596,19 +595,26 @@ public class TurretSubsystem {
         if (controller == ShooterController.PIDF) updateShooterPidf(clock.getAsDouble(), true);
     }
     public ShooterController getShooterController() { return shooterController; }
-    /** Bench fusion gains in motor power at 12 V. Software-only: no hub writes; invalid values are ignored. */
+    /** Bench fusion gains in motor power at 12 V and the live bang-bang error threshold. Software-only: no hub writes. */
     public void setShooterFusionTuning(double kS, double kV, double kP) {
-        if (!RobotMath.finite(kS, kV, kP)) return;
+        setShooterFusionTuning(kS, kV, kP, fusionBangBangErrorTicksPerSecond);
+    }
+    /** Same with a live bang-bang activation threshold in motor ticks/s; invalid values keep the prior setting. */
+    public void setShooterFusionTuning(double kS, double kV, double kP, double bangBangErrorTicksPerSecond) {
+        if (!RobotMath.finite(kS, kV, kP, bangBangErrorTicksPerSecond)) return;
         fusionKs = Range.clip(kS, 0, ShooterVelocityTuning.MAX_FUSION_KS);
         fusionKv = Range.clip(kV, 0, ShooterVelocityTuning.MAX_FUSION_KV);
         fusionKp = Range.clip(kP, 0, ShooterVelocityTuning.MAX_FUSION_KP);
+        fusionBangBangErrorTicksPerSecond = Range.clip(bangBangErrorTicksPerSecond, 0,
+                ShooterVelocityTuning.MAX_FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND);
     }
     public double getShooterFusionKs() { return fusionKs; }
     public double getShooterFusionKv() { return fusionKv; }
     public double getShooterFusionKp() { return fusionKp; }
+    public double getShooterFusionBangBangErrorTicksPerSecond() { return fusionBangBangErrorTicksPerSecond; }
     /** Last fusion motor command (-1..1); zero in PIDF mode or while stopped. */
     public double getShooterFusionPower() { return fusionPower; }
-    /** True while the last fusion command was bang-bang (full power or coast): error above 80 ticks/s. */
+    /** True while the last fusion command was bang-bang (full power or coast): error above the live threshold. */
     public boolean isShooterFusionBangBang() { return fusionBangBang; }
     public double getShooterTicksPerSecond() { return shooterTicksPerSecond; }
 
@@ -620,9 +626,10 @@ public class TurretSubsystem {
         leaveShooterOpenLoop();
         if (shooterController == ShooterController.BANG_BANG_FUSION) {
             double targetTicksPerSecond = ShooterSpeed.motorTicksPerSecond(targetShooterRpm);
-            fusionBangBang = ShooterVelocityTuning.fusionUsesBangBang(targetTicksPerSecond, shooterTicksPerSecond);
+            fusionBangBang = ShooterVelocityTuning.fusionUsesBangBang(targetTicksPerSecond,
+                    shooterTicksPerSecond, fusionBangBangErrorTicksPerSecond);
             fusionPower = ShooterVelocityTuning.fusionPower(targetTicksPerSecond, shooterTicksPerSecond,
-                    batteryVolts, fusionKs, fusionKv, fusionKp);
+                    batteryVolts, fusionKs, fusionKv, fusionKp, fusionBangBangErrorTicksPerSecond);
             shooterMotor.setPower(fusionPower);
         } else shooterMotor.setVelocity(ShooterSpeed.motorTicksPerSecond(targetShooterRpm));
     }
@@ -724,7 +731,7 @@ public class TurretSubsystem {
         telemetry.addData("Flywheel (RPM)", "%.0f / %.0f", currentRpm, targetShooterRpm);
         telemetry.addData("Flywheel error / ready tolerance (RPM)", "%+.0f / +/-%.0f | ready %s",
                 targetShooterRpm - currentRpm, SHOOTER_READY_TOLERANCE_RPM, isShooterAtSpeed());
-        telemetry.addData("Flywheel reported max (RPM at 14 V; PIDF and bang-bang)",
+        telemetry.addData("Flywheel reported max (RPM at " + ShooterSpeed.REPORTED_MEASUREMENT_VOLTAGE_VOLTS + " V)",
                 "%.0f flywheel | %.0f motor", ShooterSpeed.REPORTED_MAX_OBSERVED_FLYWHEEL_RPM,
                 ShooterSpeed.REPORTED_MAX_OBSERVED_RPM);
         telemetry.addData("Flywheel controller", shooterController);
@@ -732,18 +739,18 @@ public class TurretSubsystem {
             telemetry.addData("Fusion zone / power", "%s | %+.0f%% | error %+.0f ticks/s (bang-bang above %.0f)",
                     targetShooterRpm == 0 ? "OFF" : fusionBangBang ? "BANG-BANG" : "FEEDFORWARD", 100 * fusionPower,
                     targetShooterRpm == 0 ? 0 : ShooterSpeed.motorTicksPerSecond(targetShooterRpm) - shooterTicksPerSecond,
-                    ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND);
+                    fusionBangBangErrorTicksPerSecond);
             telemetry.addData("Fusion gains (power at 12 V)", "kS %.3f | kV %.6f | kP %.4f per tick/s",
                     fusionKs, fusionKv, fusionKp);
         }
         telemetry.addData("Shooter motor (RPM, encoder)", "%.0f | flywheel/motor ratio %.3f",
                 currentRpm / SHOOTER_FLYWHEEL_REVS_PER_MOTOR_REV, SHOOTER_FLYWHEEL_REVS_PER_MOTOR_REV);
-        telemetry.addData(shooterController == ShooterController.PIDF ? "Flywheel PIDF (initial gains; tune loaded)"
-                        : "Flywheel PIDF (inactive in fusion mode)", "P %.1f | I %.2f | D %.1f | F %.3f | F scale %.2f",
-                shooterP, shooterI, shooterD, appliedShooterF, shooterFScale);
+        if (shooterController == ShooterController.PIDF)
+            telemetry.addData("Flywheel PIDF (initial gains; tune loaded)", "P %.1f | I %.2f | D %.1f | F %.3f | F scale %.2f",
+                    shooterP, shooterI, shooterD, appliedShooterF, shooterFScale);
         telemetry.addData("Shooter battery (V) / current (A)", "%.2f / %.2f (5 Hz)", batteryVolts, shooterCurrentAmps);
-        telemetry.addData("Shooter limit (output RPM)", "%.0f command cap | %.0f catalog RPM",
-                SHOOTER_MAX_RPM, ShooterSpeed.FLYWHEEL_MAX_RPM);
+        telemetry.addData("Shooter limit (RPM)", "%.0f flywheel cap | %.0f motor max",
+                SHOOTER_MAX_RPM, SHOOTER_MOTOR_MAX_RPM);
         telemetry.addData("Shooter speed headroom estimate", "%.0f%% of voltage-adjusted observed max (estimate, not measured PWM)",
                 100 * ShooterVelocityTuning.estimatedFreeSpeedUsage(targetShooterRpm, batteryVolts));
         if (visionEnabled) telemetry.addData("Shot tracking", trackingStatus);

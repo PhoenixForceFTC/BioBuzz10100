@@ -2,6 +2,7 @@
 param(
     [ValidateSet('RedMecanumTeleOp','BlueMecanumTeleOp','DrivetrainTestOpMode','GateTestOpMode',
         'IntakeTestOpMode','TransferTestOpMode','DepollinatorTestOpMode','TurretTestOpMode',
+        'LinearSlideTestOpMode','LightsTestOpMode',
         'IntakeShooterTestOpMode','ShotCalibrationOpMode','PinpointTestOpMode','AutoAimTestOpMode','LimelightTagTestOpMode',
         'GoalStateTestOpMode','PedroDriveTestOpMode')]
     [string]$OpMode = 'RedMecanumTeleOp',

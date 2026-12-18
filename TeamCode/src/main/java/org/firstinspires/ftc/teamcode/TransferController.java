@@ -6,12 +6,19 @@ package org.firstinspires.ftc.teamcode;
  * back rollers transfer_motor_2 used to drive as a separate stage 2 were removed).
  */
 public final class TransferController {
-    private final double power, confirmationSeconds;
+    private double power;
+    private final double confirmationSeconds;
     public TransferController() { this(TransferSubsystem.TRANSFER_POWER, TransferSubsystem.FULL_CONFIRM_TIME_SECONDS); }
     public TransferController(double power, double confirmationSeconds) {
         if (!RobotMath.finite(power, confirmationSeconds) || power <= 0 || power > 1 || confirmationSeconds <= 0)
             throw new IllegalArgumentException("Invalid transfer configuration");
         this.power = power; this.confirmationSeconds = confirmationSeconds;
+    }
+    /** Live stage-1 power for loading and feeding; 0 stops the transfer, 1 is the default full power. */
+    public void setPower(double power) {
+        if (!RobotMath.finite(power) || power < 0 || power > 1)
+            throw new IllegalArgumentException("Invalid transfer power");
+        this.power = power;
     }
     private double highSince = Double.NaN;
     private double runOnUntil = Double.NEGATIVE_INFINITY;

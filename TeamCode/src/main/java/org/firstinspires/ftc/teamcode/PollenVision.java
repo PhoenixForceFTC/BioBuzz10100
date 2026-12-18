@@ -56,6 +56,18 @@ public class PollenVision implements AutoCloseable {
     }
 
     public boolean isAutonomousReady() { return isReady() && config.autonomousEligible(processor.sdkCalibration) && processor.model != null && processor.model.pickupVisible(config); }
+    /**
+     * Calibration-only eligibility: null when autonomous collection is allowed, else the specific
+     * unmeasured calibration item (or a visible-region rejection). Does not require camera frames.
+     */
+    public String calibrationIneligibility() {
+        boolean sdkCalibration = processor.sdkCalibration;
+        if (!config.autonomousEligible(sdkCalibration)) return config.status(sdkCalibration);
+        PollenCameraModel model = processor.model;
+        if (model != null && !model.pickupVisible(config))
+            return "Pickup transition outside active visible floor region";
+        return null;
+    }
     public PollenConfiguration configuration() { return config; }
     public boolean isReady() {
         long frameTimeNanos = processor.observation.captureTimeNanos;
@@ -71,10 +83,14 @@ public class PollenVision implements AutoCloseable {
     public boolean isEnabled() { return enabled; }
 
     public static final class Snapshot {
-        public final boolean cameraReady, autonomousReady;
+        public final boolean cameraReady, autonomousReady, calibrationEligible;
+        public final String calibrationStatus;
         public final PollenTarget target;
-        private Snapshot(boolean cameraReady, boolean autonomousReady, PollenTarget target) {
-            this.cameraReady = cameraReady; this.autonomousReady = autonomousReady; this.target = target;
+        private Snapshot(boolean cameraReady, boolean autonomousReady, boolean calibrationEligible,
+                         String calibrationStatus, PollenTarget target) {
+            this.cameraReady = cameraReady; this.autonomousReady = autonomousReady;
+            this.calibrationEligible = calibrationEligible; this.calibrationStatus = calibrationStatus;
+            this.target = target;
         }
     }
     /** One immutable observation for the autonomous loop's conditions and collection action. */
@@ -84,10 +100,14 @@ public class PollenVision implements AutoCloseable {
                 && portal.getCameraState() == VisionPortal.CameraState.STREAMING
                 && isFresh(observation.captureTimeNanos, nowNanos);
         PollenCameraModel model = processor.model;
-        boolean eligible = ready && config.autonomousEligible(processor.sdkCalibration)
+        boolean calibrationEligible = config.autonomousEligible(processor.sdkCalibration)
                 && model != null && model.pickupVisible(config);
+        String ineligible = calibrationIneligibility();
+        String calibrationStatus = calibrationEligible ? "Calibration ready"
+                : ineligible != null ? ineligible : "Camera model not initialized";
         PollenTarget target = observation.target;
-        return new Snapshot(ready, eligible, ready && target != null && isFresh(target.captureTimeNanos, nowNanos) ? target : null);
+        return new Snapshot(ready, ready && calibrationEligible, calibrationEligible, calibrationStatus,
+                ready && target != null && isFresh(target.captureTimeNanos, nowNanos) ? target : null);
     }
 
     public PollenTarget getTarget() {

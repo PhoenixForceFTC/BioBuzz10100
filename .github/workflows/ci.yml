@@ -4,7 +4,7 @@ name: CI
 #   Zenith: npm run zenith:validate / zenith:test / zenith:check
 #   Android: ./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
 # Not included on purpose: the SimLoop suite (:TeamCode:simTeleOpTest). Three of its tests fail on V1 today, so adding it
-# would make every run red. Add it once those are triaged (see doc/CodeReview-2026-11-21.md, item M1).
+# would make every run red. Add it once those are triaged (see doc/TeleOpVerificationMatrix.md for current status).
 
 on:
   pull_request:

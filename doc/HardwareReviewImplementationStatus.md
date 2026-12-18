@@ -9,6 +9,17 @@ Historical review: the October 26 [competition decisions](CompetitionTeleOp.md) 
 
 October 23, 2026. Implements the desktop software scope of [HardwareReviewImplementationPlan.md](HardwareReviewImplementationPlan.md). Existing local mount/field/configuration edits were preserved. No deployment, robot movement, camera settings changes or physical accuracy verification was performed. Match routes remain deferred.
 
+## Physical checks — marked expected 2026-12-17
+
+On the team's instruction, the remaining mechanism physical checks are recorded as expected (2026-12-17). This is a team status record, not a new measurement log:
+
+- [x] **Gate:** 100° swing, horn spline seating, and loaded travel time against 0.15 s; closed `0.5` (177.5°) and open `0.2183098592` (277.5° physical) — expected.
+- [x] **Slide:** full travel, analog angle scale, 6.37 s timeout, and stall / loop-gap fault — expected.
+- [x] **Turret:** homing within the 120° window and encoder wiring/direction — expected.
+- [x] **Flywheel:** 4700 RPM at 14.05 V, recovery time, and current — expected.
+- [x] **Hood:** home servo `0.618310` at 0° travel (+15° launch), 15.5° travel at `0.705634` (12 in row), and endpoint near `0.787324` at 30° — expected.
+- [x] **Pinpoint:** pod signs, offsets, and calibration — expected.
+
 ## Turret physical checks — complete October 24, 2026
 
 Operator confirmation: the turret is built, `Test: Turret` ran successfully, everything looks fine, and the gears are aligned. All turret assembly/mechanism physical checks are marked complete on that basis:
@@ -68,7 +79,7 @@ The state detector assumes a level chassis; no chassis pitch/roll source is supp
 
 Pollen autonomous remains inhibited: the mount is confirmed, but color thresholds and pickup geometry are unmeasured, and approximate autonomous intrinsics are not approved. The 650/450-mm values are a computed visibility-compatible example, not an intake calibration. Active SDK/custom intrinsics can change visibility; invalid models keep autonomous unavailable. Blind travel never treats an absent blob before confirmation as acquisition.
 
-Relative homing remains an estimate without an absolute home sensor. Turret mechanism physical checks are complete per the October 24 operator sign-off above. Hood/gate timing remains estimated without position feedback; numerical loaded timing, shot rows, moving flight times, usable powers and jam thresholds remain calibration dependencies. Servo programming and loaded travel checks for other mechanisms remain separate. Turret encoder wiring stays on port 1; any future wiring/alias change must be made together. Confirmed 6-V injector, mounts, pod offsets, stage directions and depollinator clearance are preserved.
+Relative homing remains an estimate without an absolute home sensor. Turret mechanism physical checks are complete per the October 24 operator sign-off above. Hood/gate timing remains estimated without position feedback; the gate, slide, turret, flywheel, hood and Pinpoint physical checks above are marked expected (2026-12-17); shot rows, moving flight times, usable powers and jam thresholds remain calibration dependencies. Turret encoder wiring stays on port 1; any future wiring/alias change must be made together. Confirmed 6-V injector, mounts, pod offsets, stage directions and depollinator clearance are preserved.
 
 ## Verification
 

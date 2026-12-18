@@ -74,9 +74,12 @@ the upstream held-key interface. This is keyboard input, not physical USB gamepa
 | V held | Freeze physical turret yaw; encoder stays at the physical angle |
 
 Robot controls remain those of the selected OpMode. For competition: GP1 1 (A) or GP2 C requests manual
-feed; GP2 Z inhibits it; GP1 C aims and prepares automatic hood/RPM and C+Z requests
-shooting. GP2 2 (B) has no competition function. Production unmeasured calibration blocks
-firing. Hold U for over 0.5 seconds to review full-queue behavior. Sensor keys are environment controls,
+feed; GP2 Z inhibits it; GP1 C (RT) aims the turret and C+Z (RT + LT) requests shooting. Hood and
+flywheel RPM follow the measured shot table automatically whether or not RT is held; GP2 D-pad
+Up/Down and Y/A are bounded automatic hood/RPM trims. GP2 2 (B) has no competition function.
+The installed profile is calibrated; fixtures or scenarios without a field reference have no
+calibrated/aimable solution, so the flywheel holds the 3000 RPM idle target and automatic
+firing stays blocked. Hold U for over 0.5 seconds to review full-queue behavior. Sensor keys are environment controls,
 recorded separately from gamepad input, and have no effect on mechanisms absent from the fixture.
 
 Competition GP2 Left Arrow requests alliance-corner rehome and a three-second

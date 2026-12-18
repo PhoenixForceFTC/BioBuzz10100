@@ -631,7 +631,7 @@ const TUNE_DEFS = [].concat(
     ['RPM_SLOPE', 'RPM per inch', 'num', 6.22, 0.01, CLASSIC],
     ['RPM_INTERCEPT', 'RPM at 0 in', 'num', 2516, 10, CLASSIC],
     ['RPM_MIN', 'RPM min', 'num', 0, 100, CLASSIC],
-    ['RPM_MAX', 'RPM max', 'num', 4285.714, 100, CLASSIC],
+    ['RPM_MAX', 'RPM max', 'num', 4700, 100, CLASSIC],
     ['RPM_TOLERANCE', 'Ready tolerance (rpm)', 'num', 50, 5, CLASSIC],
   ]),
   TD('Shot readiness', [
@@ -713,9 +713,9 @@ function normTune(o){
 // ---- Pedro 3 export: copies of the V1 TeamCode values its preview uses (keep in sync with the repo) ----
 // ShootingConfiguration.MEASURED_SHOT_TABLE_IN_RPM_HOOD_DEG: range from the turret pivot (in), flywheel
 // output RPM, hood travel down from home (deg). repoShot() follows ShotProfile.sample() (extrapolated ends).
-const REPO_SHOT_TABLE = [[12, 2860, 12], [24, 2920, 8], [36, 3010, 5], [48, 3220, 5], [60, 3220, 0]];
+const REPO_SHOT_TABLE = [[12, 2830, 15.5], [24, 2780, 10], [36, 2840, 7.5], [48, 3080, 4.5], [60, 3230, 0]];
 const REPO_MIN_AUTO_RPM = 2133.3333333333335;     // TurretSubsystem.SHOOTER_MIN_AUTO_RPM
-const REPO_MAX_RPM = 4285.714285714285;           // ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM (6000 motor RPM * 20/28 belt)
+const REPO_MAX_RPM = 4700;                        // ShooterSpeed.FLYWHEEL_MAX_TARGET_RPM (4700 flywheel RPM * 28/20 belt = 6580 motor RPM at 14.05 V)
 const REPO_HOOD_MAX_DEG = 30;                     // TurretSubsystem.PITCH_MAX_DEG
 const REPO_PIVOT_FWD_IN = 50.68184865 / 25.4;     // ShootingConfiguration.TURRET_PIVOT_FORWARD_MM
 const REPO_HOME_HEADING_DEG = 90;                 // TurretSubsystem.ROTATION_HOME_ROBOT_HEADING_DEG
@@ -1090,12 +1090,12 @@ function renderActInspector(st){
     case 'depoll':
       modeSeg('Position', [['deploy', 'DEPLOY'], ['home', 'HOME']]);
       if (!st.par) chk('Wait for the settle estimate', 'wait');
-      v3Hint('<code>DepollinatorSubsystem</code> (TeleOp GP1 B/X). Settling is a 1 s estimate; there is no position feedback. Skipped if not configured.');
+      v3Hint('<code>DepollinatorSubsystem</code> (TeleOp GP1 left / right stick click). Settling is a 1 s estimate; there is no position feedback. Skipped if not configured.');
       break;
     case 'slide':
       modeSeg('Slide', [['up', 'EXTEND'], ['down', 'HOME']]);
       if (!st.par) chk('Wait until there (or a fault)', 'wait');
-      v3Hint('<code>LinearSlideSubsystem</code> with its fixed shot blocker (TeleOp stick clicks on either gamepad). The slide must be fully down at INIT. A fault ends the wait. Skipped if not configured.');
+      v3Hint('<code>LinearSlideSubsystem</code> with its fixed shot blocker (TeleOp GP1 B/X or stick clicks on GP2). The slide must be fully down at INIT. A fault ends the wait. Skipped if not configured.');
       break;
     case 'transfer':
       modeSeg('Stage 1', [['load', 'LOAD'], ['hold', 'HOLD']]);

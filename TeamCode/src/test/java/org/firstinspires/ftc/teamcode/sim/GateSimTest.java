@@ -39,6 +39,11 @@ class GateSimTest {
         TeleOpTrace.Sample opened = s.trace.at(OpModePhase.ACTIVE, 1);
         assertEquals(GateSubsystem.OPEN_POSITION, opened.gatePosition, 1e-9, s.diagnostic());
         assertEquals(1 - GateSubsystem.OPEN_POSITION, opened.gatePhysical, 1e-9, s.diagnostic());
+        // The physical shaft angle after REVERSE is 277.5 deg, not the logical pre-REVERSE 77.5 deg.
+        assertEquals(GateSubsystem.OPEN_PHYSICAL_POSITION, opened.gatePhysical, 1e-9, s.diagnostic());
+        assertEquals(GateSubsystem.OPEN_PHYSICAL_ANGLE_DEG,
+                opened.gatePhysical * GateSubsystem.SERVO_TRAVEL_DEG, 1e-6, s.diagnostic());
+        assertEquals(277.5, opened.gatePhysical * GateSubsystem.SERVO_TRAVEL_DEG, 1e-6, s.diagnostic());
         assertEquals(openPulseUs(), opened.gatePulseUs, 1, s.diagnostic());
         assertFalse(opened.feedAllowed);
         assertEquals(1500, s.trace.at(OpModePhase.ACTIVE, 2).gatePulseUs, 0);

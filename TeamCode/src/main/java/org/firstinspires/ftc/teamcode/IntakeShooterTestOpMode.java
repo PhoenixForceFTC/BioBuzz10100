@@ -9,35 +9,45 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 /**
  * Combined intake/index/shooter bench test with no drive or depollinator.
  * Shooting follows the competition TeleOp (see {@link IntakeShooterTestController}): continuous feed, RT + LT
- * automatic shots once ready, GP2 RT manual feed, GP2 LT inhibit, fusion flywheel regulation, GP1 rumble and the
- * shooter/intake status lights, with the competition firing coordinator (gate and transfer start together) and
- * yaw readiness. Bench-only: no flywheel idle (it runs only while RT is held), GP1 B also feeds manually and GP1
- * Back is the stop.
+ * automatic shots once ready, GP2 RT manual feed, GP2 LT inhibit, bang-bang + feedforward fusion flywheel
+ * regulation only (the competition TeleOps' controller and tuned defaults), GP1 rumble and the shooter/intake
+ * status lights, with the competition firing coordinator (gate and transfer start together) and yaw readiness.
+ * Fusion feedforward/gains and the bang-bang activation threshold are live Dashboard settings. Bench-only: no
+ * flywheel idle (it runs only while RT is held), GP1 B also feeds manually and GP1 Back is the stop.
  *
  * <p>Optional hive localization (2026-12-06): with the Pinpoint and Limelight connected, the camera localizes the
  * robot on the field from any mapped raised hive tag while Pinpoint odometry tracks it between frames (see
  * {@link HiveLocalizer}). The operator selects the hive whose range is reported (GP2 left stick or Dashboard);
- * the turret stays manual. The third status light (led_status) shows localization: green = localized and the
+ * the turret stays manual. The third status light (led_status) uses the bench meaning: blue = localized and the
  * camera confirmed the pose within {@link HiveLocalizer#CAMERA_CONFIRM_SECONDS}, orange = field pose held on
- * odometry only, yellow = turret homing, red = turret fault. Missing Pinpoint or camera only disables this
- * telemetry; the shooting bench still runs.
+ * odometry only (not camera confirmed), yellow = turret homing, red = turret fault. (Competition TeleOp GREEN
+ * means a fresh field pose, which can come from corner rehome or handoff without the camera.) Missing Pinpoint
+ * or camera only disables this telemetry; the shooting bench still runs.
  */
 @TeleOp(name = "Test: Intake + Index + Shooter", group = "Test")
 @Config
 public class IntakeShooterTestOpMode extends LinearOpMode {
     // Bench-only settings. Dashboard changes persist in memory until the RC app restarts.
-    public static volatile double P = ShooterVelocityTuning.INITIAL_P;
-    public static volatile double I = ShooterVelocityTuning.INITIAL_I;
-    public static volatile double D = ShooterVelocityTuning.INITIAL_D;
-    public static volatile double F_SCALE = ShooterVelocityTuning.INITIAL_F_SCALE;
-    /** RT (selected) RPM, starting at the competition TeleOp's manual RPM. The bench itself has no idle. */
+    /** RT (selected) RPM, starting at the competition TeleOp's idle RPM. The bench itself has no idle. */
     public static volatile double TARGET_RPM = MecanumTeleOp.FLYWHEEL_IDLE_RPM;
-    // Fusion controller (competition default; GP2 B toggles PIDF): beyond 80 ticks/s error, full power when slow
-    // and coast when fast; inside that band, kS + kV * target + kP * error.
-    // Motor power at 12 V; kV and kP are per motor tick/s. Defaults: kS/kP team-tuned 2026-11-20, kV refit 2026-12-07.
+    /**
+     * Forward stage-1 transfer power for loading and feeding, bounded 0..1 each loop; purge stays full reverse.
+     * Live Dashboard field; GP2 D-pad up/down changes it by 0.10 per press.
+     */
+    public static volatile double TRANSFER_POWER = TransferSubsystem.TRANSFER_POWER;
+    // Bang-bang + feedforward fusion controller (only flywheel controller in this bench, same as competition):
+    // beyond FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND error, full power when slow and coast when fast; inside that
+    // band, kS + kV * target + kP * error. Motor power at 12 V; kV and kP are per motor tick/s. Defaults: kS/kP
+    // final team values 2026-12-17: kS 0.06, kV 0.00036136164133738, kP 0.0015, threshold 60 ticks/s
+    // (competition values, shared with both TeleOps and autonomous).
+    /** Feedforward kS (static friction) and kV (speed), motor power at 12 V. */
     public static volatile double FUSION_KS = ShooterVelocityTuning.INITIAL_FUSION_KS;
     public static volatile double FUSION_KV = ShooterVelocityTuning.INITIAL_FUSION_KV;
+    /** Proportional correction kP, power per motor tick/s of error. */
     public static volatile double FUSION_KP = ShooterVelocityTuning.INITIAL_FUSION_KP;
+    /** Speed error above which fusion switches to bang-bang, motor ticks/s (60 ~ 92 flywheel RPM). */
+    public static volatile double FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND =
+            ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND;
     /** Intake ball-counter current threshold: bump above learned free-run and absolute minimum (A). */
     public static volatile double BALL_SPIKE_DELTA_AMPS = BallCounter.SPIKE_DELTA_AMPS;
     public static volatile double BALL_SPIKE_MIN_AMPS = BallCounter.SPIKE_MIN_AMPS;
@@ -74,6 +84,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
             transfer = new TransferSubsystem(hardwareMap);
             // Vision enabled: the hive localization reads the turret-mounted Limelight. A missing camera is reported.
             turret = new TurretSubsystem(hardwareMap, true);
+            // Fusion only, same controller as both competition TeleOps; gains default to the competition values.
             turret.setShooterController(MecanumTeleOp.FLYWHEEL_CONTROLLER);
             lights = new RobotStatusLights(hardwareMap); // Optional: missing lights are only reported.
             // Optional like the lights: a missing Pinpoint only disables hive localization.
@@ -111,10 +122,10 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                         turret.isHomed(), turret.getHomingStatus());
                 turret.applyYawCommand();
                 lights.showFaultAlert(now, turret.hasHomingFault());
-                lights.showReference(!turret.hasHomingFault(), turret.isHomed(), localizer.cameraConfirmed(now));
+                lights.showCameraReference(!turret.hasHomingFault(), turret.isHomed(), localizer.cameraConfirmed(now));
                 addControlsTelemetry();
                 telemetry.addLine("Turret homes during INIT: home points robot-right (90 deg).");
-                telemetry.addLine("After START, release Back, B, bumpers and triggers to enable motor controls.");
+                telemetry.addLine("After START, release Back, GP1 B, bumpers and triggers to enable motor controls.");
                 telemetry.addLine("The flywheel stays off until RT is held (no idle in this test).");
                 addHiveTelemetry(localizer, now, turret, odometry);
                 turret.addTelemetry(telemetry);
@@ -131,10 +142,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
             boolean previousRpmUp = false, previousRpmDown = false;
             boolean previousRpmFineUp = false, previousRpmFineDown = false;
             boolean previousHoodUp = false, previousHoodDown = false;
-            boolean previousPidUp = false, previousPidDown = false;
-            boolean previousFUp = false, previousFDown = false, previousPidReset = false;
-            boolean previousIUp = false, previousIDown = false;
-            boolean previousControllerToggle = gamepad2.b;
+            boolean previousTransferPowerUp = false, previousTransferPowerDown = false;
+            boolean previousGainReset = false;
             boolean previousOpenLoopToggle = gamepad1.left_stick_button;
             boolean openLoopMax = false; // GP1 LS press: RT runs the flywheel at full voltage, no encoder loop.
             boolean wasFeeding = false;
@@ -148,8 +157,6 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 double dt = Math.max(0, Math.min(MAX_LOOP_DT_SECONDS, now - previousTime));
                 previousTime = now;
                 FiringCoordinator firing = controls.firing();
-                boolean controllerChanged = gamepad2.b && !previousControllerToggle;
-                previousControllerToggle = gamepad2.b;
                 boolean openLoopChanged = gamepad1.left_stick_button && !previousOpenLoopToggle;
                 previousOpenLoopToggle = gamepad1.left_stick_button;
                 // GP2 left stick: left/right = RED/BLUE, up/down = FAR/AUDIENCE, one step per press.
@@ -170,45 +177,21 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                     recoveryStarted = lastRecoverySeconds = Double.NaN;
                     wasFeeding = false;
                 }
-                if (controllerChanged) {
-                    turret.setShooterController(turret.getShooterController() == TurretSubsystem.ShooterController.PIDF
-                            ? TurretSubsystem.ShooterController.BANG_BANG_FUSION : TurretSubsystem.ShooterController.PIDF);
-                    minimumFeedRpm = Double.NaN;
-                    recoveryStarted = lastRecoverySeconds = Double.NaN;
-                    wasFeeding = false;
-                }
-                double deltaP = (gamepad2.dpad_up && !previousPidUp ? 1.0 : 0)
-                        - (gamepad2.dpad_down && !previousPidDown ? 1.0 : 0);
-                double deltaF = (gamepad2.dpad_right && !previousFUp ? .05 : 0)
-                        - (gamepad2.dpad_left && !previousFDown ? .05 : 0);
-                double deltaI = (gamepad2.y && !previousIUp ? ShooterVelocityTuning.I_STEP : 0)
-                        - (gamepad2.a && !previousIDown ? ShooterVelocityTuning.I_STEP : 0);
-                if (gamepad2.x && !previousPidReset) {
-                    P = ShooterVelocityTuning.INITIAL_P;
-                    I = ShooterVelocityTuning.INITIAL_I;
-                    D = ShooterVelocityTuning.INITIAL_D;
-                    F_SCALE = ShooterVelocityTuning.INITIAL_F_SCALE;
+                if (gamepad2.x && !previousGainReset) {
                     FUSION_KS = ShooterVelocityTuning.INITIAL_FUSION_KS;
                     FUSION_KV = ShooterVelocityTuning.INITIAL_FUSION_KV;
                     FUSION_KP = ShooterVelocityTuning.INITIAL_FUSION_KP;
-                } else {
-                    if (deltaP != 0) P = bounded(P + deltaP, turret.getShooterP(), 0, 100);
-                    if (deltaI != 0) I = bounded(I + deltaI, turret.getShooterI(), 0, ShooterVelocityTuning.MAX_I);
-                    if (deltaF != 0) F_SCALE = bounded(F_SCALE + deltaF, turret.getShooterFScale(), .5, 1.5);
+                    FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND =
+                            ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND;
                 }
-                turret.setShooterVelocityTuning(
-                        bounded(P, turret.getShooterP(), 0, 100),
-                        bounded(I, turret.getShooterI(), 0, ShooterVelocityTuning.MAX_I),
-                        bounded(D, turret.getShooterD(), 0, 100),
-                        bounded(F_SCALE, turret.getShooterFScale(), .5, 1.5));
                 turret.setShooterFusionTuning(
                         bounded(FUSION_KS, turret.getShooterFusionKs(), 0, ShooterVelocityTuning.MAX_FUSION_KS),
                         bounded(FUSION_KV, turret.getShooterFusionKv(), 0, ShooterVelocityTuning.MAX_FUSION_KV),
-                        bounded(FUSION_KP, turret.getShooterFusionKp(), 0, ShooterVelocityTuning.MAX_FUSION_KP));
-                previousPidUp = gamepad2.dpad_up; previousPidDown = gamepad2.dpad_down;
-                previousFUp = gamepad2.dpad_right; previousFDown = gamepad2.dpad_left;
-                previousPidReset = gamepad2.x;
-                previousIUp = gamepad2.y; previousIDown = gamepad2.a;
+                        bounded(FUSION_KP, turret.getShooterFusionKp(), 0, ShooterVelocityTuning.MAX_FUSION_KP),
+                        bounded(FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND,
+                                turret.getShooterFusionBangBangErrorTicksPerSecond(), 0,
+                                ShooterVelocityTuning.MAX_FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND));
+                previousGainReset = gamepad2.x;
                 // Competition mapping: bumpers on either gamepad, GP2 RT manual feed, GP2 LT inhibit.
                 // Bench-only: GP1 B also feeds manually; GP1 Back is the stop.
                 boolean load = gamepad1.right_bumper || gamepad2.right_bumper;
@@ -222,8 +205,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 boolean rehome = gamepad1.x && !previousHome && !gamepad1.back
                         && !load && !reverse && !spin && !feed && !manualFeed;
                 previousHome = gamepad1.x;
-                // Close the gate and re-arm after a switch; a held trigger cannot resume feeding.
-                boolean stop = gamepad1.back || rehome || controllerChanged || openLoopChanged;
+                // Close the gate and re-arm after an open-loop switch; a held trigger cannot resume feeding.
+                boolean stop = gamepad1.back || rehome || openLoopChanged;
 
                 if (rehome) turret.setAllServosToZeroPosition();
                 boolean rpmChanged = false, hoodChanged = false;
@@ -239,6 +222,9 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                             - (gamepad1.dpad_down && !previousHoodDown ? PITCH_STEP_DEG : 0);
                     hoodChanged = hoodDelta != 0;
                     if (hoodChanged) turret.adjustPitchAngleDegrees(hoodDelta);
+                    TRANSFER_POWER = IntakeShooterTestController.stepTransferPower(TRANSFER_POWER,
+                            gamepad2.dpad_up && !previousTransferPowerUp,
+                            gamepad2.dpad_down && !previousTransferPowerDown);
                 }
                 previousRpmUp = gamepad1.y;
                 previousRpmDown = gamepad1.a;
@@ -246,6 +232,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 previousRpmFineDown = gamepad1.dpad_left;
                 previousHoodUp = gamepad1.dpad_up;
                 previousHoodDown = gamepad1.dpad_down;
+                previousTransferPowerUp = gamepad2.dpad_up;
+                previousTransferPowerDown = gamepad2.dpad_down;
 
                 applyHiveSelection(turret, localizer);
                 if (odometry != null) odometry.update();
@@ -287,6 +275,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 boolean feeding = controls.feedTransfer(gate.isOpenForFeeding());
                 if (feeding) minimumFeedRpm = !wasFeeding ? measuredRpm : Math.min(minimumFeedRpm, measuredRpm);
                 wasFeeding = feeding;
+                double transferPower = bounded(TRANSFER_POWER, TransferSubsystem.TRANSFER_POWER, 0, 1);
+                transfer.setTransferPower(transferPower);
                 transfer.update(now, feeding, controls.pauseLoading(), controls.feedStage1(),
                         controls.forceStage1Loading(), controls.reverseTransfer());
                 intake.setIntakePower(controls.intakePower(transfer.isFull()), now);
@@ -298,7 +288,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 lights.showIntake(now, ballCounter.count(), firing.feeding());
                 lights.showShooter(now, firing.state(), controls.manualFeedRequested(), controls.autoShotReady(),
                         turret.getTargetShooterRpm() > 0);
-                lights.showReference(!turret.hasHomingFault(), turret.isHomed(), localizer.cameraConfirmed(cameraNow));
+                lights.showCameraReference(!turret.hasHomingFault(), turret.isHomed(), localizer.cameraConfirmed(cameraNow));
                 rumble.update(now, transfer.isFull(), spin, controls.autoShotReady(), gamepad1);
 
                 // Put the exact blocker first so it remains visible above the hardware diagnostics.
@@ -339,9 +329,11 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 telemetry.addData("Feed yaw error / rate (deg, deg/s)", "%.2f / %.2f",
                         yawErrorDeg, turret.getEncoderVelocityDegPerSec());
                 telemetry.addData("Motor controls", controls.armed() ? "ENABLED"
-                        : "STOPPED: release Back, B, bumpers and triggers to enable");
+                        : "STOPPED: release Back, GP1 B, bumpers and triggers to enable");
                 telemetry.addData("Selected flywheel (RPM)", "%.0f (hold RT; off when released; Y/A +/-100, D-pad R/L +/-10)",
                         selectedRpm);
+                telemetry.addData("Transfer power setting", "%.2f (Dashboard TRANSFER_POWER or GP2 D-pad up/down +/-0.10; purge stays full reverse)",
+                        transferPower);
                 telemetry.addData("Feed checks", "home %s | RPM %s | yaw %s | hood %s | keep feeding %s",
                         turret.isHomed(), atSpeed, yawSettled, hoodSettled, feedReady);
                 telemetry.addData("Feed state", "%s | %s", firing.state(), firing.reason());
@@ -354,6 +346,9 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 telemetry.addData("Flywheel regulation", openLoopMax
                         ? "OPEN-LOOP MAX: full voltage, no encoder loop (GP1 LS press to exit; auto shot when >= selected RPM)"
                         : turret.getShooterController().toString());
+                telemetry.addData("Fusion tuning (live Dashboard)", "kS %.3f | kV %.6f | kP %.4f | bang-bang above %.0f ticks/s",
+                        turret.getShooterFusionKs(), turret.getShooterFusionKv(), turret.getShooterFusionKp(),
+                        turret.getShooterFusionBangBangErrorTicksPerSecond());
                 lights.addWarningTelemetry(telemetry);
                 addControlsTelemetry();
                 ballCounter.addTelemetry(telemetry);
@@ -369,6 +364,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                     TelemetryPacket packet = new TelemetryPacket();
                     // Numeric fields can be selected directly in Dashboard's graph widget.
                     packet.put("Selected RPM", selectedRpm);
+                    packet.put("Transfer power", transferPower);
                     packet.put("Target RPM", turret.getTargetShooterRpm());
                     packet.put("Measured RPM", measuredRpm);
                     packet.put("Error RPM", turret.getTargetShooterRpm() - measuredRpm);
@@ -376,11 +372,6 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                         packet.put("Battery V (5 Hz)", turret.getShooterBatteryVolts());
                     if (Double.isFinite(turret.getShooterCurrentAmps()))
                         packet.put("Current A (5 Hz)", turret.getShooterCurrentAmps());
-                    packet.put("P", turret.getShooterP());
-                    packet.put("I", turret.getShooterI());
-                    packet.put("D", turret.getShooterD());
-                    packet.put("F scale", turret.getShooterFScale());
-                    packet.put("Applied F (PIDF only)", turret.getShooterAppliedF());
                     packet.put("Error ticks/s", ShooterSpeed.motorTicksPerSecond(turret.getTargetShooterRpm())
                             - turret.getShooterTicksPerSecond());
                     packet.put("Fusion power", turret.getShooterFusionPower());
@@ -388,6 +379,8 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                     packet.put("Fusion kS", turret.getShooterFusionKs());
                     packet.put("Fusion kV", turret.getShooterFusionKv());
                     packet.put("Fusion kP", turret.getShooterFusionKp());
+                    packet.put("Fusion bang-bang threshold ticks/s",
+                            turret.getShooterFusionBangBangErrorTicksPerSecond());
                     packet.put("Feeding (0/1)", feeding ? 1 : 0);
                     packet.put("At speed (0/1)", atSpeed ? 1 : 0);
                     double hiveRange = localizer.hiveRangeMeters(cameraNow);
@@ -475,7 +468,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
             return;
         }
         telemetry.addData("Hive localization", "%s | camera %s | %s",
-                localizer.cameraConfirmed(now) ? "LOCALIZED (light GREEN)"
+                localizer.cameraConfirmed(now) ? "LOCALIZED (light BLUE)"
                         : localizer.localized(now) ? "ODOMETRY ONLY (light ORANGE)" : "NOT LOCALIZED",
                 cameraAgeText(localizer.cameraAge(now)), localizer.status());
         MotionSample pose = localizer.pose();
@@ -491,17 +484,17 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
 
     private void addControlsTelemetry() {
         telemetry.addLine("Dashboard: 192.168.43.1:8080/dash | Config: IntakeShooterTestOpMode");
-        telemetry.addLine("Live P/I/D/F_SCALE/TARGET_RPM and FUSION_KS/KV/KP; applied gains shown below; GP2 X resets all gains");
+        telemetry.addLine("Live TARGET_RPM, TRANSFER_POWER (0..1), feedforward FUSION_KS/KV, FUSION_KP and FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND; GP2 X resets fusion tuning");
         telemetry.addLine("Shooting = competition TeleOp: CONTINUOUS feed, gate and stage 1 start together");
         telemetry.addLine("Automatic intake/index after arming: LOW forward, 0.5 s HIGH stop; paused while shooting");
         telemetry.addLine("GP1/GP2 RB forces intake + stage 1 forward / LB reverses intake / GP1 RB+LB = purge (reverse intake + transfer)");
+        telemetry.addLine("GP2 D-pad Up/Down = Transfer power +/-0.10 (0..1, live Dashboard TRANSFER_POWER; default 1.00)");
+        telemetry.addLine("Flywheel controller = BANG_BANG_FUSION only (competition TeleOps' controller and tuned defaults)");
         telemetry.addLine("Flywheel off unless RT held (no idle) | Hold RT = Selected RPM | RT + LT = Auto Shot once ready (0.15 s)");
         telemetry.addLine("GP1 B or GP2 RT = Manual Feed (readiness bypassed) | GP2 LT = Inhibit (gate closed, transfer stopped)");
-        telemetry.addLine("GP2 PID tuning (PIDF only): Dpad U/D = P +/-1 | R/L = F scale +/-0.05 | Y/A = I +/-0.05 | X = Reset All Gains");
-        telemetry.addLine("GP2 B = Toggle Fusion (default) / PIDF; release GP1/GP2 motor controls to re-arm");
         telemetry.addLine("GP1 LS press = Toggle OPEN-LOOP MAX: RT runs the flywheel at full voltage (no encoder loop)");
         telemetry.addLine("GP2 LS = hive for the range line: L/R = RED/BLUE | U/D = FAR/AUDIENCE (Dashboard HIVE_BLUE / HIVE_AUDIENCE)");
-        telemetry.addLine("Y/A = RPM +/-100 | Dpad R/L = RPM +/-10 | Dpad Up = Lower Hood, Down = Raise Hood (0.5 deg) | RS-X = Turret");
+        telemetry.addLine("GP1 Y/A = RPM +/-100 | Dpad R/L = RPM +/-10 | GP1 Dpad Up = Lower Hood, Down = Raise Hood (0.5 deg) | RS-X = Turret");
         telemetry.addLine("Back = Stop Motors + Close Gate (release controls to resume) | X = Rehome with motor controls released");
     }
 }

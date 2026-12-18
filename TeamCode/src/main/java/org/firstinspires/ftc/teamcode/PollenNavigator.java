@@ -61,8 +61,22 @@ public class PollenNavigator {
     /** hardwareReady requires STREAMING fresh camera frames and READY Pinpoint data. */
     public void update(long nowNanos, PollenTarget target, double xMm, double yMm,
                        double headingDeg, boolean hardwareReady, boolean queueFull) {
+        update(nowNanos, target, xMm, yMm, headingDeg, hardwareReady, true, "", queueFull);
+    }
+    /**
+     * calibrationReady is separate from hardwareReady so an unmeasured pollen configuration faults
+     * with its own missing item instead of a misleading camera/Pinpoint error.
+     */
+    public void update(long nowNanos, PollenTarget target, double xMm, double yMm,
+                       double headingDeg, boolean hardwareReady, boolean calibrationReady,
+                       String calibrationStatus, boolean queueFull) {
         stopCommands();
         if (!started || isFinished()) {
+            return;
+        }
+        if (!calibrationReady) {
+            enter(State.FAULT, nowNanos, "Pollen calibration ineligible: "
+                    + (calibrationStatus == null || calibrationStatus.isEmpty() ? "unmeasured" : calibrationStatus));
             return;
         }
         if (queueFull) {
@@ -220,4 +234,6 @@ public class PollenNavigator {
     public double getTotalTravelMm() { return totalTravelMm; }
     public int getPickupAttempts() { return pickupAttempts; }
     public boolean isFinished() { return state == State.COMPLETE || state == State.TIMED_OUT || state == State.FAULT; }
+    /** True after hardware is ready and before the run finishes: collection may load the queue. */
+    public boolean isActive() { return started && !isFinished() && state != State.WAITING_FOR_HARDWARE; }
 }

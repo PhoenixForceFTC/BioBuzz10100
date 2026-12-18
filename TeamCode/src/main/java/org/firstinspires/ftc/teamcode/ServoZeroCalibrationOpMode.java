@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +21,7 @@ public class ServoZeroCalibrationOpMode extends LinearOpMode {
         PairedServos yawPair = null;
         if (yaw1 != null && yaw2 != null && yaw1 != yaw2) {
             yawPair = new PairedServos("Turret rotation servos", yaw1, yaw2, TurretSubsystem.ROTATION_SERVO_DIRECTION,
-                    (int) PwmControl.PwmRange.defaultRange.usPulseLower, (int) PwmControl.PwmRange.defaultRange.usPulseUpper);
+                    TurretSubsystem.AXON_MIN_PULSE_US, TurretSubsystem.AXON_MAX_PULSE_US);
             servos.remove(yaw2);
         }
         int selected = 0;

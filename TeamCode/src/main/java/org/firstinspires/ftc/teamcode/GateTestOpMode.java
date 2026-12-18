@@ -11,8 +11,10 @@ public class GateTestOpMode extends LinearOpMode {
     public void runOpMode() {
         RobotLoop loop = new RobotLoop(hardwareMap);
         GateSubsystem gate = new GateSubsystem(hardwareMap);
-        telemetry.addData("GP1 LT = Open | Release = Closed", "%.1f / %.1f deg",
+        telemetry.addData("GP1 LT = Open | Release = Closed (logical deg, pre-REVERSE)", "%.1f / %.1f",
                 GateSubsystem.OPEN_ANGLE_DEG, GateSubsystem.CLOSED_ANGLE_DEG);
+        telemetry.addData("Physical shaft angle open / closed (deg)", "%.1f / %.1f",
+                GateSubsystem.OPEN_PHYSICAL_ANGLE_DEG, GateSubsystem.CLOSED_PHYSICAL_ANGLE_DEG);
         gate.addTelemetry(telemetry);
         loop.addTelemetry(telemetry); telemetry.update();
 

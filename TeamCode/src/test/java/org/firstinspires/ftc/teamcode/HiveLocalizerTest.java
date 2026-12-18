@@ -52,7 +52,7 @@ public class HiveLocalizerTest {
         double now = feed(localizer, 1, 60, selected, ACTUAL, yaw, 2);
         assertTrue(localizer.status(), localizer.localized(now));
         assertTrue(localizer.cameraConfirmed(now));
-        assertEquals(now, localizer.lastCorrectionTime(), 1e-9);
+        assertTrue(localizer.lastCorrectionTime() > 1.0 && localizer.lastCorrectionTime() <= now);
         // The mount's muzzle sits at the pivot, so the shot-table range equals the pivot range exactly.
         assertEquals(TeleOpFieldReference.pivotRangeMeters(ACTUAL, selected.x, selected.y, MOUNT),
                 localizer.hiveRangeMeters(now), 1e-6);
@@ -103,6 +103,23 @@ public class HiveLocalizerTest {
         // ...but the reference light must stop claiming camera confirmation.
         assertFalse(localizer.cameraConfirmed(blind));
         assertTrue(localizer.status(), localizer.status().contains("No Limelight result"));
+    }
+
+    @Test public void cameraAgreementRefreshesConfirmationWithoutCountingAsACorrection() {
+        GoalTarget selected = hive(TurretSubsystem.Alliance.BLUE, TurretSubsystem.HiveSide.AUDIENCE);
+        double yaw = turretFacing(selected, ACTUAL);
+        HiveLocalizer localizer = new HiveLocalizer(selected, MOUNT);
+        double now = feed(localizer, 1, 60, selected, ACTUAL, yaw, 2);
+        assertTrue(localizer.localized(now));
+        double acceptedAt = localizer.lastCorrectionTime();
+        // Agreeing frames keep the camera-confirmed light alive but do not move the pose or the correction time.
+        double later = now + .2;
+        for (double t = now + .02; t <= later; t += .02) {
+            localizer.update(t, local(t), Math.toDegrees(yaw), 5000 + Math.round(t * 100), t,
+                    tags(selected, ACTUAL, yaw, 2), null, true, "READY");
+        }
+        assertTrue(localizer.cameraConfirmed(later));
+        assertEquals(acceptedAt, localizer.lastCorrectionTime(), 1e-9);
     }
 
     @Test public void waitsForAHomeBeforeTrustingCaptureTimeYaw() {

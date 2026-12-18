@@ -10,11 +10,13 @@ import static org.junit.Assert.*;
  * Raw Limelight readings copied from Driver Station photos. SDK roll/pitch/yaw are in degrees and are the
  * raw SDK values (the telemetry shows roll after the +180 deg Z-into-print conversion).
  * The camera is mounted upside down; raw t6t_cs poses are in that inverted sensor frame.
+ * The 2026-11-05 and 2026-11-13 frames were captured with the historical 55 deg mount; the
+ * current-mount tests below use ShootingConfiguration.MOUNT (49 deg, 334 mm, -98.65 mm).
  */
 public class PhysicalLimelightFrameTest {
     /** 2026-11-05, Test: Limelight Goal State 3D, Red / Far, raised tags 30-33, robot stationary, 960x720. */
     private static final double[][] RED_FAR_2026_11_05 = {
-            // id, sensor right, sensor down, forward (m), roll, pitch, yaw (deg), area (%)
+            // id, sensor right, sensor down, forward (m), roll, pitch, yaw (deg), raw Limelight ta
             {30, .186, -.016, 1.117,   5.2,  0.1, -179.6, .007},
             {31, .091, -.017, 1.119,  11.5,  0.8, -179.8, .006},
             {32, -.048, -.017, 1.120, -11.6,  7.4, -179.9, .007},
@@ -61,8 +63,11 @@ public class PhysicalLimelightFrameTest {
             .337,
             ShootingConfiguration.MOUNT.measured);
 
+    private static double height(TagObservation tag, ShooterMount mount) {
+        return mount.cameraHeight + tag.levelPosition(mount)[2];
+    }
     private static double height(TagObservation tag) {
-        return MOUNT_AT_CAPTURE_55_DEG.cameraHeight + tag.levelPosition(MOUNT_AT_CAPTURE_55_DEG)[2];
+        return height(tag, MOUNT_AT_CAPTURE_55_DEG);
     }
 
     @Test public void physicalFrameFacesTheCameraOnlyAfterTheConventionConversion() {
@@ -74,6 +79,20 @@ public class PhysicalLimelightFrameTest {
             assertTrue(tag.id + " facing " + tag.facingCosine(), tag.facingCosine() > .9);
             assertNull(tag.id + ": " + tag.rejectionReason(), tag.rejectionReason());
         }
+    }
+
+    @Test public void physicalTagAreaScalesDownToTheShotTableMaximumRange() {
+        // Raw ta 0.007 at 1.117 m (2026-11-05). At the shot table's 60 in (1.524 m) range the same
+        // tag subtends (1.117/1.524)^2 of that area, about 0.0038, and must still be usable.
+        double[] raw = RED_FAR_2026_11_05[0];
+        double atSixtyInches = raw[7] * Math.pow(raw[3] / 1.524, 2);
+        assertTrue(atSixtyInches < .005 && atSixtyInches > TagObservation.MIN_AREA_FRACTION);
+        TagObservation tag = LimelightObservation.robotTag((int) raw[0], raw[1], raw[2], raw[3],
+                Math.toRadians(raw[4]), Math.toRadians(raw[5]), Math.toRadians(raw[6]), atSixtyInches);
+        assertNull(tag.id + ": " + tag.rejectionReason(), tag.rejectionReason());
+        TagObservation tooSmall = LimelightObservation.robotTag((int) raw[0], raw[1], raw[2], raw[3],
+                Math.toRadians(raw[4]), Math.toRadians(raw[5]), Math.toRadians(raw[6]), .0004);
+        assertTrue(tooSmall.rejectionReason(), tooSmall.rejectionReason().contains("Tag area"));
     }
 
     @Test public void redFarTagOrderAndClusterCenterMatchThePhysicalFrame() {
@@ -169,6 +188,48 @@ public class PhysicalLimelightFrameTest {
         // About 0.82 m in front of the audience tag row, between the red and blue hives.
         assertEquals(-HiveTagGeometry.RAISED_TAG_ROW_Y_METERS - .83, camera.y, .05);
         assertTrue(camera.x > -.35 && camera.x < 0);
+    }
+
+    @Test public void currentMountRejectsHistorical55DegreeFrames() {
+        ShooterMount current = ShootingConfiguration.MOUNT;
+        for (double[][] frame : Arrays.asList(RED_FAR_2026_11_05, AUDIENCE_2026_11_13)) {
+            for (double[] r : frame) {
+                TagObservation tag = converted(r);
+                System.out.printf(java.util.Locale.US,
+                        "CURRENT MOUNT tag %d height %.3f m (expected %.3f +/- 0.100) plane %.1f deg (expected %.1f +/- %.1f)%n",
+                        tag.id, height(tag, current), ShootingConfiguration.HIGH_GOAL_TAG_CENTER_HEIGHT_METERS,
+                        tag.planeDegrees(current), HiveTagGeometry.RAISED_TAG_PLANE_DEG, PoseHistory.TAG_PLANE_TOLERANCE_DEG);
+                String rejection = TeleOpFieldReference.raisedTagRejectionReason(tag, current);
+                assertNotNull("historical 55 deg frame tag " + tag.id + " must be rejected under the 49 deg mount", rejection);
+                assertTrue("tag " + tag.id + " rejection " + rejection,
+                        rejection.contains("height") || rejection.contains("plane"));
+            }
+        }
+    }
+
+    /**
+     * Scaffold for the current 49 deg mount. When a fresh frame is recorded with the current mount,
+     * add its rows beside the historical arrays and replace the synthetic frame here; keep the
+     * historical 55 deg tests above unchanged.
+     */
+    @Test public void currentMountAcceptsNominalRaisedGeometry() {
+        ShooterMount current = ShootingConfiguration.MOUNT;
+        GoalTarget target = TeleOpFieldReference.targetForTag(38);
+        MotionSample robot = new MotionSample(1,.8,-1.3,2.8,0,0,0,0,0,.02,true,true,"Synthetic current-mount frame");
+        double yaw = TeleOpFieldReference.yawRadians(robot, target, current);
+        TagObservation tag = TagFixtures.seen(target, 38, robot, yaw, current);
+        String rejection = TeleOpFieldReference.raisedTagRejectionReason(tag, current);
+        assertNull("Tag 38: " + rejection, rejection);
+    }
+
+    @Test public void cameraPitchChangesRecoveredHeightAndPlane() {
+        TagObservation tag = converted(RED_FAR_2026_11_05[0]);
+        double historicalHeight = height(tag, MOUNT_AT_CAPTURE_55_DEG);
+        double currentHeight = height(tag, ShootingConfiguration.MOUNT);
+        double historicalPlane = tag.planeDegrees(MOUNT_AT_CAPTURE_55_DEG);
+        double currentPlane = tag.planeDegrees(ShootingConfiguration.MOUNT);
+        assertTrue("height must change with camera pitch", Math.abs(historicalHeight-currentHeight) > .05);
+        assertTrue("plane must change with camera pitch", Math.abs(historicalPlane-currentPlane) > 5);
     }
 
     @Test public void reportDownstreamGeometryForThePhysicalFrame() {

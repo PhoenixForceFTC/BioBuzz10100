@@ -4,8 +4,8 @@
 D-pad Right for tags 30–33; D-pad Left selects Audience (Red tags 34–37).
 
 The corrected-field photo supplied November 5, 2026 shows Red/Far tags 30–33 at
-roughly 1.11 m forward with areas 0.006–0.007%, all `usable false`. These displayed
-translations and areas pass the existing range/area checks. Raw rotation and facing
+roughly 1.11 m forward with raw Limelight `ta` 0.006–0.007, all `usable false`. These
+displayed translations and `ta` values pass the existing range/area checks. Raw rotation and facing
 readings are still needed to identify the rejection; this is not physical proof of
 a target-normal convention change.
 
@@ -118,6 +118,17 @@ This update adds diagnostics and preserves rejection reasons. Normal axes,
 range/area/facing thresholds, shot calibration flags, driver controls and the
 autonomous no-camera-corrections policy remain intact. The helper for nominal
 raised-tag rejection is shared by competition acquisition and corner refinement.
+
+## Target-area floor (2026-12-16)
+
+The physical Limelight's fiducial `ta` is a fraction of the image, not a 0–100
+percentage: the recorded raised-tag frames (about 1.2 m away) read `ta` 0.005–0.007.
+The old 0.005 floor rejected every tag beyond roughly 1.2 m, including the 60 in
+(1.52 m) end of the shot table, and made the bench status light stay orange with
+`Tag NN: Tag area below minimum`. The floor (`TagObservation.MIN_AREA_FRACTION`) is now 0.0005; range, facing, height, plane
+and multi-frame agreement checks are unchanged. The rejection message reports the
+actual `ta` and floor. `PhysicalLimelightFrameTest` checks a physical frame scaled to
+60 in.
 
 Simulation decision: run the Sensors and Competition scenarios against the actual
 OpModes, including a new rejection-reporting scenario across both camera tests,

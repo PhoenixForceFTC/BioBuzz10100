@@ -51,7 +51,7 @@ class SensorsSimTest {
     @Test void bothAllianceCornerRehomesFallBackWhenTheRaisedTagsAreOutsideTheImage() throws Exception {
         for (String alliance : new String[]{"Red","Blue"}) for (boolean physical : new boolean[]{false,true})
                 for (boolean inInit : new boolean[]{false,true}) {
-            BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot().withCamera(BioBuzzSimHardware.raisedCornerRehomeTags(),physical);
+            BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot().withCamera(BioBuzzSimHardware.raisedCornerRehomeTags(),physical).withLights();
             TeleOpScenario s = new TeleOpScenario(alliance+"-corner-vision-physical-"+physical+"-init-"+inInit,alliance+"MecanumTeleOp",
                     h,.02,160,260,(p,t,a,b) -> {
                 b.dpad_left = p == OpModePhase.INIT_LOOP ? inInit && t >= 145
@@ -64,6 +64,10 @@ class SensorsSimTest {
             double heading = sign > 0 ? Math.PI : 0;
             s.model.drive.setPose(actualX/.0254,actualY/.0254,heading);
             h.pinpoint.attachChassisAt(actualX*1000,actualY*1000,heading);
+            double[] activeStatusPulse = {Double.NaN};
+            s.observer = v -> {
+                if (v.phase == OpModePhase.ACTIVE && v.tick == 250) activeStatusPulse[0] = h.ledStatus.getPulseWidth();
+            };
             s.run();
             java.util.Optional<TeleOpTrace.Sample> refined = s.trace.samples.stream()
                     .filter(v -> v.phase == OpModePhase.ACTIVE && v.tick > 20
@@ -74,6 +78,9 @@ class SensorsSimTest {
             assertFalse(refined.isPresent(),s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE,200).telemetry.contains("CORNER ONLY: Limelight refinement timed out"),s.diagnostic());
             assertTrue(s.trace.at(OpModePhase.ACTIVE,250).telemetry.contains("Field localization : LOCALIZED"),s.diagnostic());
+            // Corner-only rehome with the camera stopped still keeps a fresh field pose: GREEN while active
+            // (STOP resets the lights), not camera-only.
+            assertEquals(1500, activeStatusPulse[0], 1, s.diagnostic());
             assertEquals(0,org.firstinspires.ftc.teamcode.RobotMath.wrap(h.pinpoint.getPosition()
                     .getHeading(org.firstinspires.ftc.robotcore.external.navigation.AngleUnit.RADIANS)-heading),1e-6); // Fake Pinpoint stores float32 radians.
             for (TeleOpTrace.Sample v : s.trace.samples) assertEquals(GateSubsystem.CLOSED_POSITION,v.gatePosition,s.diagnostic());
@@ -111,6 +118,51 @@ class SensorsSimTest {
                     && v.tick > fallback && v.feedingThroughOpenGate()),s.diagnostic());
             CompetitionSimTest.assertStopped(h);
         }
+    }
+
+    /**
+     * The fake Limelight reports target area (ta): it must fall with the inverse square of range and stay above
+     * the 0.0005 area floor at 60 in, matching the real raised-hive skin area (~0.0038).
+     */
+    @Test void fakeLimelightTargetAreaScalesInverseSquareAndStaysAboveTheFloorAtSixtyInches() throws Exception {
+        double[][] measured = new double[2][];
+        double[] ys = {-40, -55};
+        for (int k = 0; k < 2; k++) {
+            BioBuzzSimHardware h = BioBuzzSimHardware.forOpMode("LimelightTagTestOpMode")
+                    .withCamera(BioBuzzSimHardware.raisedAudienceTags(), true);
+            h.yaw1.setPosition(.5); h.yaw2.setPosition(.5);
+            TeleOpScenario s = new TeleOpScenario("ta-scale-" + k, "LimelightTagTestOpMode", h,
+                    .02, 160, 100, (p,t,a,b) -> {});
+            s.model.drive.setPose(-12.75, ys[k], Math.PI);
+            h.pinpoint.attachChassisAt(-12.75 * 25.4, ys[k] * 25.4, Math.PI);
+            s.run();
+            double best = Double.NaN, range = Double.NaN;
+            com.qualcomm.hardware.limelightvision.LLResult result = h.camera.getLatestResult();
+            assertTrue(result != null && result.isValid(), "no Limelight result at y " + ys[k]);
+            for (com.qualcomm.hardware.limelightvision.LLResultTypes.FiducialResult f
+                    : result.getFiducialResults()) {
+                if (f == null) continue;
+                org.firstinspires.ftc.robotcore.external.navigation.Pose3D pose = f.getTargetPoseCameraSpace();
+                if (pose == null) continue;
+                org.firstinspires.ftc.robotcore.external.navigation.Position pp = pose.getPosition();
+                double r = Math.sqrt(pp.x * pp.x + pp.y * pp.y + pp.z * pp.z) / .0254;
+                // SimLoop reports ta as a 0-100 image percentage; the physical Limelight and the production
+                // floor use an image-area fraction, so convert before comparing.
+                double area = f.getTargetArea() / 100.0;
+                if (Double.isNaN(best) || r < range) { best = area; range = r; }
+            }
+            assertFalse(Double.isNaN(best), "no pose target at y " + ys[k] + " " + s.diagnostic());
+            measured[k] = new double[]{range, best};
+        }
+        assertTrue(measured[0][0] > 35 && measured[0][0] < 55, "range at -40 in: " + measured[0][0]);
+        assertEquals(60, measured[1][0], 3, "range at -55 in");
+        double expectedRatio = Math.pow(measured[1][0] / measured[0][0], 2);
+        assertEquals(expectedRatio, measured[0][1] / measured[1][1], expectedRatio * .15,
+                "ta must scale as 1/r^2: " + measured[0][1] + " vs " + measured[1][1]);
+        assertTrue(measured[1][1] > org.firstinspires.ftc.teamcode.TagObservation.MIN_AREA_FRACTION,
+                "ta near 60 in " + measured[1][1] + " must exceed the floor");
+        assertTrue(measured[1][1] < .006,
+                "ta near 60 in " + measured[1][1] + " should be near the physical area");
     }
 
     @Test void realDiagnosticsInitializeAndKeepMotorsOffAtStop() throws Exception {

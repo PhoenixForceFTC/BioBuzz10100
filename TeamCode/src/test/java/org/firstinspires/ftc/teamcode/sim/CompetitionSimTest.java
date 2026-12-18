@@ -50,16 +50,17 @@ class CompetitionSimTest {
         }
     }
 
-    @Test void bothAlliancesApplyAndClearAutoTrimsWithoutChangingManualDefaults() throws Exception {
+    @Test void bothAlliancesApplyAndClearAutoTrimsOnAutomaticHoodAndRpm() throws Exception {
         for (String alliance : new String[]{"Red", "Blue"}) {
             BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot().withCamera(BioBuzzSimHardware.raisedAudienceTags(), true);
             TeleOpScenario s = new TeleOpScenario(alliance + "-SYNTHETIC-trims", "sim.Synthetic" + alliance + "TeleOp",
-                    h, .02, 160, 190, (p,t,a,b) -> {
+                    h, .02, 160, 285, (p,t,a,b) -> {
                 boolean active = p == OpModePhase.ACTIVE;
                 a.right_trigger = active && t < 160 ? 1 : 0;
                 b.dpad_up = b.y = active && t >= 50 && t < 75;
                 b.right_stick_x = active && t >= 50 && t < 60 ? .5f : 0;
-                b.dpad_right = active && t >= 110 && t < 135;
+                b.dpad_right = active && ((t >= 110 && t < 135) || (t >= 235 && t < 260));
+                b.dpad_down = b.a = active && t >= 190 && t < 215;
             });
             double x = (alliance.equals("Red") ? -12.75 : 12.75) + 8;
             s.model.drive.setPose(x, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES, Math.PI);
@@ -71,27 +72,44 @@ class CompetitionSimTest {
                     trim.flywheelVelocity, org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(50),
                     s.diagnostic());
             assertTrue(trim.telemetry.contains("-1.5 / 0.5 / 50"), s.diagnostic());
-            assertEquals(before.hood, s.trace.at(OpModePhase.ACTIVE, 145).hood, 1e-9);
-            assertTrue(s.trace.at(OpModePhase.ACTIVE, 145).telemetry.contains("0.0 / 0.0 / 0"));
-            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
-                    .matcher(s.trace.at(OpModePhase.ACTIVE, 185).telemetry).find(), s.diagnostic());
+            TeleOpTrace.Sample cleared = s.trace.at(OpModePhase.ACTIVE, 145);
+            assertEquals(before.hood, cleared.hood, 1e-9);
+            assertTrue(cleared.telemetry.contains("0.0 / 0.0 / 0"));
+            // RT released (from tick 160): hood and RPM still follow the measured table, not a manual fallback.
+            TeleOpTrace.Sample released = s.trace.at(OpModePhase.ACTIVE, 185);
+            assertEquals(before.hood, released.hood, 1e-9);
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 2800 \\|")
+                    .matcher(released.telemetry).find(), s.diagnostic());
+            assertTrue(released.telemetry.contains("Shot : AUTO HOLD (RT aims, RT + LT fires)"), s.diagnostic());
+            // Y/A and D-pad Down trim the automatic hood/RPM even with RT released; D-pad Right resets.
+            TeleOpTrace.Sample releasedTrim = s.trace.at(OpModePhase.ACTIVE, 230);
+            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(4.5), releasedTrim.hood, 1e-9);
+            assertEquals(org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(2750),
+                    releasedTrim.flywheelVelocity, org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(50),
+                    s.diagnostic());
+            assertTrue(releasedTrim.telemetry.contains("0.0 / -0.5 / -50"), s.diagnostic());
+            TeleOpTrace.Sample releasedCleared = s.trace.at(OpModePhase.ACTIVE, 270);
+            assertEquals(before.hood, releasedCleared.hood, 1e-9);
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 2800 \\|")
+                    .matcher(releasedCleared.telemetry).find(), s.diagnostic());
             for (TeleOpTrace.Sample v : s.trace.samples) assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
             assertStopped(h);
         }
     }
     /**
-     * RT gates automatic aim (2026-11-20): with RT released the turret holds its manual target instead of
-     * tracking the hive, even from an off-center pose where auto aim would move it. LT alone prepares and
-     * feeds nothing, and GP2 RS-X still jogs the turret manually.
+     * RT gates automatic turret aiming: with RT released the turret holds its manual target instead of tracking the
+     * hive, GP2 RS-X still jogs it manually, and LT alone feeds nothing, even though hood and RPM already follow
+     * the measured shot table. Holding RT aims the turret (yaw); without LT it still feeds nothing.
      */
-    @Test void bothAlliancesDoNotAutoAimWithoutRt() throws Exception {
+    @Test void bothAlliancesAutoHoodRpmWithoutRtWhileRtGatesTurretAim() throws Exception {
         for (String alliance : new String[]{"Red", "Blue"}) {
-            BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
-            TeleOpScenario s = new TeleOpScenario(alliance + "-no-rt-no-aim", "sim.Synthetic" + alliance + "TeleOp",
-                    h, .02, 160, 130, (p,t,a,b) -> {
+            BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot().withCamera(BioBuzzSimHardware.raisedAudienceTags(), true);
+            TeleOpScenario s = new TeleOpScenario(alliance + "-rt-gates-aim", "sim.Synthetic" + alliance + "TeleOp",
+                    h, .02, 160, 165, (p,t,a,b) -> {
                 boolean active = p == OpModePhase.ACTIVE;
-                a.left_trigger = active && t >= 40 ? 1 : 0;                 // LT alone never prepares or fires.
+                a.left_trigger = active && t >= 40 && t < 95 ? 1 : 0;       // LT alone never fires.
                 b.right_stick_x = active && t >= 60 && t < 65 ? .5f : 0;    // Manual jog without RT.
+                a.right_trigger = active && t >= 100 ? 1 : 0;               // RT aims only; no LT.
             });
             double x = (alliance.equals("Red") ? -12.75 : 12.75) + 8;
             s.model.drive.setPose(x, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES, Math.PI);
@@ -100,20 +118,27 @@ class CompetitionSimTest {
             TeleOpTrace.Sample early = s.trace.at(OpModePhase.ACTIVE, 45);
             TeleOpTrace.Sample idle = s.trace.at(OpModePhase.ACTIVE, 55);
             TeleOpTrace.Sample jogged = s.trace.at(OpModePhase.ACTIVE, 90);
-            TeleOpTrace.Sample held = s.trace.at(OpModePhase.ACTIVE, 125);
+            TeleOpTrace.Sample aiming = s.trace.at(OpModePhase.ACTIVE, 150);
             // No RT: the servo holds the manual home target, not the hive bearing several degrees away.
             assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.ROTATION_HOME_SERVO_POS,
                     early.yawCommand, 1e-9, s.diagnostic());
             assertEquals(early.yawCommand, idle.yawCommand, 1e-9, s.diagnostic());
-            // RS-X still jogs manually while RT is released, and releasing it holds the target.
+            // RS-X still jogs manually while RT is released, and releasing it holds the target until RT aims.
             assertTrue(Math.abs(jogged.yawCommand - idle.yawCommand) > .01, s.diagnostic());
-            assertEquals(jogged.yawCommand, held.yawCommand, 1e-9, s.diagnostic());
-            // LT alone prepares and feeds nothing: manual hood/RPM and the gate stays closed.
-            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(0),
+            assertEquals(jogged.yawCommand, s.trace.at(OpModePhase.ACTIVE, 98).yawCommand, 1e-9, s.diagnostic());
+            // Hood and RPM already follow the calibrated table without RT; LT alone never fires.
+            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(5),
                     idle.hood, 1e-9, s.diagnostic());
-            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 2800 \\|")
                     .matcher(idle.telemetry).find(), s.diagnostic());
-            assertTrue(idle.telemetry.contains("Shot : OFF"), s.diagnostic());
+            assertTrue(idle.telemetry.contains("Shot : AUTO HOLD (RT aims, RT + LT fires)"), s.diagnostic());
+            // RT held: automatic yaw aims toward the hive; hood/RPM stay on the table and no feed runs without LT.
+            assertTrue(Math.abs(aiming.yawCommand - jogged.yawCommand) > .01, s.diagnostic());
+            assertTrue(aiming.telemetry.contains("Shot : AIMING (hold LT to fire)"), s.diagnostic());
+            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(5),
+                    aiming.hood, 1e-9, s.diagnostic());
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 2800 \\|")
+                    .matcher(aiming.telemetry).find(), s.diagnostic());
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE) {
                 assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
                 assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
@@ -122,25 +147,37 @@ class CompetitionSimTest {
         }
     }
     /**
-     * The installed competition profile is uncalibrated, so auto aim sets yaw only and the shot uses the manual
-     * hood/RPM. While RT is held, GP2 D-pad Up / Y must change those (previously they changed hidden trims).
+     * Without a field reference there is no shot solution: hood stays home and the flywheel holds
+     * the 3000 RPM idle target, while GP2 D-pad Up / Y still adjust the bounded automatic trims (there is no
+     * separate manual hood/RPM mode in competition TeleOp).
      */
-    @Test void bothAlliancesAdjustManualHoodAndRpmWhileAimingWithoutACalibratedProfile() throws Exception {
+    @Test void bothAlliancesHoodAndRpmButtonsTrimAutomaticallyWithoutACalibratedSolution() throws Exception {
         for (String alliance : new String[]{"Red", "Blue"}) {
             BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
-            TeleOpScenario s = new TeleOpScenario(alliance + "-uncalibrated-aim-manual-hood-rpm", alliance + "MecanumTeleOp",
+            TeleOpScenario s = new TeleOpScenario(alliance + "-no-solution-auto-trims", alliance + "MecanumTeleOp",
                     h, .02, 160, 120, (p,t,a,b) -> {
                 boolean active = p == OpModePhase.ACTIVE;
-                a.right_trigger = active ? 1 : 0;
+                a.right_trigger = active && t >= 100 ? 1 : 0; // Idle fallback and trims first without RT.
                 b.dpad_up = b.y = active && t >= 50 && t < 75; // One press of each, held 0.5 s.
             });
             s.run();
             TeleOpTrace.Sample before = s.trace.at(OpModePhase.ACTIVE, 40), after = s.trace.at(OpModePhase.ACTIVE, 95);
+            TeleOpTrace.Sample held = s.trace.at(OpModePhase.ACTIVE, 115);
             assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(0), before.hood, 1e-9, s.diagnostic());
-            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(.5), after.hood, 1e-9, s.diagnostic());
-            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3050 \\|")
+            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(0), after.hood, 1e-9, s.diagnostic());
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
                     .matcher(after.telemetry).find(), s.diagnostic());
-            assertTrue(after.telemetry.contains("Auto trims (yaw deg / hood deg / RPM) : 0.0 / 0.0 / 0"), s.diagnostic());
+            assertTrue(after.telemetry.contains("Shot : AUTO HOLD (RT aims, RT + LT fires)"), s.diagnostic());
+            assertTrue(after.telemetry.contains("Auto trims (yaw deg / hood deg / RPM) : 0.0 / 0.5 / 50"), s.diagnostic());
+            // With RT held but still no solution, the same idle target and trims apply; no shot is prepared.
+            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(0), held.hood, 1e-9, s.diagnostic());
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
+                    .matcher(held.telemetry).find(), s.diagnostic());
+            assertTrue(held.telemetry.contains("Auto trims (yaw deg / hood deg / RPM) : 0.0 / 0.5 / 50"), s.diagnostic());
+            for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick >= 100) {
+                assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
+                assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
+            }
             assertStopped(h);
         }
     }
@@ -281,6 +318,85 @@ class CompetitionSimTest {
     }
 
     /**
+     * The installed competition profile (ShootingConfiguration.PROFILE) is used end to end by the real Red/Blue
+     * TeleOp: a planted field pose from handoff gives the measured 12 in and 60 in hood/RPM rows, the field-pose
+     * status light is GREEN without any camera, and the continuous shot then feeds through the open gate.
+     */
+    @Test void installedProfileAimsHoodsAndFeedsAtTwelveAndSixtyInches() throws Exception {
+        for (String alliance : new String[]{"Red", "Blue"}) {
+            org.firstinspires.ftc.teamcode.TurretSubsystem.Alliance a = alliance.equals("Red")
+                    ? org.firstinspires.ftc.teamcode.TurretSubsystem.Alliance.RED
+                    : org.firstinspires.ftc.teamcode.TurretSubsystem.Alliance.BLUE;
+            org.firstinspires.ftc.teamcode.GoalTarget target = org.firstinspires.ftc.teamcode.TeleOpFieldReference.target(
+                    a, org.firstinspires.ftc.teamcode.TurretSubsystem.HiveSide.AUDIENCE);
+            double sign = alliance.equals("Blue") ? 1 : -1;
+            for (double inches : new double[]{12, 60}) {
+                double desired = inches * .0254;
+                // 12 in straight behind the audience opening; 60 in diagonally (1 m lateral, still on the
+                // robot's negative-Y half and inside the 72 in field half-width).
+                double x = target.x + (inches == 12 ? 0 : sign * 1.0);
+                double y = target.y - desired;
+                for (int i = 0; i < 20; i++) {
+                    org.firstinspires.ftc.teamcode.MotionSample probe = new org.firstinspires.ftc.teamcode.MotionSample(
+                            0, x, y, Math.PI / 2, 0, 0, 0, 0, .02, true, true, "probe");
+                    double range = org.firstinspires.ftc.teamcode.ShotPlanner.launchRangeMeters(
+                            probe, target, org.firstinspires.ftc.teamcode.ShootingConfiguration.MOUNT);
+                    y += range - desired;
+                }
+                BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot().withLights();
+                TeleOpScenario s = new TeleOpScenario(alliance + "-installed-profile-" + Math.round(inches),
+                        "sim.PlantedHandoff" + alliance + "TeleOp", h, .02, 160, 220, (p,t,g1,g2) -> {
+                    boolean active = p == OpModePhase.ACTIVE;
+                    g1.right_trigger = active ? 1 : 0;
+                    g1.left_trigger = active && t >= 60 && t < 200 ? 1 : 0;
+                });
+                System.setProperty(PlantedHandoffRedTeleOp.X_PROPERTY, Double.toString(x));
+                System.setProperty(PlantedHandoffRedTeleOp.Y_PROPERTY, Double.toString(y));
+                System.setProperty(PlantedHandoffRedTeleOp.HEADING_PROPERTY, Double.toString(Math.PI / 2));
+                s.model.drive.setPose(x / .0254, y / .0254, Math.PI / 2);
+                h.pinpoint.attachChassisAt(x * 1000, y * 1000, Math.PI / 2);
+                double[] activeStatusPulse = {Double.NaN};
+                s.observer = v -> {
+                    if (v.phase == OpModePhase.ACTIVE && v.tick == 100) activeStatusPulse[0] = h.ledStatus.getPulseWidth();
+                };
+                try {
+                    s.run();
+                } finally {
+                    System.clearProperty(PlantedHandoffRedTeleOp.X_PROPERTY);
+                    System.clearProperty(PlantedHandoffRedTeleOp.Y_PROPERTY);
+                    System.clearProperty(PlantedHandoffRedTeleOp.HEADING_PROPERTY);
+                }
+                org.firstinspires.ftc.teamcode.MotionSample planted = new org.firstinspires.ftc.teamcode.MotionSample(
+                        0, x, y, Math.PI / 2, 0, 0, 0, 0, .02, true, true, "planted");
+                org.firstinspires.ftc.teamcode.ShotPlanner.Solution expected = new org.firstinspires.ftc.teamcode.ShotPlanner(
+                        org.firstinspires.ftc.teamcode.ShootingConfiguration.MOUNT)
+                        .solve(0, planted, target, org.firstinspires.ftc.teamcode.ShootingConfiguration.PROFILE);
+                assertTrue(expected.valid, expected.reason + " " + s.diagnostic());
+                assertTrue(expected.aimable, expected.reason + " " + s.diagnostic());
+                assertEquals(inches, expected.effectiveRange / .0254, .05, s.diagnostic());
+                if (inches == 12) {
+                    assertEquals(15.5, expected.hoodDeg, .01, s.diagnostic());
+                    assertEquals(2830, expected.rpm, .5, s.diagnostic());
+                } else {
+                    assertEquals(0.0, expected.hoodDeg, .01, s.diagnostic());
+                    assertEquals(3230, expected.rpm, .5, s.diagnostic());
+                }
+                // Handoff pose is a fresh field pose: GREEN while active with no camera (STOP resets the lights).
+                assertEquals(1500, activeStatusPulse[0], 1, s.diagnostic());
+                TeleOpTrace.Sample prepared = s.trace.at(OpModePhase.ACTIVE, 100);
+                assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(expected.hoodDeg),
+                        prepared.hood, 1e-6, s.diagnostic());
+                assertEquals(org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(expected.rpm),
+                        prepared.flywheelVelocity,
+                        org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(120), s.diagnostic());
+                assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
+                        && v.tick >= 60 && v.tick < 200 && v.feedingThroughOpenGate()), s.diagnostic());
+                assertStopped(h);
+            }
+        }
+    }
+
+    /**
      * A corner rehome pressed while TeleOp INIT is still recalibrating the Pinpoint IMU waits for a settled READY
      * device (the rule the autonomous handoff and Pedro setFieldPose already follow), then applies exactly once.
      * The SimLoop firmware keeps a pose written during calibration, so this checks the ordering, not pose loss.
@@ -385,15 +501,15 @@ class CompetitionSimTest {
             s.model.drive.setPose(x, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES, Math.PI);
             h.pinpoint.attachChassisAt(x*25.4, BioBuzzSimHardware.RAISED_TAG_VIEW_Y_INCHES*25.4, Math.PI);
             s.run();
-            // With valid synthetic calibration, RT aims and prepares hood and RPM without opening the gate.
+            // With valid synthetic calibration, RT aims yaw and hood/RPM follow the table without opening the gate.
             TeleOpTrace.Sample prepared = s.trace.at(OpModePhase.ACTIVE, 75);
             assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(5), prepared.hood, 1e-9);
             assertEquals(org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(2800),
                     prepared.flywheelVelocity, org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(100),
                     s.diagnostic());
             assertTrue(Math.abs(prepared.yaw) > 3, s.diagnostic());
-            // GP1 RT owns preparation and LT only fires while RT is held: LT alone must not feed,
-            // RT alone prepares without feeding, and releasing either trigger stops the feed.
+            // GP1 RT gates automatic fire and LT only fires while RT is held: LT alone must not feed,
+            // RT alone aims without feeding, and releasing either trigger stops the feed.
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE
                     && (v.tick < 80 || (v.tick >= 140 && v.tick < 170))) {
                 assertFalse(v.feedingThroughOpenGate(), s.diagnostic());
@@ -404,11 +520,16 @@ class CompetitionSimTest {
                 assertFalse(v.feedingThroughOpenGate(), s.diagnostic()); // RT released, LT held: no shot.
                 assertEquals(GateSubsystem.CLOSED_POSITION, v.gatePosition, s.diagnostic());
             }
-            // LT alone must not prepare either: with RT released the calibrated target drops to the manual RPM.
-            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
-                    .matcher(s.trace.at(OpModePhase.ACTIVE, 250).telemetry).find(), s.diagnostic());
-            assertTrue(s.trace.at(OpModePhase.ACTIVE, 250).telemetry.contains("Shot : OFF"),
+            // RT still gates the yaw aim and firing, but hood/RPM keep following the calibrated table without it.
+            TeleOpTrace.Sample withoutRt = s.trace.at(OpModePhase.ACTIVE, 250);
+            assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.pitchDegreesToServoPos(5), withoutRt.hood, 1e-9, s.diagnostic());
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 2800 \\|")
+                    .matcher(withoutRt.telemetry).find(), s.diagnostic());
+            assertTrue(withoutRt.telemetry.contains("Shot : AUTO HOLD (RT aims, RT + LT fires)"),
                     s.diagnostic());
+            // After the odometry fault there is no calibrated solution: the flywheel falls back to 3000 idle RPM.
+            assertTrue(java.util.regex.Pattern.compile("Flywheel \\(RPM\\) : -?\\d+ / 3000 \\|")
+                    .matcher(s.trace.at(OpModePhase.ACTIVE, 450).telemetry).find(), s.diagnostic());
             for (int start : new int[]{80, 170, 260}) {
                 assertTrue(s.trace.samples.stream().anyMatch(v -> v.phase == OpModePhase.ACTIVE
                         && v.tick >= start && v.tick < start + 60
@@ -502,7 +623,7 @@ class CompetitionSimTest {
                 b.left_trigger = active && t >= 260 ? 1 : 0;
                 b.right_stick_x = active && t < 40 ? .25f : 0;
                 b.dpad_up = active && t < 40;
-                a.x = active && t == 50;   // lower (deploy) the depollinator
+                a.right_stick_button = active && t == 50;   // right stick click deploys the depollinator
             });
             // Actual PWM pulse widths the TeleOp writes to the intake and shooter lights each ACTIVE loop.
             java.util.Map<Integer, Double> intakeLight = new java.util.HashMap<>();
@@ -656,8 +777,8 @@ class CompetitionSimTest {
             BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
             TeleOpScenario s = new TeleOpScenario(alliance + "-slide-gp" + pad, alliance + "MecanumTeleOp", h,
                     .02, 3, 340, (p,t,a,b) -> {
-                a.right_stick_button = pad == 1 && p == OpModePhase.ACTIVE && t >= 10 && t < 13;   // raise
-                a.left_stick_button = pad == 1 && p == OpModePhase.ACTIVE && t >= 160 && t < 163;  // lower
+                a.b = pad == 1 && p == OpModePhase.ACTIVE && t >= 10 && t < 13;   // raise (GP1 B)
+                a.x = pad == 1 && p == OpModePhase.ACTIVE && t >= 160 && t < 163;  // lower (GP1 X)
                 b.right_stick_button = pad == 2 && p == OpModePhase.ACTIVE && t >= 10 && t < 13;
                 b.left_stick_button = pad == 2 && p == OpModePhase.ACTIVE && t >= 160 && t < 163;
             });
@@ -666,7 +787,7 @@ class CompetitionSimTest {
             TeleOpTrace.Sample up = s.trace.at(OpModePhase.ACTIVE, 150);
             assertEquals(700, up.slideTravelDeg, 3, s.diagnostic());
             assertEquals(0, up.slidePower, 0, s.diagnostic());
-            assertTrue(up.telemetry.contains("Slide (RS/LS clicks) : UP"), up.telemetry);
+            assertTrue(up.telemetry.contains("Slide (B/RS up, X/LS down) : UP"), up.telemetry);
             TeleOpTrace.Sample down = s.trace.at(OpModePhase.ACTIVE, 330);
             assertEquals(0, down.slideTravelDeg, 3, s.diagnostic());
             assertEquals(0, h.slideServo.getPower(), 0);
@@ -691,14 +812,16 @@ class CompetitionSimTest {
             // Open-loop power from the main loop, not the hub velocity PIDF loop.
             for (com.qualcomm.robotcore.hardware.DcMotor.RunMode mode : activeMode)
                 assertEquals(com.qualcomm.robotcore.hardware.DcMotor.RunMode.RUN_WITHOUT_ENCODER, mode, s.diagnostic());
-            // From rest the error is far above 80 ticks/s: full power; overspeed only coasts.
+            // From rest the error is far above 60 ticks/s: full power; overspeed only coasts.
             assertEquals(1, activePower.get(1), 1e-9, s.diagnostic());
             for (double power : activePower) assertTrue(power >= 0 && power <= 1, s.diagnostic());
             double target = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
                     org.firstinspires.ftc.teamcode.MecanumTeleOp.FLYWHEEL_IDLE_RPM);
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick >= 150)
                 assertEquals(target, v.flywheelVelocity,
-                        org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(100), s.diagnostic());
+                        org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
+                                org.firstinspires.ftc.teamcode.TurretSubsystem.SHOOTER_READY_TOLERANCE_RPM),
+                        s.diagnostic());
             assertStopped(h);
         }
     }

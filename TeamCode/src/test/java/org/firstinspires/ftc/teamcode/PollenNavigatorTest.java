@@ -37,6 +37,29 @@ public class PollenNavigatorTest {
         update(4.1, null, 0, 0, 0, false, false);
         assertEquals(PollenNavigator.State.FAULT, navigator.getState()); stopped();
     }
+    @Test public void ineligibleCalibrationFaultsWithTheMissingItemAndNeverLoads() {
+        navigator.update(at(0), null, 0, 0, 0, true, false, "Pickup geometry UNMEASURED", false);
+        assertEquals(PollenNavigator.State.FAULT, navigator.getState());
+        assertTrue(navigator.getStatus(), navigator.getStatus().contains("Pickup geometry UNMEASURED"));
+        assertFalse(navigator.isActive());
+        stopped();
+        // The diagnostic (default) configuration names its unmeasured items.
+        String status = PollenConfiguration.diagnostic().status(false);
+        assertTrue(status, status.contains("UNMEASURED") || status.contains("disabled"));
+    }
+    @Test public void isActiveOnlyAfterHardwareIsReadyAndBeforeCompletion() {
+        navigator = new PollenNavigator();
+        navigator.start(START, 0, 0);
+        assertFalse(navigator.isActive());
+        update(0, null, 0, 0, 0, false, false);
+        assertEquals(PollenNavigator.State.WAITING_FOR_HARDWARE, navigator.getState());
+        assertFalse(navigator.isActive());
+        update(.02, null, 0, 0, 0, true, false);
+        assertEquals(PollenNavigator.State.SEARCHING, navigator.getState());
+        assertTrue(navigator.isActive());
+        navigator.stop(at(.04));
+        assertFalse(navigator.isActive());
+    }
     @Test public void searchRequestsClockwiseHoldAtFixedPositionAndIsBounded() {
         update(0, null, 20, 30, 179, true, false);
         assertEquals(PollenNavigator.Motion.HOLD, navigator.getMotion());

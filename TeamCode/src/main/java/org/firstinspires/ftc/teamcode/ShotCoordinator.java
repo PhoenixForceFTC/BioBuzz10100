@@ -35,6 +35,7 @@ public final class ShotCoordinator {
     private ShotPlanner.Solution solution = ShotPlanner.Solution.invalid("Not requested");
     private boolean previousAutomatic, previousHomed, followNearestCell;
     private boolean presetValid, automaticTrackingReady, automaticHoodRpmAvailable;
+    private double continuousTightSince = Double.NaN;
     private double yawOffsetDeg, hoodOffsetDeg, rpmOffset;
     private MotionSample pose;
     private double lastFrame = Double.NEGATIVE_INFINITY;
@@ -73,7 +74,7 @@ public final class ShotCoordinator {
     }
     public void invalidateReference(double now) {
         if (fieldRehome.pending()) fieldRehome.cancel("reference invalidated");
-        presetValid = false;
+        presetValid = false; continuousTightSince = Double.NaN;
         history.reset(); relativeTarget = null; lastPoseSample = null; pose = null;
         solution = ShotPlanner.Solution.invalid("Reference changed");
         visionDecision = "Odometry reference changed; awaiting camera observation";
@@ -104,8 +105,9 @@ public final class ShotCoordinator {
     /** Current checks only; the firing state machine still enforces the stable readiness interval. */
     public boolean automaticTrackingReady() { return automaticTrackingReady; }
     /**
-     * Last update had a calibrated, aimable solution before operator trims, so automatic aim sets hood and RPM
-     * and hood/RPM trims mean something. False with an uncalibrated profile: the shot uses manual hood/RPM.
+     * Last update had a calibrated, aimable solution before operator trims, so automatic hood and RPM have a
+     * measured table target and trims apply to it. False when no calibrated solution is available; competition
+     * TeleOp then holds its idle RPM fallback.
      */
     public boolean automaticHoodRpmAvailable() { return automaticHoodRpmAvailable; }
     /** Call after one odometry update and one turret update. No second hardware reads. */
@@ -189,7 +191,14 @@ public final class ShotCoordinator {
         boolean loose = angleReady && turret.isHoodTracking()
                 && turret.getTargetShooterRpm() > 0 && Math.abs(turret.getShooterCurrentRpm() - solution.rpm)
                 <= TurretSubsystem.SHOOTER_LOOSE_READY_TOLERANCE_RPM;
-        automaticTrackingReady = automatic && solution.valid && tight && !inhibit && !flywheelStop;
+        // READY (lights, telemetry, rumble) waits for the same 0.15 s unbroken tight-tracking interval
+        // that firing requires. The interval start is passed to the firing coordinator, so pressing LT
+        // after the READY cue starts the shot at once instead of waiting another 0.15 s.
+        boolean checksTight = automatic && solution.valid && tight && !inhibit && !flywheelStop;
+        if (!checksTight) continuousTightSince = Double.NaN;
+        else if (Double.isNaN(continuousTightSince)) continuousTightSince = now;
+        automaticTrackingReady = checksTight && now - continuousTightSince >= firing.stableSeconds;
+        firing.setContinuousTightSince(checksTight ? continuousTightSince : Double.NaN);
         firing.update(now, automatic && automaticFeed, manualFeed, inhibit, flywheelStop, solution.valid, tight, loose, solution.reason);
         turret.setTrackingStatus(solution.reason);
     }
@@ -208,6 +217,7 @@ public final class ShotCoordinator {
         boolean tight = angle && turret.isHoodTracking() && turret.isShooterAtSpeed();
         boolean loose = angle && turret.isHoodTracking() && Math.abs(turret.getShooterCurrentRpm() - preset.outputRpm)
                 <= TurretSubsystem.SHOOTER_LOOSE_READY_TOLERANCE_RPM;
+        firing.setContinuousTightSince(Double.NaN);
         firing.update(now, automaticFeed, manualFeed, inhibit, false, valid, tight, loose, reason);
         turret.setTrackingStatus(reason);
     }
@@ -329,10 +339,20 @@ public final class ShotCoordinator {
             accepted.add(tag); landmarks.add(TeleOpFieldReference.targetForTag(tag.id));
         }
         if (accepted.isEmpty()) { visionDecision = rejected; return; }
-        boolean fused = current.fieldReferenced
-                // Odometry owns the pose; the camera only corrects consistent drift beyond the deadband.
-                ? history.checkDrift3d(now,observation.frame,observation.captureTime,accepted,landmarks,mount)
-                : history.acquireFieldReference3d(now,observation.frame,observation.captureTime,accepted,landmarks,mount);
+        boolean fused;
+        if (current.fieldReferenced) {
+            // Odometry owns the pose; the camera only corrects consistent drift beyond the deadband,
+            // and accepted corrections are limited to one per FIELD_RELOCALIZATION_INTERVAL_SECONDS.
+            if (now - lastFieldCorrection < FIELD_RELOCALIZATION_INTERVAL_SECONDS) {
+                visionDecision = String.format(java.util.Locale.US,
+                        "Vision correction interval: next correction after %.2f s",
+                        FIELD_RELOCALIZATION_INTERVAL_SECONDS);
+                return;
+            }
+            fused = history.checkDrift3d(now,observation.frame,observation.captureTime,accepted,landmarks,mount);
+        } else {
+            fused = history.acquireFieldReference3d(now,observation.frame,observation.captureTime,accepted,landmarks,mount);
+        }
         if (fused) lastFieldCorrection = now;
         visionDecision = history.reason();
     }

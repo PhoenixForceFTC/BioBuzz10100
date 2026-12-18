@@ -266,10 +266,13 @@ public class AutonomousIntegrationTest {
         assertEquals(25,robot.turret.getTargetPitchDegrees(),0);
     }
     @Test public void manualFeedStartsGateAndBothStagesTogetherAndAlwaysStopsThem() {
-        // Final TeleOp policy (CONTINUOUS only since 2026-11-19): once a feed is authorized, the gate-open command and
-        // the full-power transfer (both linked motors) start together, with no gate delay.
+        // Final TeleOp policy (CONTINUOUS only since 2026-11-19): once a feed is authorized, the gate opens first;
+        // the full-power transfer (both linked motors) starts after the gate delay (0.15 s swing + 0.10 s pause).
         Command feed=command("feedManual","seconds",1); feed.start(); tick(0);
-        assertTrue(robot.gate.isOpenCommanded()); assertTrue(robot.transfer.isFeeding());
+        assertTrue(robot.gate.isOpenCommanded()); assertFalse(robot.transfer.isFeeding());
+        assertEquals(0,power("transfer_motor_1"),0); assertEquals(0,power("transfer_motor_2"),0);
+        tick(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS);
+        assertTrue(robot.transfer.isFeeding());
         assertEquals(1,power("transfer_motor_1"),0); assertEquals(1,power("transfer_motor_2"),0);
         tick(.05);
         assertEquals(1,power("transfer_motor_1"),0); assertEquals(1,power("transfer_motor_2"),0);
@@ -284,14 +287,17 @@ public class AutonomousIntegrationTest {
         FiringCoordinator firing=production.firing();
         new CompetitionFeedController().updateSelection(0,firing);
         assertTrue("continuous, like both final TeleOps",firing.continuous());
-        // A manual feed reaches FEEDING on the first update: no gate delay, gate and transfer together.
+        // A manual feed opens the gate on the first update; the transfer runs after the gate delay.
         firing.update(0.0,false,true,false,false,false,false,false,"");
+        assertEquals(FiringCoordinator.State.GATE_OPENING,firing.state());
+        assertTrue(firing.gateOpen()); assertFalse(firing.feeding());
+        firing.update(CompetitionFeedController.GATE_TO_FEED_DELAY_SECONDS,false,true,false,false,false,false,false,"");
         assertEquals(FiringCoordinator.State.FEEDING,firing.state());
-        assertTrue(firing.gateOpen()); assertTrue(firing.feeding());
+        assertTrue(firing.feeding());
         assertEquals(CompetitionFeedController.FEED_WINDOW_SECONDS,firing.feedWindowSeconds,0);
     }
     @Test public void disjointManualSetpointsDoNotCancelExplicitManualFeeding() {
-        Command feed=command("feedManual","seconds",1); feed.start(); tick(0); tick(.201);
+        Command feed=command("feedManual","seconds",1); feed.start(); tick(0); tick(.26);
         assertTrue(robot.transfer.isFeeding());
         set("turretSetYaw","yawDeg",12); set("hoodSet","travelDeg",4); set("flywheelSetRpm","rpm",2000);
         tick(.02);
@@ -309,7 +315,7 @@ public class AutonomousIntegrationTest {
         assertFalse(robot.transfer.isFull()); assertStage1Loading();
         assertEquals(1,power("intake_motor"),0);
         set("intakeReverse"); tick(.02); assertEquals(-1,power("intake_motor"),0);
-        Command feed=command("feedManual","seconds",1); feed.start(); tick(0); tick(.201);
+        Command feed=command("feedManual","seconds",1); feed.start(); tick(0); tick(.26);
         assertFalse(robot.transfer.isFull()); feed.end(EndCondition.NATURALLY);
     }
     @Test public void inhibitDominatesManualAndGateOnlyAndResumeDoesNotFeed() {
@@ -398,7 +404,7 @@ public class AutonomousIntegrationTest {
         set("feedResume");
         Command cancelled=command("volley","seconds",2,"readyTimeoutSeconds",.1,"onTimeout","FIRE");
         cancelled.start();
-        for (int i=0;i<12;i++) { cancelled.execute(); tick(.02); }
+        for (int i=0;i<20;i++) { cancelled.execute(); tick(.02); }
         assertTrue(robot.transfer.isFeeding());
         cancelled.end(EndCondition.INTERRUPTED);
         assertFalse(robot.gate.isOpenCommanded()); assertEquals(0,power("transfer_motor_1"),0);
@@ -787,7 +793,8 @@ public class AutonomousIntegrationTest {
     @Test public void intakeOnIsTeleOpsAutomaticCollectionThatPausesWhileShootingOrInhibited() {
         set("loadOn"); set("intakeOn"); tick(.02);
         assertEquals(1,power("intake_motor"),0);
-        Command feed=command("feedManual","seconds",1); feed.start(); tick(.02);
+        Command feed=command("feedManual","seconds",1); feed.start(); tick(0);
+        tick(GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS);
         assertTrue(robot.transfer.isFeeding());
         assertEquals("TeleOp pauses automatic collection while shooting",0,power("intake_motor"),0);
         feed.end(EndCondition.NATURALLY); tick(.02);

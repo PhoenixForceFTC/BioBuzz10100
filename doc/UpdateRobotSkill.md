@@ -36,7 +36,7 @@ Either way works in Claude Code, from the repository root:
    - if anything under `autos/` changed: `npm run zenith:deploy -- --dry-run` (it shows you what will be written), then `zenith:deploy`, then `zenith:check`
    - `./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug` (`.\gradlew.bat` on Windows)
 
-   It stops at the first red result and reads the error to you. Three SimLoop tests that already fail on `V1` are not part of the checks.
+   It stops at the first red result and reads the error to you. Three SimLoop tests that already fail on `V1` are not part of the checks; see `doc/TeleOpVerificationMatrix.md` for current status.
 
 3. **Checks the tuning gate.** It reads `PedroConfiguration.TUNING_VERIFIED` and tells you whether Zenith autos will actually START. It never changes the flag.
 

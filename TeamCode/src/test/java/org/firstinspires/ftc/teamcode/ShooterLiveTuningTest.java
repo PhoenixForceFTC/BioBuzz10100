@@ -32,10 +32,10 @@ public class ShooterLiveTuningTest {
         return new TurretSubsystem(map, false, () -> 0);
     }
 
-    /** Synthetic plant only: full power is 6100 RPM, with no friction, ball load or voltage sag. */
+    /** Synthetic plant only: full power is 6580 motor RPM at 14.05 V, with no friction, ball load or voltage sag. */
     @Test public void fusionSpinsUpAtFullPowerThenHoldsInsideFeedforwardBandOnFakeFlywheel() {
-        FakeMotor motor = new FakeMotor(6100.0 / 60 * 28, 10, 28);
-        TurretSubsystem turret = turret(motor, 14); // 6100 RPM was observed at 14 V.
+        FakeMotor motor = new FakeMotor(6580.0 / 60 * 28, 10, 28);
+        TurretSubsystem turret = turret(motor, 14.05); // 4700 flywheel RPM = 6580 motor RPM at 14.05 V.
         assertEquals(TurretSubsystem.ShooterController.PIDF, turret.getShooterController());
         turret.setShooterRpm(2800);
         turret.setShooterController(TurretSubsystem.ShooterController.BANG_BANG_FUSION);
@@ -67,7 +67,7 @@ public class ShooterLiveTuningTest {
         assertTrue(minimumSettledPower > 0 && maximumSettledPower < 1);
         assertEquals(minimumSettledPower, maximumSettledPower, .02);
 
-        // A target more than 80 ticks/s (171 motor RPM, about 122 flywheel RPM) above the wheel returns to full power.
+        // A target more than 60 ticks/s (129 motor RPM, about 92 flywheel RPM) above the wheel returns to full power.
         turret.setShooterRpm(3400);
         assertTrue(turret.isShooterFusionBangBang());
         assertEquals(1, motor.getPower(), 0);
@@ -84,26 +84,60 @@ public class ShooterLiveTuningTest {
         turret.stop();
     }
 
-    @Test public void fusionGainsAreBoundedAndInvalidValuesKeepThePriorSetting() {
+    @Test public void fusionGainsAndThresholdAreBoundedAndInvalidValuesKeepThePriorSetting() {
         TurretSubsystem turret = turret(new RecordingMotor());
         assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KS, turret.getShooterFusionKs(), 0);
         assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KV, turret.getShooterFusionKv(), 0);
         assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KP, turret.getShooterFusionKp(), 0);
+        assertEquals(ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND,
+                turret.getShooterFusionBangBangErrorTicksPerSecond(), 0);
         turret.setShooterFusionTuning(.08, .0005, .002);
-        turret.setShooterFusionTuning(Double.NaN, .0004, .001);
-        turret.setShooterFusionTuning(.05, Double.POSITIVE_INFINITY, .001);
-        turret.setShooterFusionTuning(.05, .0004, Double.NEGATIVE_INFINITY);
+        turret.setShooterFusionTuning(.08, .0005, .002, 120);
+        turret.setShooterFusionTuning(Double.NaN, .0004, .001, 130);
+        turret.setShooterFusionTuning(.05, Double.POSITIVE_INFINITY, .001, 130);
+        turret.setShooterFusionTuning(.05, .0004, Double.NEGATIVE_INFINITY, 130);
+        turret.setShooterFusionTuning(.05, .0004, .001, Double.NaN);
         assertEquals(.08, turret.getShooterFusionKs(), 0);
         assertEquals(.0005, turret.getShooterFusionKv(), 0);
         assertEquals(.002, turret.getShooterFusionKp(), 0);
-        turret.setShooterFusionTuning(5, 5, 5);
+        assertEquals(120, turret.getShooterFusionBangBangErrorTicksPerSecond(), 0);
+        turret.setShooterFusionTuning(5, 5, 5, 1e9);
         assertEquals(ShooterVelocityTuning.MAX_FUSION_KS, turret.getShooterFusionKs(), 0);
         assertEquals(ShooterVelocityTuning.MAX_FUSION_KV, turret.getShooterFusionKv(), 0);
         assertEquals(ShooterVelocityTuning.MAX_FUSION_KP, turret.getShooterFusionKp(), 0);
-        turret.setShooterFusionTuning(-1, -1, -1);
+        assertEquals(ShooterVelocityTuning.MAX_FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND,
+                turret.getShooterFusionBangBangErrorTicksPerSecond(), 0);
+        turret.setShooterFusionTuning(-1, -1, -1, -1);
         assertEquals(0, turret.getShooterFusionKs(), 0);
         assertEquals(0, turret.getShooterFusionKv(), 0);
         assertEquals(0, turret.getShooterFusionKp(), 0);
+        assertEquals(0, turret.getShooterFusionBangBangErrorTicksPerSecond(), 0);
+        turret.stop();
+    }
+
+    @Test public void liveBangBangThresholdChangesZoneOnTheSameController() {
+        FakeMotor motor = new FakeMotor(6580.0 / 60 * 28, 10, 28); // Still at rest: far below the target.
+        TurretSubsystem turret = turret(motor, 14.05);
+        turret.setShooterController(TurretSubsystem.ShooterController.BANG_BANG_FUSION);
+        turret.update(0);
+        double targetTicksPerSecond = ShooterSpeed.motorTicksPerSecond(2800);
+        turret.setShooterFusionTuning(ShooterVelocityTuning.INITIAL_FUSION_KS,
+                ShooterVelocityTuning.INITIAL_FUSION_KV, ShooterVelocityTuning.INITIAL_FUSION_KP, 80);
+        turret.setShooterRpm(2800);
+        assertTrue(turret.isShooterFusionBangBang());
+        assertEquals(1, motor.getPower(), 0);
+        // Raise the threshold just above the measured error: the same speed error is now feedforward.
+        double threshold = targetTicksPerSecond + 1;
+        turret.setShooterFusionTuning(ShooterVelocityTuning.INITIAL_FUSION_KS,
+                ShooterVelocityTuning.INITIAL_FUSION_KV, ShooterVelocityTuning.INITIAL_FUSION_KP, threshold);
+        turret.setShooterRpm(2800);
+        assertFalse(turret.isShooterFusionBangBang());
+        assertEquals(1, motor.getPower(), 0); // kP times the large error clips at full power.
+        // Lower it below the error again: bang-bang returns without a controller switch.
+        turret.setShooterFusionTuning(ShooterVelocityTuning.INITIAL_FUSION_KS,
+                ShooterVelocityTuning.INITIAL_FUSION_KV, ShooterVelocityTuning.INITIAL_FUSION_KP, 80);
+        turret.setShooterRpm(2800);
+        assertTrue(turret.isShooterFusionBangBang());
         turret.stop();
     }
 

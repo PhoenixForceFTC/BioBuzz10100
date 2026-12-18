@@ -40,6 +40,26 @@ public class TransferControllerTest {
         transfer.update(2.5, false, true, true);
         assertEquals(1, intake.update(transfer.full(), false, false), 0);
     }
+    @Test public void powerCanBeAdjustedLiveForLoadingAndFeeding() {
+        TransferController c = new TransferController();
+        c.setPower(.4);
+        c.update(0, false, false, false);
+        assertEquals(.4, c.stage1(), 0);
+        c.update(.1, false, true, false);
+        assertEquals(.4, c.stage1(), 0);
+        c.setPower(0);
+        c.update(.2, false, false, false);
+        assertEquals(0, c.stage1(), 0);
+        c.setPower(1);
+        c.update(.3, false, false, false);
+        assertEquals(1, c.stage1(), 0);
+        for (double bad : new double[]{-0.1, 1.1, Double.NaN}) {
+            boolean threw = false;
+            try { c.setPower(bad); } catch (IllegalArgumentException expected) { threw = true; }
+            assertTrue(threw);
+        }
+    }
+
     @Test public void loadingAndFeedingRunStage1Forward() {
         TransferController c=new TransferController(.6,.4);
         c.update(0,false,false,false);

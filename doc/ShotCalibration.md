@@ -17,7 +17,7 @@ Hood degrees mean 0–30 degrees of downward travel from home. Home is +15 degre
 above horizontal; 15 degrees of travel is horizontal; 30 degrees is -15 degrees.
 Launch elevation = 15 - hood travel. Dpad Up lowers elevation and Down raises it;
 telemetry displays both values. RPM is flywheel output RPM inferred from the motor encoder and the 20T:28T belt ratio (0.7142857 flywheel rev per motor rev), not an independently measured
-flywheel shaft speed. A changed drive ratio requires recalibration.
+flywheel shaft speed; the configured target maximum is 4700 flywheel RPM at 14.05 V (6580 motor RPM through the belt). A changed drive ratio requires recalibration.
 
 1. During INIT, allow turret homing to finish. After START, position the robot at
    a measured distance. Dpad left/right edits that distance in inches; A confirms.
@@ -136,9 +136,9 @@ trajectory. Multi-ball RPM sag and recovery belong to task 10.
 `FEED_TO_EXIT_SECONDS` (0.12 s estimate) is the time from the feed start to the ball leaving the flywheel.
 It keeps a started shot "committed" so a ball already fed is still expected to exit.
 
-1. Run `Test: Intake + Index + Shooter` and tap GP2 RB for CONTINUOUS mode (default is STAGGERED), where
-   the gate and transfer start together as in competition. Load one ball, hold RT to spin to a table
-   RPM, then add LT to feed.
+1. Run `Test: Intake + Index + Shooter`. The bench is always continuous: the gate and transfer start
+   together as in competition (the earlier STAGGERED mode and GP2 RB toggle were removed). Load one
+   ball, hold RT to spin to a table RPM, then add LT to feed.
 2. Film from the side with phone slow motion (240 fps or faster), framing the gate and the flywheel exit.
 3. Count frames from the first visible gate motion to the ball fully leaving the flywheel; seconds =
    frames / fps. Repeat at least five times at the nearest and farthest table RPMs.

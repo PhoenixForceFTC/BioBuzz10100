@@ -60,6 +60,8 @@ public final class PoseHistory {
     private int candidateFrames;
     private boolean visionFieldReference;
     private double lastObservation = Double.NEGATIVE_INFINITY;
+    /** Time the last drift or re-localization correction was applied (minimum 0.5 s between them). */
+    private double lastCorrectionApplied = Double.NEGATIVE_INFINITY;
     /** Settled camera-minus-odometry samples: {capture, headingError, dx, dy, pivotX, pivotY}. */
     private final Deque<double[]> driftFrames = new ArrayDeque<>();
     /** Large-disagreement frames: {capture, cameraHeading, cameraX, cameraY, odometryHeading, odometryX, odometryY}. */
@@ -73,6 +75,7 @@ public final class PoseHistory {
         history.clear(); acceptedUncertainty = Double.NaN; correctionX = correctionY = 0; lastFrame = lastObservation = Double.NEGATIVE_INFINITY;
         correctionYaw = 0; visionFieldReference = false; candidateFrames = 0;
         driftFrames.clear(); largeFrames.clear(); blendRemaining = 0;
+        lastCorrectionApplied = Double.NEGATIVE_INFINITY;
         largeSeenAt = relocalizedAt = Double.NEGATIVE_INFINITY;
         reason = "Reference / target changed";
     }
@@ -159,9 +162,11 @@ public final class PoseHistory {
         lastFrame = frame;
         if (now < capture || now-capture > MAX_OBSERVATION_AGE_SECONDS) return rejectAcquisition("Stale acquisition frame");
         Entry e = at(capture);
-        if (e == null || e.pose.fieldReferenced || mapRejection(tags,targets,mount) != null)
-            return rejectAcquisition("Missing acquisition history / field map");
-        if (geometryRejection(tags,targets,mount,true) != null) return rejectAcquisition("Tag is not in nominal raised geometry");
+        if (e == null || e.pose.fieldReferenced) return rejectAcquisition("Missing acquisition history / field reference");
+        String map = mapRejection(tags,targets,mount);
+        if (map != null) return rejectAcquisition(map);
+        String geometry = geometryRejection(tags,targets,mount,true);
+        if (geometry != null) return rejectAcquisition(geometry);
         String motion = fusionMotionRejection(capture);
         if (motion != null) return rejectAcquisition(motion);
         double[] fix = new double[4];
@@ -209,9 +214,16 @@ public final class PoseHistory {
         for (int i = 0; i < tags.size(); i++) {
             TagObservation tag = tags.get(i);
             GoalTarget.Tag known = targets.get(i).tags.get(tag.id);
-            if (Math.abs(mount.cameraHeight+tag.levelPosition(mount)[2]-known.height) > .1
-                    || checkPlane && Math.abs(tag.planeDegrees(mount)-HiveTagGeometry.RAISED_TAG_PLANE_DEG) > TAG_PLANE_TOLERANCE_DEG)
-                return "Tag " + tag.id + " is not in nominal raised geometry";
+            double height = mount.cameraHeight+tag.levelPosition(mount)[2];
+            if (Math.abs(height-known.height) > .1)
+                return String.format(java.util.Locale.US,
+                        "Tag %d is not in nominal raised geometry: height %.3f m outside %.3f +/- 0.100 m",
+                        tag.id, height, known.height);
+            double plane = tag.planeDegrees(mount);
+            if (checkPlane && Math.abs(plane-HiveTagGeometry.RAISED_TAG_PLANE_DEG) > TAG_PLANE_TOLERANCE_DEG)
+                return String.format(java.util.Locale.US,
+                        "Tag %d is not in nominal raised geometry: plane %.1f deg outside %.1f +/- %.1f deg",
+                        tag.id, plane, HiveTagGeometry.RAISED_TAG_PLANE_DEG, TAG_PLANE_TOLERANCE_DEG);
         }
         return null;
     }
@@ -301,7 +313,8 @@ public final class PoseHistory {
         if (ray == null) return reject("Invalid tag-height range");
         Vec observedCamera = new Vec(tag.x, tag.y).minus(ray);
         Vec delta = observedCamera.minus(mount.cameraPosition(e.pose, e.turretYaw));
-        if (delta.norm() > MAX_JUMP_METERS) return reject("Implausible vision position jump");
+        if (delta.norm() > MAX_JUMP_METERS) return reject(String.format(java.util.Locale.US,
+                "Implausible vision position jump: %.3f m exceeds %.2f m", delta.norm(), MAX_JUMP_METERS));
         // Correct history in a shared transform, never by differentiating a pose reset.
         correctionX += delta.x * CORRECTION_GAIN; correctionY += delta.y * CORRECTION_GAIN;
         acceptedUncertainty = Math.hypot(.05,delta.norm()*.65);
@@ -327,8 +340,11 @@ public final class PoseHistory {
         lastFrame = frame;
         if (now < capture || now-capture > MAX_OBSERVATION_AGE_SECONDS) return reject("Stale 3D observation");
         Entry e = at(capture);
-        if (e == null || !e.pose.fieldReferenced || mapRejection(tags,targets,mount) != null) return reject("Missing field map / capture reference");
-        if (geometryRejection(tags,targets,mount,false) != null) return reject("Implausible 3D field correction");
+        if (e == null || !e.pose.fieldReferenced) return reject("Missing capture history / field reference");
+        String map = mapRejection(tags,targets,mount);
+        if (map != null) return reject(map);
+        String geometry = geometryRejection(tags,targets,mount,false);
+        if (geometry != null) return reject(geometry);
         String motion = fusionMotionRejection(capture);
         if (motion != null) return reject(motion);
         double[] fix = new double[4];
@@ -339,7 +355,8 @@ public final class PoseHistory {
             return reject(String.format(java.util.Locale.US,"Vision heading differs by %.1f deg; correction rejected",Math.toDegrees(headingError)));
         Vec capturePosition = new Vec(e.pose.x,e.pose.y);
         Vec delta = new Vec(fix[1],fix[2]).minus(capturePosition);
-        if (delta.norm() > MAX_JUMP_METERS) return reject("Implausible 3D field correction");
+        if (delta.norm() > MAX_JUMP_METERS) return reject(String.format(java.util.Locale.US,
+                "Implausible 3D field correction: %.3f m exceeds %.2f m", delta.norm(), MAX_JUMP_METERS));
         double turn = headingError*CORRECTION_GAIN;
         Vec rotated = new Vec(correctionX,correctionY).minus(capturePosition).rotate(turn).plus(capturePosition);
         correctionYaw = RobotMath.wrap(correctionYaw+turn);
@@ -363,8 +380,11 @@ public final class PoseHistory {
         if (now < capture || now-capture > MAX_OBSERVATION_AGE_SECONDS) return reject("Stale 3D observation");
         if (blendRemaining > 0) return reject("Applying odometry drift correction");
         Entry e = at(capture);
-        if (e == null || !e.pose.fieldReferenced || mapRejection(tags,targets,mount) != null) return reject("Missing field map / capture reference");
-        if (geometryRejection(tags,targets,mount,false) != null) return reject("Implausible 3D field correction");
+        if (e == null || !e.pose.fieldReferenced) return reject("Missing capture history / field reference");
+        String map = mapRejection(tags,targets,mount);
+        if (map != null) return reject(map);
+        String geometry = geometryRejection(tags,targets,mount,false);
+        if (geometry != null) return reject(geometry);
         String motion = fusionMotionRejection(capture);
         if (motion != null) return reject(motion);
         double[] fix = new double[4];
@@ -399,8 +419,16 @@ public final class PoseHistory {
             reason = "Odometry agrees with camera (" + delta + ")";
             return true;
         }
+        if (now - lastCorrectionApplied < ShotCoordinator.FIELD_RELOCALIZATION_INTERVAL_SECONDS) {
+            driftFrames.clear();
+            reason = String.format(java.util.Locale.US,
+                    "Vision correction interval: next correction after %.2f s",
+                    ShotCoordinator.FIELD_RELOCALIZATION_INTERVAL_SECONDS);
+            return true;
+        }
         blendYaw = meanYaw; blendX = meanX; blendY = meanY; blendPivotX = pivotX; blendPivotY = pivotY;
         blendRemaining = DRIFT_BLEND_SECONDS; blendTime = history.getLast().pose.time;
+        lastCorrectionApplied = now;
         driftFrames.clear();
         reason = "Odometry drift corrected (" + delta + ")";
         return true;
@@ -459,8 +487,16 @@ public final class PoseHistory {
             }
             i++;
         }
+        if (now - lastCorrectionApplied < ShotCoordinator.FIELD_RELOCALIZATION_INTERVAL_SECONDS) {
+            largeFrames.clear();
+            reason = String.format(java.util.Locale.US,
+                    "Vision correction interval: next correction after %.2f s",
+                    ShotCoordinator.FIELD_RELOCALIZATION_INTERVAL_SECONDS);
+            return true;
+        }
         blendYaw = turn; blendX = moveX; blendY = moveY; blendPivotX = pivotX; blendPivotY = pivotY;
         blendRemaining = DRIFT_BLEND_SECONDS; blendTime = history.getLast().pose.time;
+        lastCorrectionApplied = now;
         driftFrames.clear(); largeFrames.clear();
         relocalizedAt = now;
         relocalizedSummary = String.format(java.util.Locale.US,"moved %.0f cm, turned %.1f deg",
@@ -477,6 +513,8 @@ public final class PoseHistory {
             return "CAMERA DISAGREES " + largeStatus;
         return null;
     }
+    /** Time of the last applied drift / re-localization correction, or negative infinity. */
+    public double lastCorrectionAppliedTime() { return lastCorrectionApplied; }
     /** Spreads a drift correction over several loops: rotate about the drift pivot, then translate. */
     private void applyBlend(double time) {
         if (blendRemaining <= 0 || !(time > blendTime)) return;

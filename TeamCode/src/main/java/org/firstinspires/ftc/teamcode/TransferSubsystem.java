@@ -170,6 +170,12 @@ public class TransferSubsystem {
         motor2.setPower(commandedPower);
     }
 
+    /**
+     * Bench tuning hook: sets the forward stage-1 power for loading and feeding (0..1). The default is
+     * {@link #TRANSFER_POWER} (full); the purge still reverses at {@link #REVERSE_POWER}.
+     */
+    public void setTransferPower(double power) { controller.setPower(power); }
+
     public double getStage1MeasuredRpm() { return stage1MeasuredRpm; }
 
     public boolean isFull() {

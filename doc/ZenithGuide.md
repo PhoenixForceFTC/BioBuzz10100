@@ -43,13 +43,13 @@ Written 2026-11-23. It replaces six earlier guides (beginner's guide, create-and
 | **Gate + feed** | Gate opens and both transfer motors run together (continuous feed, no gate delay), like TeleOp. | A 2.5 s feed empties a full queue (assumed, unmeasured). |
 | **Turret** | Yaw turret with encoder, homed at INIT. Carries the Limelight. | −194.4139° to +194.4139° (388.8279° travel from the 108:20 compound 25:122 drive); every bearing is reachable and there is no dead zone. |
 | **Hood** | Servo hood, no position sensor (tracking is estimated). | 0–30° of downward travel. |
-| **Flywheel** | goBILDA 6000 RPM motor with 20T:28T belt (0.7142857 flywheel rev per motor rev). Bang-bang + feedforward control with turret correction, same as TeleOp. | 0–4285.714 output RPM; idle 3000 RPM. |
-| **Shot table** | Team-measured 2026-11-19: hood and RPM by range to the hive opening. | Valid from **12 to 60 in**. Outside it the values are extrapolated. |
+| **Flywheel** | goBILDA 5203 Yellow Jacket (6000 RPM catalog motor) with 20T:28T belt (0.7142857 flywheel rev per motor rev); reported installed maximum 4700 flywheel RPM at 14.05 V = 6580 motor RPM. Bang-bang + feedforward control with turret correction, same as TeleOp. | 0–4700 output RPM; idle 3000 RPM. |
+| **Shot table** | Team-measured 2026-12-16: hood and RPM by range to the hive opening. | Valid from **12 to 60 in**. Outside it the values are extrapolated. |
 
 The exact top-down geometry is carried in `autos/robot.json` under the custom `shooter.robotGeometry` block: the front/rear/left measured extents, the symmetric right extent and deployed front, centre of rotation, both Pinpoint pod positions and `setOffsets`, the turret pivot and home yaw, and the Limelight's pivot-relative mount, height and pitch. `footprint.startIn` and `footprint.centreOfRotationIn` are the fields Zenith itself reads, so its one static box is now the real envelope even though the editor draws a rectangle. Zenith v0.1.2 does not draw the custom block; the in-repo path planner overlays it on the start robot, draws the measured footprint with its dimensions at every path point (a move's end or a route joint) you hover or drag while placing it, and prints it in generated auto headers. That path-point box follows the depollinator: from a deploy step until the next home step it runs out to the measured deployed front (357.283 mm instead of 251.702 mm), so the longer nose is drawn only where the arm is actually out. The planner's separate X/Y *pod settings* are a box-centre-to-tracked-point correction (normally **0**), not the sensor positions. `ZenithPlannerModelTest` and `scripts/zenith-project.test.cjs` keep the block, planner and Java constants in sync.
 | **Depollinator** | Servo arm for the flowers. | Home 30°, deployed 135° CW. ~1 s settle (estimate, no sensor). |
 | **Linear slide** | Fixed shot blocker, analog feedback. | Must be fully down at INIT. Needs `slide_servo` + `slide_encoder` configured. |
-| **Limelight** | Reads hive AprilTags to refine the field pose. Mounted upside down (handled in code). | Used at INIT and by `relocalize`. |
+| **Limelight** | Reads raised hive AprilTags to refine the field pose. Mounted upside down (handled in code). | Used at INIT (start-pose refinement, when `BioBuzzRobot.TAG_RELOCALIZATION_ENABLED=true`) and by `relocalize`; periodic checked corrections during the route use the same tags. |
 | **Pollen camera** | Camera for the pollen-collection experiment only. | Used by the pollen test routine. |
 | **Status lights** | Three lights: intake, shooter, reference. | Same rules in autos as in TeleOp. |
 
@@ -57,8 +57,8 @@ The shot table, for checking a volley's targets on the bench (range measured fro
 
 | Range (in) | 12 | 24 | 36 | 48 | 60 |
 | --- | --- | --- | --- | --- | --- |
-| RPM | 2800 | 2900 | 2950 | 3200 | 3200 |
-| Hood travel (°) | 13 | 8 | 6 | 6 | 4 |
+| RPM | 2830 | 2780 | 2840 | 3080 | 3230 |
+| Hood travel (°) | 15.5 | 10 | 7.5 | 4.5 | 0 |
 
 ### TeleOp controls and their Zenith actions
 
@@ -67,25 +67,25 @@ Every function of the competition TeleOp (`Mecanum TeleOp - Red` / `- Blue`) has
 | TeleOp control | What it does | Zenith action(s) |
 | --- | --- | --- |
 | GP1 sticks | Drive | `path` steps; `driveHold`, `driveStop` |
-| GP1 RT (hold) | Auto-aim yaw, hood and RPM at your cell on the robot's half | `aim` with `side: NEAREST`; `AUDIENCE` / `FAR` pick a fixed cell |
+| GP1 RT (hold) | Auto-aim yaw at your cell on the robot's half (hood/RPM follow automatically with or without RT) | `aim` with `side: NEAREST`; `AUDIENCE` / `FAR` pick a fixed cell |
 | GP1 RT + LT | Fire when ready | `volley` (wait for ready, feed, then `after`); `shoot` (feed when ready, no timeout) |
 | GP1 A / GP2 RT | Feed now, readiness bypassed | `feedManual`; `volley` with `onTimeout: FIRE` does it after its ready timeout |
 | GP2 LT | Gate closed, transfer stopped, collection paused; beats firing | `feedInhibit` / `feedResume` |
 | GP1/GP2 RB | Intake **and** stage 1 forward, past a full queue | `intakeForce` |
 | GP1/GP2 LB | Reverse intake | `intakeReverse` |
 | (automatic) | Intake runs while the queue has room; stage 1 loads until full | `intakeOn` + `loadOn`, or `loadUntilFull` |
-| GP1 B / X | Depollinator home / deploy | `depollinatorDeploy` / `depollinatorHome` |
-| GP2 right / left stick click | Slide (shot blocker) up / down | `slideRaise` / `slideLower`, then `waitSlideSettled` |
+| GP1 left / right stick click | Depollinator home / deploy | `depollinatorDeploy` / `depollinatorHome` |
+| GP1 B / X or GP2 right / left stick click | Slide (shot blocker) up / down | `slideRaise` / `slideLower`, then `waitSlideSettled` |
 | GP2 right stick X | Manual turret yaw | `turretSetYaw`, `turretAdjustYaw`, `turretHold` |
-| GP2 D-pad Up / Down | Hood (trim while auto-aiming) | `hoodSet`, `hoodAdjust`; trim: `aimTrim` or the volley's `hoodTrimDeg` |
-| GP2 Y / A | RPM (trim while auto-aiming) | `flywheelSetRpm`, `flywheelSpinUp`; trim: `aimTrim` or `rpmTrim` |
+| GP2 D-pad Up / Down | Bounded automatic hood trim (0.5° steps, D-pad Right clears) | `hoodSet`, `hoodAdjust`; trim: `aimTrim` or the volley's `hoodTrimDeg` |
+| GP2 Y / A | Bounded automatic RPM trim (50 RPM steps, D-pad Right clears) | `flywheelSetRpm`, `flywheelSpinUp`; trim: `aimTrim` or `rpmTrim` |
 | GP2 D-pad Right | Clear trims | `aimTrim` with all zeros, or `aimOff` |
 | GP2 X | Re-home turret (clears trims) | `turretHome`, then `waitTurretReady` |
 | GP2 D-pad Left | Corner pose, then Limelight refinement | `setFieldPose` (known pose) and `relocalize` (refine mid-route) |
-| Flywheel idle from START | 3000 RPM | `flywheelIdle`, or a volley's `after: IDLE` |
+| Flywheel idle when no calibrated solution | 3000 RPM | `flywheelIdle`, or a volley's `after: IDLE` |
 | Status lights | Intake, shooter, reference; red blink on a new fault | Automatic in every auto; `lightsShow` overrides for a while |
 
-**Done automatically by every full-robot auto (no step needed):** flywheel control with TeleOp's controller; start-pose refinement from hive tags during INIT; turret homing from INIT; slide zeroing (slide must be down); saving the final pose for the next TeleOp of the same alliance (valid 60 s); and stopping every output at the 29 s deadline, on localization loss, STOP or an exception.
+**Done automatically by every full-robot auto (no step needed):** flywheel control with TeleOp's controller; start-pose refinement from hive tags during INIT (with `BioBuzzRobot.TAG_RELOCALIZATION_ENABLED=true`; a large disagreement shows **CHECK PLACEMENT** as a warning and keeps the placed start pose); turret homing from INIT; slide zeroing (slide must be down); saving the final pose for the next TeleOp of the same alliance (valid 60 s); and stopping every output at the 29 s deadline, on localization loss, STOP or an exception.
 
 **Not in autos, on purpose:** rumble, the diagnostics toggle (GP2 Back), and the drive's reversal rate limit. Two deliberate differences from TeleOp: loading is a step you choose (TeleOp always loads), and the flywheel starts off.
 
@@ -278,7 +278,7 @@ Parameters, defaults and limits are also shown in the editor's inspector. "Latch
 | `waitTurretReady` | `timeoutSeconds` (5) | Wait until homed and within 3°. |
 | `hoodSet` / `hoodAdjust` / `hoodHome` | `travelDeg` / `deltaDeg` | Hood setpoint (0–30° of travel). |
 | `waitHoodReady` | `timeoutSeconds` (5) | Wait for estimated hood travel. |
-| `flywheelSetRpm` | `rpm` | Set RPM (0–4285.714), instant. |
+| `flywheelSetRpm` | `rpm` | Set RPM (0–4700 flywheel output RPM; 6580 motor RPM at 14.05 V), instant. |
 | `flywheelSpinUp` | `rpm`, `timeoutSeconds` (5) | Set and wait for speed. Timeout stops it. Never feeds. |
 | `flywheelIdle` | | TeleOp's 3000 RPM idle. |
 | `flywheelStop` | | Stop the flywheel (a stop persists while aim keeps tracking). |
@@ -292,7 +292,7 @@ Manual yaw, hood or RPM replaces automatic control for that channel only.
 | `driveHold` | `xIn`, `yIn`, `headingRad`, `seconds` | Pedro holds a pose for `seconds`. |
 | `driveStop` | | Stop the drive now. |
 | `setFieldPose` | `xIn`, `yIn`, `headingRad` | Write a known pose (for example squared against a wall). Stops following and feeding; readiness must re-qualify. |
-| `relocalize` | `timeoutSeconds` (3) | TeleOp GP2 D-pad Left's refinement, mid-route: stops the drive, the turret points the Limelight at the raised cell on the robot's half, and 5 consistent tag frames correct the pose once (`SUCCESS`, up to 6 in). Otherwise `TIMEOUT` and the pose is kept. Robot must be still: never on a marker. The next `aim` / `volley` re-latches aiming. |
+| `relocalize` | `timeoutSeconds` (3) | Mid-route refinement: stops the drive, the turret points the Limelight at the raised cell on the robot's half, and 5 consistent tag frames correct the pose once (`SUCCESS`, up to 6 in). Otherwise `TIMEOUT` and the pose is kept. Robot must be still: never on a marker. The next `aim` / `volley` re-latches aiming. |
 
 ### Other mechanisms
 
@@ -557,7 +557,7 @@ Move up one rung at a time. If a rung fails, go back down. A pass on one rung sa
 
 Fixtures there to copy from: `teleop-functions-check.auto.json` (lights, forced intake, slide, trims, NEAREST aim, idle), `volley-check.auto.json`, `curves-and-actions.auto.json`. Fake hardware has no chassis physics, flywheel dynamics, ball flow or Limelight, so a routine with `relocalize` fails at INIT there: test that one on the robot.
 
-**Rung 3: INIT only.** Select the auto, INIT, do not START. Robot still. Check: *Routine / profile* `FULL_ROBOT`; Pinpoint READY; turret homing; *Start relocalization* (REFINED is best; **CHECK PLACEMENT** means the robot is not where the file says, so re-place it); the slide line (*NOT CONFIGURED* means slide steps were refused); Pedro tuning VERIFIED. The third light turns GREEN with a homed turret and a fresh pose.
+**Rung 3: INIT only.** Select the auto, INIT, do not START. Robot still. Check: *Routine / profile* `FULL_ROBOT`; Pinpoint READY; turret homing; *Start relocalization* (REFINED is best; **CHECK PLACEMENT** means the robot is not where the file says, so re-place it); the slide line (*NOT CONFIGURED* means slide steps were refused); Pedro tuning VERIFIED. The third light turns GREEN with a homed turret and a fresh pose (start pose or tag refinement), ORANGE without a fresh field pose.
 
 **Rung 4: wheels off the floor.** Robot on blocks, START, watch each mechanism: intake, turret aim, flywheel spin-up, gate and transfer during a volley, depollinator, slide. Paths do not move the robot and end on their timeouts. Use `onTimeout: SKIP` and no balls if you don't want anything launched.
 

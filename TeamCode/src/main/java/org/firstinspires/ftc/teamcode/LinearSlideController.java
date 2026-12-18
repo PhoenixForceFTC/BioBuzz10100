@@ -48,12 +48,15 @@ public final class LinearSlideController {
             1.0 + MAX_TRAVEL_DEG / (TIMEOUT_SPEED_FRACTION * RATED_SERVO_DEG_PER_SECOND);
     // The analog angle is ambiguous past half a turn per loop.
     public static final double MAX_UNWRAP_STEP_DEG = 180.0;
+    // Longest loop gap whose possible motion is still under the half-turn unwrap limit.
+    public static final double MAX_LOOP_GAP_SECONDS = MAX_UNWRAP_STEP_DEG / RATED_SERVO_DEG_PER_SECOND;
 
     private final boolean encoderInverted;
     private final double maxTravelDeg;
     private final double moveTimeoutSeconds;
     private boolean hasReading = false;
     private double previousRawDeg;
+    private double lastUpdateAt = Double.NaN;
     private double positionDeg;
     private boolean upCommanded = false;
     private State state = State.DOWN;
@@ -79,6 +82,7 @@ public final class LinearSlideController {
     /** Declares the current analog angle as fully down (position 0). */
     public void zero(double rawDeg) {
         previousRawDeg = rawDeg;
+        lastUpdateAt = Double.NaN;
         positionDeg = 0.0;
         hasReading = true;
     }
@@ -133,6 +137,18 @@ public final class LinearSlideController {
 
     /** Unwraps one analog reading and returns this loop's CR servo power. */
     public double update(double now, double rawDeg) {
+        // A gap long enough for more than half a turn (about 0.345 s at the rated speed) would fold
+        // the analog wrap into the wrong turn and shift the position by 360 deg: fault instead.
+        if (hasReading && Double.isFinite(lastUpdateAt) && now > lastUpdateAt) {
+            double gap = now - lastUpdateAt;
+            if (gap > MAX_LOOP_GAP_SECONDS) {
+                lastUpdateAt = now;
+                return fault(String.format(java.util.Locale.US,
+                        "loop gap %.3f s exceeds slide unwrap limit %.3f s: position ambiguous",
+                        gap, MAX_LOOP_GAP_SECONDS));
+            }
+        }
+        lastUpdateAt = now;
         observe(rawDeg);
         if (!Double.isNaN(manualPower)) return power = manualPower;
         if (state == State.FAULT) return power = 0.0;

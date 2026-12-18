@@ -10,7 +10,7 @@ package org.firstinspires.ftc.teamcode;
  * retained.
  *
  * <p>Firing uses the competition coordinator ({@link CompetitionFeedController#firing()}, matched 2026-11-21): the
- * gate-open command and transfer stage 1 start in the same loop, and readiness uses the competition
+ * gate opens first and transfer stage 1 starts after the gate delay, and readiness uses the competition
  * {@link ShotReadiness#angleReady} yaw check with no turret-rate requirement. Bench-only differences: motor controls
  * arm only after Back, B, bumpers and triggers are released; Back stops and disarms; the flywheel runs at the
  * selected RPM only while RT is held and is otherwise off (the competition TeleOp's
@@ -21,8 +21,9 @@ public final class IntakeShooterTestController {
     public static final double READY_STABLE_SECONDS = CompetitionFeedController.READY_STABLE_SECONDS;
     public static final double RPM_COARSE_STEP = 100.0;
     public static final double RPM_FINE_STEP = 10.0;
+    public static final double TRANSFER_POWER_STEP = 0.1;
 
-    // The competition coordinator: continuous timing, gate and stage 1 together (no gate-to-transfer wait).
+    // The competition coordinator: continuous timing; stage 1 starts after the gate-to-transfer delay.
     private final FiringCoordinator firing = CompetitionFeedController.firing();
     private final CompetitionFeedController feedControl = new CompetitionFeedController();
     private final IntakeQueueController intakeControl = new IntakeQueueController();
@@ -51,6 +52,13 @@ public final class IntakeShooterTestController {
                 + ((fineUp ? 1 : 0) - (fineDown ? 1 : 0)) * RPM_FINE_STEP;
         double next = (Double.isFinite(rpm) ? rpm : 0) + delta;
         return Math.max(0, Math.min(TurretSubsystem.SHOOTER_MAX_RPM, next));
+    }
+
+    /** One press-edge transfer-power change: +0.10 up, -0.10 down, clamped to 0..1. */
+    public static double stepTransferPower(double power, boolean up, boolean down) {
+        double base = Double.isFinite(power) ? power : TransferSubsystem.TRANSFER_POWER;
+        double next = base + ((up ? 1 : 0) - (down ? 1 : 0)) * TRANSFER_POWER_STEP;
+        return Math.max(0, Math.min(1, Math.round(next * 100.0) / 100.0));
     }
 
     /**
@@ -105,7 +113,7 @@ public final class IntakeShooterTestController {
     public boolean autoShotReady() { return autoShotReady; }
     public boolean manualFeedRequested() { return manualRequest; }
     public boolean shootingBusy() { return shootingBusy; }
-    /** Competition continuous: the transfer feeds whenever firing is feeding, without waiting for the gate. */
+    /** Competition continuous: the transfer feeds whenever firing is feeding, after the gate delay. */
     public boolean feedTransfer(boolean gateReady) { return feedControl.feedTransfers(firing, gateReady); }
     public boolean feedStage1() { return feedStage1; }
     /** Never true in continuous mode; kept so the transfer logic matches the competition loop. */

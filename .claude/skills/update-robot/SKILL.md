@@ -55,13 +55,13 @@ Then build and test (use `./gradlew.bat` on Windows):
 ./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
 ```
 
-Report the unit-test count and any failure. The SimLoop suite (`:TeamCode:simTeleOpTest`) is not part of preflight; three of its tests failed on `V1` before these changes (see `doc/CodeReview-2026-11-21.md`, item M1).
+Report the unit-test count and any failure. The SimLoop suite (`:TeamCode:simTeleOpTest`) is not part of preflight; three of its tests failed on `V1` before these changes (see `doc/TeleOpVerificationMatrix.md` for current status).
 
 If validation fails, read the error. Common ones: a condition wait needs `timeoutS`; `Java/robot.json registry names disagree` (a command is in only one of `AutonomousCommands.java` and `autos/robot.json`); `Zenith outputs are stale` (run `zenith:deploy`). Never edit `TeamCode/src/main/assets/autos/` or `zenith/generated/` by hand; they are overwritten.
 
 ## Step 3: Check the gate
 
-Read `PedroConfiguration.TUNING_VERIFIED` (it has been `true` since 2026-11-21, set on the team's instruction without the checklist results being recorded; say so if asked). If it is `false`, tell the user every Zenith auto and the Pollen test will refuse to START (*"Measure and verify PedroConfiguration before running autonomous"*). Only `00 Raw Forward 13 in (no Pedro)` (`RawForwardAutonomous`, no Pedro) can run; it and the Pollen test are the only autos in the codebase since 2026-11-23. Installing is still fine; do not change the flag.
+Read `PedroConfiguration.TUNING_VERIFIED` (it has been `true` since 2026-11-21, set on the team's instruction without the checklist results being recorded; say so if asked). If it is `false`, tell the user every Zenith auto and the Pollen test will refuse to START (*"Measure and verify PedroConfiguration before running autonomous"*). When the flag is `false`, only `00 Raw Forward 13 in (no Pedro)` (`RawForwardAutonomous`, no Pedro) can run; the generated `new-auto` and `new-auto-4` routines and the Pollen test are also in the codebase. Installing is still fine; do not change the flag.
 
 ## Step 4: Install (after the user confirms the robot is ready)
 

@@ -370,6 +370,27 @@ public class TeleOpLocalizationTest {
         MotionSample pose = history.current(1.42);
         assertEquals(odometry.x,pose.x,1e-9); assertEquals(odometry.y,pose.y,1e-9); assertEquals(2.8,pose.heading,1e-9);
     }
+    @Test public void driftCorrectionsAreLimitedToOnePerHalfSecond() {
+        PoseHistory history = new PoseHistory();
+        double yaw = turretFacing(audience(),field(1,.8,-1.3,2.8));
+        int frame = acquireAudience(history,yaw);
+        java.util.List<Boolean> results = new java.util.ArrayList<>();
+        frame = driftFrames(history,frame,1.06,PoseHistory.DRIFT_FRAMES,.1,0,Math.toRadians(2),yaw,results);
+        double applied = history.lastCorrectionAppliedTime();
+        assertTrue(history.reason(), history.reason().contains("Odometry drift corrected"));
+        assertEquals(1.14, applied, 1e-9);
+        // Finish the blend (ends 1.54), then present fresh drift at 0.48 s after the correction (inside 0.5 s).
+        for (double t = 1.16; t < 1.56; t += .02) history.add(local(t,.1,0,Math.toRadians(2),0,0),yaw);
+        java.util.List<Boolean> second = new java.util.ArrayList<>();
+        frame = driftFrames(history,frame,1.55,PoseHistory.DRIFT_FRAMES,.2,0,Math.toRadians(2),yaw,second);
+        assertTrue(history.reason(), history.reason().contains("Vision correction interval"));
+        assertEquals(applied, history.lastCorrectionAppliedTime(), 1e-9);
+        // After 0.5 s a fresh consistent set is applied.
+        for (double t = 1.64; t < 1.65; t += .02) history.add(local(t,.2,0,Math.toRadians(2),0,0),yaw);
+        driftFrames(history,frame,1.66,PoseHistory.DRIFT_FRAMES,.2,0,Math.toRadians(2),yaw,second);
+        assertTrue(history.reason(), history.reason().contains("Odometry drift corrected"));
+        assertEquals(1.74, history.lastCorrectionAppliedTime(), 1e-9);
+    }
     @Test public void consistentDriftIsCorrectedOnceAndBlendedWithoutAJump() {
         PoseHistory history = new PoseHistory();
         double yaw = turretFacing(audience(),field(1,.8,-1.3,2.8));

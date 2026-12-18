@@ -17,8 +17,8 @@ import java.util.function.Supplier;
  * {@link #initLoop(double)} replaces apply().
  *
  * <p>Shooting, feeding, the transfer and the intake run through {@link CompetitionShotPipeline}, the same code as
- * competition TeleOp: {@link ShotCoordinator} aims the turret and sets hood / RPM from
- * {@code ShootingConfiguration.PROFILE} (TeleOp RT), with Limelight tag pose corrections when tag relocalization is
+ * competition TeleOp: {@link ShotCoordinator} aims the turret (TeleOp RT) and sets hood / RPM from
+ * {@code ShootingConfiguration.PROFILE} automatically, with Limelight tag pose corrections when tag relocalization is
  * on; the shared {@link FiringCoordinator} waits for TeleOp's readiness (turret on target, hood settled, flywheel at
  * speed, stable for {@code READY_STABLE_SECONDS}) and feeds continuously (RT + LT); a forced feed bypasses
  * readiness (GP1 A); {@link IntakeQueueController}'s full-queue rule stops collection. The flywheel uses TeleOp's
@@ -40,7 +40,7 @@ public final class PlannerRobot {
     public enum IntakeMode { OFF, IN, FORCE, REVERSE }
     /** HOLD: keep the last yaw target. TRACK: auto aim yaw. FIXED: a fixed Driver Hub heading. */
     public enum YawMode { HOLD, TRACK, FIXED }
-    /** OFF, TeleOp's idle RPM, a manual RPM, or the shot table (TeleOp RT). */
+    /** OFF, TeleOp's idle RPM, a manual RPM, or the measured shot table (TeleOp's automatic hood/RPM). */
     public enum Flywheel { OFF, IDLE, MANUAL, AUTO }
     /** After a volley / shot: keep aiming and spinning, drop to TeleOp's idle RPM, or spin down. */
     public enum After { KEEP, IDLE, OFF }

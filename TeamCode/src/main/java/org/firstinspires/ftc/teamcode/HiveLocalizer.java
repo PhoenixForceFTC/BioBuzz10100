@@ -87,6 +87,7 @@ public final class HiveLocalizer {
         }
         if (cameraFrame <= lastFrame) return; // Same frame: keep the last decision.
         lastFrame = cameraFrame;
+        boolean wasReferenced = pose != null && pose.fieldReferenced;
         // Localize from every mapped raised hive tag in view, then report the range to the selected hive.
         List<TagObservation> tags = new ArrayList<>();
         List<GoalTarget> landmarks = new ArrayList<>();
@@ -98,11 +99,12 @@ public final class HiveLocalizer {
             landmarks.add(TeleOpFieldReference.targetForTag(tag.id));
         }
         if (tags.isEmpty()) { status = "Waiting: " + rejected; return; }
-        boolean fused = pose != null && pose.fieldReferenced
-                // Odometry owns the pose; the camera only corrects consistent drift beyond the deadband.
+        boolean fused = wasReferenced
+                // Odometry owns the pose; the camera only corrects consistent drift beyond the deadband,
+                // and PoseHistory limits applied corrections to one per 0.5 s.
                 ? history.checkDrift3d(now, cameraFrame, cameraCapture, tags, landmarks, mount)
                 : history.acquireFieldReference3d(now, cameraFrame, cameraCapture, tags, landmarks, mount);
-        if (fused) lastCorrection = now;
+        if (fused && (!wasReferenced || history.lastCorrectionAppliedTime() == now)) lastCorrection = now;
         status = history.reason();
         pose = history.current(now);
     }

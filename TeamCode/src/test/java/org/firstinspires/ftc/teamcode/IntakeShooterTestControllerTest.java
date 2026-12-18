@@ -6,8 +6,8 @@ import static org.junit.Assert.*;
 
 /**
  * Bench controls running the competition TeleOp shooting policy (continuous only, ported 2026-11-19; firing
- * coordinator and yaw readiness matched to competition 2026-11-21): the gate and transfer stage 1 start in the
- * same loop. The bench flywheel has no idle.
+ * coordinator and yaw readiness matched to competition 2026-11-21): the gate opens first and the transfer stage 1
+ * starts after the gate delay (0.15 s rated swing plus 0.10 s pause). The bench flywheel has no idle.
  */
 public class IntakeShooterTestControllerTest {
     private static final double READY = IntakeShooterTestController.READY_STABLE_SECONDS;
@@ -18,9 +18,12 @@ public class IntakeShooterTestControllerTest {
         assertEquals(CompetitionFeedController.READY_STABLE_SECONDS, c.firing().stableSeconds, 0);
         assertEquals(ShootingConfiguration.READY_STABLE_SECONDS, READY, 0);
         assertEquals(CompetitionFeedController.GATE_TO_FEED_DELAY_SECONDS, c.firing().gateTravelSeconds, 0);
-        // Same coordinator setup as competition: a manual feed opens the gate and feeds in one loop.
+        // Same coordinator setup as competition: a manual feed opens the gate first, then the transfer
+        // starts after the gate delay.
         c.update(1, false, false, false, false, true, false, false, false, false, false);
         assertTrue(c.firing().gateOpen());
+        assertFalse(c.feedTransfer(false));
+        c.update(1 + c.firing().gateTravelSeconds, false, false, false, false, true, false, false, false, false, false);
         assertTrue(c.feedTransfer(false));
     }
 
@@ -37,10 +40,14 @@ public class IntakeShooterTestControllerTest {
         assertFalse(c.firing().gateOpen());
         double gateCommand = 1.2 + READY + .01;
         autoShot(c, gateCommand, true, true);
-        // Competition: the gate command and stage 1 start in the same loop, with collection paused.
+        // Competition: the gate opens first with collection paused; stage 1 starts after the gate delay.
         assertTrue(c.firing().gateOpen());
         assertTrue(c.pauseLoading());
         assertEquals(0, c.intakePower(false), 0);
+        assertEquals(FiringCoordinator.State.GATE_OPENING, c.firing().state());
+        assertFalse(c.feedTransfer(false));
+        assertFalse(c.feedStage1());
+        autoShot(c, gateCommand + c.firing().gateTravelSeconds, true, true);
         assertEquals(FiringCoordinator.State.FEEDING, c.firing().state());
         assertTrue(c.feedTransfer(false));
         assertTrue(c.feedStage1());
@@ -53,6 +60,8 @@ public class IntakeShooterTestControllerTest {
         new CompetitionFeedController().updateSelection(0, competition);
         competition.update(1, false, true, false, false, false, false, false, "");
         assertTrue(competition.gateOpen());
+        assertFalse(competition.feeding());
+        competition.update(1 + competition.gateTravelSeconds, false, true, false, false, false, false, false, "");
         assertTrue(competition.feeding());
     }
 
@@ -77,9 +86,12 @@ public class IntakeShooterTestControllerTest {
         autoShot(c, 2.02, true, true);
         autoShot(c, 2.02 + READY - .01, true, true);
         assertFalse(c.firing().gateOpen());
-        autoShot(c, 2.02 + READY + .01, true, true);
+        double reopened = 2.02 + READY + .01;
+        autoShot(c, reopened, true, true);
         assertTrue(c.firing().gateOpen());
-        assertTrue(c.feedTransfer(false)); // Requalified: gate and transfer restart together.
+        assertFalse(c.feedTransfer(false));
+        autoShot(c, reopened + c.firing().gateTravelSeconds, true, true);
+        assertTrue(c.feedTransfer(false)); // Requalified: gate opens, then the transfer restarts after the delay.
         assertEquals(2, c.firing().feedAttempts());
     }
 
@@ -102,7 +114,9 @@ public class IntakeShooterTestControllerTest {
         IntakeShooterTestController c = armed();
         c.update(1, false, false, false, false, true, false, false, false, false, false);
         assertTrue(c.firing().gateOpen());
-        assertTrue(c.feedTransfer(false)); // Manual feed: gate and transfer in the same loop.
+        assertFalse(c.feedTransfer(false));
+        c.update(1 + c.firing().gateTravelSeconds, false, false, false, false, true, false, false, false, false, false);
+        assertTrue(c.feedTransfer(false)); // Manual feed: gate opens, then the transfer after the delay.
         assertTrue(c.feedStage1());
         assertTrue(c.manualFeedRequested());
         assertFalse(c.spinFlywheel());
@@ -131,6 +145,8 @@ public class IntakeShooterTestControllerTest {
         c.update(4, false, false, false, false, true, false, false, true, true, true);
         assertTrue(c.armed());
         assertTrue(c.firing().gateOpen());
+        assertFalse(c.feedTransfer(false));
+        c.update(4 + c.firing().gateTravelSeconds, false, false, false, false, true, false, false, true, true, true);
         assertTrue(c.feedTransfer(false));
     }
 
@@ -141,6 +157,8 @@ public class IntakeShooterTestControllerTest {
         autoShot(c, 1, settled, true);
         autoShot(c, 1 + READY + .01, settled, true);
         assertTrue(c.firing().gateOpen());
+        assertFalse(c.feedTransfer(false));
+        autoShot(c, 1 + READY + .01 + c.firing().gateTravelSeconds, settled, true);
         assertTrue(c.feedTransfer(false));
     }
 
@@ -186,6 +204,20 @@ public class IntakeShooterTestControllerTest {
         assertEquals(TurretSubsystem.SHOOTER_MAX_RPM,
                 IntakeShooterTestController.stepRpm(1e9, false, false, false, false), 0);
         assertEquals(10, IntakeShooterTestController.stepRpm(Double.NaN, false, false, true, false), 0);
+    }
+
+    @Test public void transferPowerStepsByTenthAndClampsToUnitRange() {
+        assertEquals(1, IntakeShooterTestController.stepTransferPower(1, false, false), 0);
+        assertEquals(0.9, IntakeShooterTestController.stepTransferPower(1, false, true), 0);
+        assertEquals(0.8, IntakeShooterTestController.stepTransferPower(0.9, false, true), 0);
+        assertEquals(1, IntakeShooterTestController.stepTransferPower(0.9, true, false), 0);
+        assertEquals(1, IntakeShooterTestController.stepTransferPower(1, true, false), 0);
+        assertEquals(0, IntakeShooterTestController.stepTransferPower(0, false, true), 0);
+        assertEquals(0.1, IntakeShooterTestController.stepTransferPower(0, true, false), 0);
+        assertEquals(TransferSubsystem.TRANSFER_POWER,
+                IntakeShooterTestController.stepTransferPower(Double.NaN, false, false), 0);
+        assertEquals(1, IntakeShooterTestController.stepTransferPower(5, false, false), 0);
+        assertEquals(0, IntakeShooterTestController.stepTransferPower(-5, false, false), 0);
     }
 
     @Test public void flywheelRunsOnlyWhileRtIsHeldWithNoBenchIdle() {
@@ -283,6 +315,8 @@ public class IntakeShooterTestControllerTest {
         autoShot(c, 2.1 + READY - .01, true, true);
         assertFalse(c.firing().gateOpen());
         autoShot(c, 2.1 + READY + .01, true, true);
+        assertFalse(c.feedTransfer(false));
+        autoShot(c, 2.1 + READY + .01 + c.firing().gateTravelSeconds, true, true);
         assertTrue(c.feedTransfer(false));
         assertEquals(2, c.firing().feedAttempts());
     }
@@ -324,6 +358,8 @@ public class IntakeShooterTestControllerTest {
         assertTrue(c.armed());
         c.update(5, false, false, false, false, true, false, false, true, true, true);
         assertTrue(c.firing().gateOpen());
+        assertFalse(c.feedTransfer(false));
+        c.update(5 + c.firing().gateTravelSeconds, false, false, false, false, true, false, false, true, true, true);
         assertTrue(c.feedTransfer(false));
     }
 
@@ -360,8 +396,11 @@ public class IntakeShooterTestControllerTest {
     private IntakeShooterTestController feeding() {
         IntakeShooterTestController c = armed();
         autoShot(c, 1, true, true);
-        autoShot(c, 1 + READY + .01, true, true);
+        double gate = 1 + READY + .01;
+        autoShot(c, gate, true, true);
         assertTrue(c.firing().gateOpen());
+        assertFalse(c.feedTransfer(false));
+        autoShot(c, gate + c.firing().gateTravelSeconds, true, true);
         assertTrue(c.feedTransfer(false));
         return c;
     }

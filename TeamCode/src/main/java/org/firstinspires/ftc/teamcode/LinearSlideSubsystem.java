@@ -34,6 +34,8 @@ public class LinearSlideSubsystem {
     // Full CR power maps to the Axon's programmed pulse limits.
     public static final int MIN_PULSE_US = AxonMaxPlus.MIN_PULSE_US;
     public static final int MAX_PULSE_US = AxonMaxPlus.MAX_PULSE_US;
+    /** Driver-view label: GP1 B raises and X lowers; GP2 right click raises and left click lowers. */
+    public static final String DRIVER_LABEL = "Slide (B/RS up, X/LS down)";
 
     private final CRServo servo;
     private final AnalogInput encoder;
@@ -111,10 +113,10 @@ public class LinearSlideSubsystem {
         LinearSlideController.State state = controller.getState();
         if (state == LinearSlideController.State.FAULT) {
             // Separate extend / home buttons: pressing either retries, so name the one that repeats the move.
-            telemetry.addData("Slide (RS/LS clicks)", "FAULT: %s | RS raises, LS lowers (was moving %s)",
+            telemetry.addData(DRIVER_LABEL, "FAULT: %s | B/RS raises, X/LS lowers (was moving %s)",
                     controller.getFaultReason(), controller.isUpCommanded() ? "UP" : "DOWN");
         } else {
-            telemetry.addData("Slide (RS/LS clicks)", "%s | %.0f / %.0f deg%s", state,
+            telemetry.addData(DRIVER_LABEL, "%s | %.0f / %.0f deg%s", state,
                     controller.getPositionDeg(), controller.targetDeg(),
                     LinearSlideController.TRAVEL_MEASURED ? "" : " | TRAVEL NOT MEASURED");
         }

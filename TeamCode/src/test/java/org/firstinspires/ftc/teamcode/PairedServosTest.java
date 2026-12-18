@@ -37,6 +37,20 @@ public class PairedServosTest {
         assertThrows(IllegalStateException.class, pair::verifyMatched);
     }
 
+    @Test public void rawCalibrationPairUsesTheInstalledTurretAxonRange() {
+        // ServoZeroCalibrationOpMode builds its selectable turret pair from these installed constants; it
+        // must never fall back to the SDK default 600-2400 us range.
+        assertEquals(500, TurretSubsystem.AXON_MIN_PULSE_US);
+        assertEquals(2500, TurretSubsystem.AXON_MAX_PULSE_US);
+        FakeServo a = new FakeServo(), b = new FakeServo();
+        new PairedServos("raw pair", a, b, TurretSubsystem.ROTATION_SERVO_DIRECTION,
+                TurretSubsystem.AXON_MIN_PULSE_US, TurretSubsystem.AXON_MAX_PULSE_US);
+        assertRange(a, TurretSubsystem.AXON_MIN_PULSE_US, TurretSubsystem.AXON_MAX_PULSE_US);
+        assertRange(b, TurretSubsystem.AXON_MIN_PULSE_US, TurretSubsystem.AXON_MAX_PULSE_US);
+        assertNotEquals(600, a.getPwmRange().usPulseLower, 0);
+        assertNotEquals(2400, a.getPwmRange().usPulseUpper, 0);
+    }
+
     @Test public void rejectsSameServoTwice() {
         FakeServo a = new FakeServo();
         assertThrows(IllegalArgumentException.class,

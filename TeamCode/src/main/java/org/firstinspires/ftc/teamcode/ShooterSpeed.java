@@ -7,12 +7,6 @@ package org.firstinspires.ftc.teamcode;
 public final class ShooterSpeed {
     private ShooterSpeed() { }
     public static final double MOTOR_TICKS_PER_REV = BareMotorSpecifications.ENCODER_TICKS_PER_REV;
-    public static final double MOTOR_MAX_RPM = 6000.0;
-    // Team observation, November 20, 2026: full power, observed maximum 6100 motor RPM at 14 V
-    // (supersedes the November 1 report of 5400 RPM at 14 V).
-    // Installed-speed estimate used for feedforward and kV, not a command cap.
-    public static final double REPORTED_MAX_OBSERVED_RPM = 6100.0;
-    public static final double REPORTED_MEASUREMENT_VOLTAGE_VOLTS = 14.0;
     // Belt drive (2026-12-14): a 20T pulley on the motor drives a 28T pulley on the flywheel, so the
     // flywheel turns 20/28 (0.7142857) of the motor. Nothing else about the motor changed.
     public static final double MOTOR_PULLEY_TEETH = 20.0;
@@ -21,12 +15,17 @@ public final class ShooterSpeed {
     public static final double FLYWHEEL_REVS_PER_MOTOR_REV = MOTOR_PULLEY_TEETH / FLYWHEEL_PULLEY_TEETH;
     /** Motor revolutions per flywheel revolution (28/20 = 1.4). */
     public static final double MOTOR_REVS_PER_FLYWHEEL_REV = 1.0 / FLYWHEEL_REVS_PER_MOTOR_REV;
-    /** Flywheel output RPM at the configured motor free speed: 6000 * 20/28 = 4285.714. */
-    public static final double FLYWHEEL_MAX_RPM = MOTOR_MAX_RPM * FLYWHEEL_REVS_PER_MOTOR_REV;
-    /** Flywheel output RPM at the reported installed motor speed: 6100 * 20/28 = 4357.143 at 14 V. */
-    public static final double REPORTED_MAX_OBSERVED_FLYWHEEL_RPM =
-            REPORTED_MAX_OBSERVED_RPM * FLYWHEEL_REVS_PER_MOTOR_REV;
-    // Operator-requested full target range; no software recovery reserve.
+    // Team-reported installed maximum: 4700 flywheel RPM at 14.05 V. Convert to the motor shaft:
+    // 4700 * 28/20 = 6580 motor RPM (3070.667 motor encoder ticks/s). Used for feedforward, headroom,
+    // MotorConfigurationType maxRPM and the output target cap; no software headroom reserve.
+    public static final double REPORTED_MAX_OBSERVED_FLYWHEEL_RPM = 4700.0;
+    public static final double REPORTED_MEASUREMENT_VOLTAGE_VOLTS = 14.05;
+    public static final double REPORTED_MAX_OBSERVED_RPM =
+            REPORTED_MAX_OBSERVED_FLYWHEEL_RPM * MOTOR_REVS_PER_FLYWHEEL_REV;
+    /** Flywheel output RPM target cap: 4700 at 14.05 V. */
+    public static final double FLYWHEEL_MAX_RPM = REPORTED_MAX_OBSERVED_FLYWHEEL_RPM;
+    /** Motor-shaft RPM equivalent of the flywheel cap: 4700 * 28/20 = 6580. */
+    public static final double MOTOR_MAX_RPM = FLYWHEEL_MAX_RPM * MOTOR_REVS_PER_FLYWHEEL_REV;
     public static final double FLYWHEEL_MAX_TARGET_RPM = FLYWHEEL_MAX_RPM;
 
     public static double clampFlywheelRpm(double rpm) {
