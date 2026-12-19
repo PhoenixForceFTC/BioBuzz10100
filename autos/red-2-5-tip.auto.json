@@ -24,7 +24,7 @@
         "side": "AUDIENCE",
         "frame": "AUTHORED",
         "seconds": 1,
-        "readyTimeoutSeconds": 2.5,
+        "readyTimeoutSeconds": 3,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
@@ -170,7 +170,7 @@
         "side": "FAR",
         "frame": "AUTHORED",
         "seconds": 1,
-        "readyTimeoutSeconds": 2,
+        "readyTimeoutSeconds": 2.5,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
@@ -200,7 +200,7 @@
               "from": "current",
               "to": {
                 "xIn": -22.5,
-                "yIn": 55.5,
+                "yIn": 56,
                 "headingRad": 1.5708,
                 "provenance": "SET FROM EDITOR"
               }
@@ -275,7 +275,7 @@
         "side": "FAR",
         "frame": "AUTHORED",
         "seconds": 1,
-        "readyTimeoutSeconds": 2,
+        "readyTimeoutSeconds": 2.5,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
@@ -320,7 +320,8 @@
           "from": "current",
           "to": {
             "xIn": -48,
-            "yIn": -24,
+            "yIn": -24.5,
+            "headingRad": 1.5594,
             "provenance": "SET FROM EDITOR"
           }
         }
@@ -339,13 +340,14 @@
         {
           "id": "path7",
           "kind": "path",
+          "timeoutS": 1.5,
           "segments": [
             {
               "kind": "line",
               "from": "current",
               "to": {
                 "xIn": -55.5,
-                "yIn": -24,
+                "yIn": -24.5,
                 "headingRad": -3.1416,
                 "provenance": "SET FROM EDITOR"
               }
@@ -355,6 +357,9 @@
             "mode": "linear",
             "fromRad": -3.1416,
             "toRad": -3.1416
+          },
+          "endCondition": {
+            "condition": "queueFull"
           },
           "expect": {
             "collectFrom": "flower0",
@@ -396,9 +401,9 @@
               "kind": "line",
               "from": {
                 "xIn": -55.5,
-                "yIn": -24,
+                "yIn": -24.5,
                 "headingRad": 3.1416,
-                "provenance": "SET FROM EDITOR: where intakeOn-3 ends"
+                "provenance": "SET FROM EDITOR"
               },
               "to": {
                 "xIn": -24,
@@ -424,7 +429,7 @@
         "side": "AUDIENCE",
         "frame": "AUTHORED",
         "seconds": 1,
-        "readyTimeoutSeconds": 2,
+        "readyTimeoutSeconds": 2.5,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
@@ -451,7 +456,7 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -54.5,
+                "xIn": -55.5,
                 "yIn": 19.5,
                 "headingRad": 3.1416,
                 "provenance": "SET FROM EDITOR"

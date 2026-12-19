@@ -2,14 +2,15 @@ package org.firstinspires.ftc.teamcode;
 
 /**
  * Hardware-free slide control: counts Axon analog turns and drives toward fully down (0) or
- * fully up ({@link #MAX_TRAVEL_DEG}). Positive power and positive position both mean UP.
+ * fully up ({@link #MAX_TRAVEL_DEG}), or jogs slowly between them and
+ * holds there. Positive power and positive position both mean UP.
  * The slide servo has been powered from the 6 V servo injector since 2026-12-14, so the timeout
  * and rated-travel figures below use the Axon MAX+ 6.0 V speed, not the old 4.8 V Hub-rail speed.
  * Called once per loop; never blocks.
  */
 public final class LinearSlideController {
 
-    public enum State { DOWN, MOVING_UP, UP, MOVING_DOWN, MANUAL, FAULT }
+    public enum State { DOWN, MOVING_UP, UP, MOVING_DOWN, JOG, MANUAL, FAULT }
 
     // Servo-output degrees from fully down (the angle read at INIT) to fully up, counterclockwise viewed from the
     // servo face, during which the analog angle falls. Set 2026-11-20: 1.75 turns (630 deg), then the team found the
@@ -34,6 +35,12 @@ public final class LinearSlideController {
     public static final double HOLD_POWER_UP = 0.0;
     // Never drive further past either end than this.
     public static final double LIMIT_MARGIN_DEG = 10.0;
+
+    // Fine control (GP2 left stick Y): power rises from MIN_MOVING_POWER just past the deadband to this at full stick,
+    // about 157 deg/s rated and 4.5 s for full travel (unloaded).
+    public static final double JOG_MAX_POWER = 0.30;
+    // Wide enough that clicking the same stick (slide down) does not jog.
+    public static final double JOG_STICK_DEADBAND = 0.15;
 
     // Faults. A stall is less than STALL_MIN_PROGRESS_DEG of travel within STALL_WINDOW_SECONDS.
     public static final double STALL_WINDOW_SECONDS = 0.5;
@@ -63,6 +70,10 @@ public final class LinearSlideController {
     private double power = 0.0;
     private double manualPower = Double.NaN;
     private boolean moving = false;
+    private boolean jogging = false;
+    private double jogPower = 0.0, jogHoldDeg = 0.0;
+    private boolean jogDriving = false; // false once the release position is captured
+    private boolean jogArmed = false; // the stick must be seen centered before it may jog
     private double moveStartedAt, moveStartError;
     private double progressCheckAt, progressCheckPositionDeg;
     private String faultReason = "";
@@ -95,11 +106,52 @@ public final class LinearSlideController {
         upCommanded = up;
         manualPower = Double.NaN;
         faultReason = "";
+        endJog();
         moving = true;
         moveStartedAt = progressCheckAt = now;
         progressCheckPositionDeg = positionDeg;
         moveStartError = Math.abs(targetDeg() - positionDeg);
         state = up ? State.MOVING_UP : State.MOVING_DOWN;
+    }
+
+    /**
+     * Fine control, called every loop: stick -1..1, positive = up. Stays inside 0..max travel and holds the position
+     * where the stick is released. While {@code inhibit} is set (a raise/lower button is held) the stick is ignored.
+     * After that, a raise/lower command, a fault or START, the stick must return to center before it jogs again.
+     */
+    public void jog(double stick, boolean inhibit, double now) {
+        if (inhibit) {
+            jogArmed = false;
+            jogPower = 0.0;
+            return;
+        }
+        double deflection = Math.min(1.0, Math.abs(stick));
+        if (!(deflection > JOG_STICK_DEADBAND)) { // also catches NaN
+            jogArmed = true;
+            jogPower = 0.0;
+            return;
+        }
+        if (!jogArmed) return;
+        double fraction = (deflection - JOG_STICK_DEADBAND) / (1.0 - JOG_STICK_DEADBAND);
+        double requested = Math.copySign(MIN_MOVING_POWER + fraction * (JOG_MAX_POWER - MIN_MOVING_POWER), stick);
+        if (!jogging || requested * jogPower <= 0) { // new jog or reversal: restart the stall window
+            progressCheckAt = now;
+            progressCheckPositionDeg = positionDeg;
+        }
+        jogging = true;
+        jogDriving = true;
+        jogPower = requested;
+        upCommanded = requested > 0;
+        moving = false;
+        manualPower = Double.NaN;
+        faultReason = "";
+        state = State.JOG;
+    }
+
+    private void endJog() {
+        jogging = false;
+        jogArmed = false;
+        jogPower = 0.0;
     }
 
     /**
@@ -111,6 +163,7 @@ public final class LinearSlideController {
             if (!Double.isNaN(manualPower)) manualPower = 0.0;
             return;
         }
+        endJog();
         manualPower = Math.max(-1.0, Math.min(1.0, power));
         moving = false;
         faultReason = "";
@@ -119,6 +172,7 @@ public final class LinearSlideController {
 
     /** Stops output until the next command. */
     public void stop() {
+        endJog();
         moving = false;
         manualPower = Double.NaN;
         power = 0.0;
@@ -152,6 +206,7 @@ public final class LinearSlideController {
         observe(rawDeg);
         if (!Double.isNaN(manualPower)) return power = manualPower;
         if (state == State.FAULT) return power = 0.0;
+        if (jogging) return updateJog(now);
 
         double error = targetDeg() - positionDeg;
         if (moving) {
@@ -183,19 +238,43 @@ public final class LinearSlideController {
         return power;
     }
 
+    private double updateJog(double now) {
+        if (jogDriving) jogHoldDeg = Math.max(0.0, Math.min(maxTravelDeg, positionDeg));
+        if (jogPower == 0.0) { // released: hold here, and only nudge back after a noticeable drift
+            jogDriving = false;
+            double error = jogHoldDeg - positionDeg;
+            return power = Math.abs(error) > HOLD_RECOVER_DEG ? proportional(error) : 0.0;
+        }
+        double remainingDeg = jogPower > 0 ? maxTravelDeg - positionDeg : positionDeg;
+        if (remainingDeg <= 0) { // at the end of travel: no power, so no stall either
+            progressCheckAt = now;
+            progressCheckPositionDeg = positionDeg;
+            return power = 0.0;
+        }
+        if (now - progressCheckAt >= STALL_WINDOW_SECONDS) {
+            if (Math.abs(positionDeg - progressCheckPositionDeg) < STALL_MIN_PROGRESS_DEG)
+                return fault("stalled: jam, unplugged servo or unplugged encoder");
+            progressCheckAt = now;
+            progressCheckPositionDeg = positionDeg;
+        }
+        // Slow down close to the end, like a full raise or lower.
+        return power = Math.copySign(Math.min(Math.abs(jogPower), Math.abs(proportional(remainingDeg))), jogPower);
+    }
+
     private double proportional(double error) {
         double magnitude = Math.max(MIN_MOVING_POWER, Math.min(MAX_POWER, Math.abs(KP_POWER_PER_DEG * error)));
         return Math.copySign(magnitude, error);
     }
 
     private double fault(String reason) {
+        endJog();
         moving = false;
         state = State.FAULT;
         faultReason = reason;
         return power = 0.0;
     }
 
-    public double targetDeg() { return upCommanded ? maxTravelDeg : 0.0; }
+    public double targetDeg() { return jogging ? jogHoldDeg : upCommanded ? maxTravelDeg : 0.0; }
     public double getPositionDeg() { return positionDeg; }
     public double getPower() { return power; }
     public State getState() { return state; }

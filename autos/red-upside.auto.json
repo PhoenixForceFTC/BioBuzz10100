@@ -281,25 +281,37 @@
       }
     },
     {
-      "id": "path6",
-      "kind": "path",
-      "segments": [
+      "id": "parallel-5",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
         {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -56.5,
-            "yIn": 52.5,
-            "headingRad": 1.5708,
-            "provenance": "SET FROM EDITOR"
+          "id": "depollinatorHome",
+          "kind": "command",
+          "name": "depollinatorHome"
+        },
+        {
+          "id": "path6",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -56.5,
+                "yIn": 52.5,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 1.5708,
+            "toRad": 3.1416
           }
         }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": 1.5708,
-        "toRad": 3.1416
-      }
+      ]
     },
     {
       "id": "wait",

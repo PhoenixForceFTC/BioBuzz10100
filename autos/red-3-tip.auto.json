@@ -1,12 +1,12 @@
 {
   "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
   "formatVersion": 4,
-  "name": "red-2-5-tip",
-  "title": "Red 2.5 Tip",
+  "name": "red-3-tip",
+  "title": "Red 3 Tip",
   "alliance": "RED",
   "start": {
     "pose": {
-      "xIn": -7.5,
+      "xIn": -38,
       "yIn": -65.687,
       "headingRad": 3.1416,
       "provenance": "SET FROM EDITOR"
@@ -31,27 +31,6 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
-      }
-    },
-    {
-      "id": "path2",
-      "kind": "path",
-      "segments": [
-        {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -43,
-            "yIn": -65.687,
-            "headingRad": 1.5708,
-            "provenance": "SET FROM EDITOR"
-          }
-        }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": 3.1416,
-        "toRad": 3.1416
       }
     },
     {
@@ -94,7 +73,7 @@
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 4
+            "seconds": 2
           }
         }
       ]
@@ -260,9 +239,7 @@
             }
           ],
           "heading": {
-            "mode": "linear",
-            "fromRad": 1.5708,
-            "toRad": 1.5708
+            "mode": "tangentReversed"
           }
         }
       ]
@@ -307,28 +284,25 @@
         }
       ],
       "heading": {
-        "mode": "tangentReversed"
-      }
-    },
-    {
-      "id": "turn",
-      "kind": "path",
-      "timeoutS": 2.6,
-      "segments": [
-        {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -48,
-            "yIn": -24,
-            "provenance": "SET FROM EDITOR"
+        "mode": "piecewise",
+        "ranges": [
+          {
+            "startT": 0,
+            "endT": 0.8504,
+            "heading": {
+              "mode": "tangentReversed"
+            }
+          },
+          {
+            "startT": 0.8504,
+            "endT": 1,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 1.4835,
+              "toRad": 3.1416
+            }
           }
-        }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": 1.5594,
-        "toRad": 3.1416
+        ]
       }
     },
     {
@@ -395,10 +369,10 @@
             {
               "kind": "line",
               "from": {
-                "xIn": -55.5,
+                "xIn": -55,
                 "yIn": -24,
                 "headingRad": 3.1416,
-                "provenance": "SET FROM EDITOR: where intakeOn-3 ends"
+                "provenance": "SET FROM EDITOR"
               },
               "to": {
                 "xIn": -24,
@@ -409,9 +383,34 @@
             }
           ],
           "heading": {
-            "mode": "linear",
-            "fromRad": 3.1416,
-            "toRad": 1.5708
+            "mode": "piecewise",
+            "ranges": [
+              {
+                "startT": 0,
+                "endT": 0.15,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": 3.1416,
+                  "toRad": 2.618
+                }
+              },
+              {
+                "startT": 0.15,
+                "endT": 0.85,
+                "heading": {
+                  "mode": "tangentReversed"
+                }
+              },
+              {
+                "startT": 0.85,
+                "endT": 1,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": 2.4435,
+                  "toRad": 1.9199
+                }
+              }
+            ]
           }
         }
       ]
@@ -451,8 +450,8 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -54.5,
-                "yIn": 19.5,
+                "xIn": -48,
+                "yIn": 5.5,
                 "headingRad": 3.1416,
                 "provenance": "SET FROM EDITOR"
               }
@@ -474,7 +473,7 @@
                 "heading": {
                   "mode": "linear",
                   "fromRad": 2.0071,
-                  "toRad": 1.5708
+                  "toRad": 3.1416
                 }
               }
             ]
@@ -483,9 +482,180 @@
       ]
     },
     {
+      "id": "parallel-8",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadUntilFull-4",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "args": {
+            "seconds": 2
+          }
+        },
+        {
+          "id": "path10",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -62.09,
+                "yIn": 5.5,
+                "headingRad": 3.1416,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": 3.1416
+          },
+          "speedFraction": 0.3
+        }
+      ]
+    },
+    {
+      "id": "parallel-10",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadOn-5",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 0.5
+        },
+        {
+          "id": "intakeOn-5",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 0.5
+        },
+        {
+          "id": "wait-2",
+          "kind": "wait",
+          "seconds": 0.5
+        }
+      ]
+    },
+    {
+      "id": "parallel-9",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "path11",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -24.5,
+                "yIn": -46.5,
+                "headingRad": -3.1416,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "piecewise",
+            "ranges": [
+              {
+                "startT": 0,
+                "endT": 0.2,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": -3.1416,
+                  "toRad": 2.0944
+                }
+              },
+              {
+                "startT": 0.2,
+                "endT": 1,
+                "heading": {
+                  "mode": "tangentReversed"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "loadOn-4",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 2
+        },
+        {
+          "id": "intakeOn-4",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 2
+        }
+      ]
+    },
+    {
+      "id": "volley-5",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "FIELD",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "path12",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -56.389,
+            "yIn": 19.5,
+            "headingRad": 2.1305,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "piecewise",
+        "ranges": [
+          {
+            "startT": 0,
+            "endT": 0.85,
+            "heading": {
+              "mode": "tangent"
+            }
+          },
+          {
+            "startT": 0.85,
+            "endT": 1,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 2.0944,
+              "toRad": 1.5708
+            }
+          }
+        ]
+      }
+    },
+    {
       "id": "wait",
       "kind": "wait",
-      "seconds": 1
+      "seconds": 0.5
     }
   ]
 }

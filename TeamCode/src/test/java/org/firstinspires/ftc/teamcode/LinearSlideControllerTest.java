@@ -142,6 +142,82 @@ public class LinearSlideControllerTest {
         assertTrue(c.update(p.now, p.raw()) < 0);
     }
 
+    /** One loop of fine control: stick, then update, then plant motion. */
+    private static void jog(LinearSlideController c, Plant p, double stick, int ticks) {
+        for (int i = 0; i < ticks; i++) { c.jog(stick, false, p.now); p.step(c.update(p.now, p.raw())); }
+    }
+
+    @Test public void jogMovesSlowlyAndHoldsWhereReleased() {
+        LinearSlideController c = new LinearSlideController(false, 700, 10);
+        Plant p = new Plant();
+        c.zero(p.raw());
+        jog(c, p, 0, 1);
+        jog(c, p, 0.16, 1);
+        assertEquals(LinearSlideController.MIN_MOVING_POWER, c.getPower(), 0.01);
+        jog(c, p, 1, 50);
+        assertEquals(LinearSlideController.JOG_MAX_POWER, c.getPower(), 1e-9);
+        jog(c, p, 0, 1);
+        double held = c.getPositionDeg();
+        assertTrue(held > 100 && held < 200);
+        jog(c, p, 0, 50);
+        assertEquals(held, c.getPositionDeg(), 1e-6);
+        assertEquals(0, c.getPower(), 0);
+        p.angleDeg -= 20; // sag
+        jog(c, p, 0, 50);
+        assertEquals(held, c.getPositionDeg(), LinearSlideController.HOLD_RECOVER_DEG);
+        jog(c, p, -1, 10);
+        assertTrue(c.getPositionDeg() < held - 10);
+    }
+
+    @Test public void jogStopsAtBothEndsWithoutFaulting() {
+        LinearSlideController c = new LinearSlideController(false, 700, 10);
+        Plant p = new Plant();
+        c.zero(p.raw());
+        jog(c, p, 0, 1);
+        jog(c, p, -1, 100);
+        assertEquals(0, c.getPositionDeg(), 0);
+        jog(c, p, 1, 400);
+        assertEquals(700, c.getPositionDeg(), LinearSlideController.TOLERANCE_DEG);
+        assertEquals(0, c.getPower(), 0);
+        jog(c, p, -1, 400);
+        assertEquals(0, c.getPositionDeg(), LinearSlideController.TOLERANCE_DEG);
+        assertEquals(LinearSlideController.State.JOG, c.getState());
+    }
+
+    @Test public void buttonBeatsADeflectedJogStickUntilItIsCentered() {
+        LinearSlideController c = new LinearSlideController(false, 700, 10);
+        Plant p = new Plant();
+        c.zero(p.raw());
+        jog(c, p, 1, 5); // held through START: ignored
+        assertEquals(0, c.getPositionDeg(), 0);
+        jog(c, p, 0, 1);
+        jog(c, p, 1, 50);
+        c.lower(p.now);
+        c.jog(1, true, p.now);
+        jog(c, p, 1, 100); // button released, stick still deflected
+        assertEquals(LinearSlideController.State.DOWN, c.getState());
+        assertEquals(0, c.getPositionDeg(), LinearSlideController.TOLERANCE_DEG);
+        jog(c, p, 0, 1);
+        jog(c, p, 1, 5);
+        assertEquals(LinearSlideController.State.JOG, c.getState());
+    }
+
+    @Test public void jammedJogFaultsUntilTheStickIsCentered() {
+        LinearSlideController c = new LinearSlideController(false, 700, 10);
+        Plant p = new Plant(); p.jammed = true;
+        c.zero(p.raw());
+        jog(c, p, 0, 1);
+        jog(c, p, 1, 60);
+        assertEquals(LinearSlideController.State.FAULT, c.getState());
+        assertEquals(0, c.getPower(), 0);
+        p.jammed = false;
+        jog(c, p, 0, 1);
+        assertEquals(LinearSlideController.State.FAULT, c.getState());
+        jog(c, p, 1, 10);
+        assertEquals(LinearSlideController.State.JOG, c.getState());
+        assertTrue(c.getPositionDeg() > 0);
+    }
+
     @Test public void measuredTravelIsUnderOneTurnAndTimeoutCoversIt() {
         assertTrue(LinearSlideController.TRAVEL_MEASURED);
         // 2026-11-20: up is 1.75 turns + 70 deg CCW viewed from the servo face, with the analog angle falling.

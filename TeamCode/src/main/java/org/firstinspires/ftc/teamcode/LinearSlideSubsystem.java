@@ -12,7 +12,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 /**
  * Side linear slide: a single Axon MAX+ in continuous mode on Expansion Hub servo port 5, powered from
  * the 6 V servo injector since 2026-12-14 (it previously ran on the Hub rail), with its analog feedback
- * (white signal wire) on Control Hub analog port 1. Toggles between fully down and fully up.
+ * (white signal wire) on Control Hub analog port 1. Drives fully down or fully up, or jogs slowly between them.
  * The shot blocker is permanently attached to the slide and has no servo (the claw was removed).
  *
  * <p>The 6 V supply gives the rated Axon MAX+ shaft speed (521.74 deg/s) instead of the 4.8 V
@@ -89,6 +89,9 @@ public class LinearSlideSubsystem {
     public void toggle() { controller.toggle(clock.getAsDouble()); }
     public void raise() { controller.raise(clock.getAsDouble()); }
     public void lower() { controller.lower(clock.getAsDouble()); }
+
+    /** Fine control, every loop: stick -1..1 (positive = up); {@code inhibit} while a raise/lower button is held. */
+    public void jog(double stick, boolean inhibit) { controller.jog(stick, inhibit, clock.getAsDouble()); }
 
     /** Test only: open-loop power with no limits; NaN = released (unpowered until the next toggle). */
     public void setManualPower(double power) { controller.setManualPower(power, clock.getAsDouble()); }

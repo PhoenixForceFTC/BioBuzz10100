@@ -19,7 +19,7 @@
     {
       "id": "wait-2",
       "kind": "wait",
-      "seconds": 3
+      "seconds": 10
     },
     {
       "id": "volley",
@@ -29,7 +29,7 @@
         "side": "FAR",
         "frame": "AUTHORED",
         "seconds": 1,
-        "readyTimeoutSeconds": 2.5,
+        "readyTimeoutSeconds": 3,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
@@ -95,16 +95,17 @@
           ],
           "heading": {
             "mode": "tangent"
-          }
+          },
+          "speedFraction": 0.5
         },
         {
           "id": "loadUntilFull-2",
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 2.5
+            "seconds": 3
           },
-          "timeoutS": 3
+          "timeoutS": 4
         }
       ]
     },
@@ -117,13 +118,13 @@
           "id": "loadOn-2",
           "kind": "command",
           "name": "loadOn",
-          "timeoutS": 1
+          "timeoutS": 2
         },
         {
           "id": "intakeOn-2",
           "kind": "command",
           "name": "intakeOn",
-          "timeoutS": 1
+          "timeoutS": 2
         },
         {
           "id": "path5",
@@ -156,7 +157,7 @@
         "side": "FAR",
         "frame": "AUTHORED",
         "seconds": 1,
-        "readyTimeoutSeconds": 2,
+        "readyTimeoutSeconds": 2.5,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
@@ -169,25 +170,37 @@
       }
     },
     {
-      "id": "path6",
-      "kind": "path",
-      "segments": [
+      "id": "parallel-5",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
         {
-          "kind": "line",
-          "from": "current",
-          "to": {
-            "xIn": -56.5,
-            "yIn": 52.5,
-            "headingRad": 1.5708,
-            "provenance": "SET FROM EDITOR"
+          "id": "depollinatorHome",
+          "kind": "command",
+          "name": "depollinatorHome"
+        },
+        {
+          "id": "path6",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -56.5,
+                "yIn": 52.5,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 1.5708,
+            "toRad": 3.1416
           }
         }
-      ],
-      "heading": {
-        "mode": "linear",
-        "fromRad": 1.5708,
-        "toRad": 3.1416
-      }
+      ]
     },
     {
       "id": "wait",

@@ -384,7 +384,7 @@ class CompetitionSimTest {
                     assertEquals(2650, expected.rpm, .5, s.diagnostic());
                 } else {
                     assertEquals(0.0, expected.hoodDeg, .01, s.diagnostic());
-                    assertEquals(3190, expected.rpm, .5, s.diagnostic());
+                    assertEquals(3234, expected.rpm, .5, s.diagnostic());
                 }
                 // Handoff pose is a fresh field pose: GREEN while active with no camera (STOP resets the lights).
                 assertEquals(1500, activeStatusPulse[0], 1, s.diagnostic());
@@ -828,6 +828,25 @@ class CompetitionSimTest {
             TeleOpTrace.Sample down = s.trace.at(OpModePhase.ACTIVE, 330);
             assertEquals(0, down.slideTravelDeg, 3, s.diagnostic());
             assertEquals(0, h.slideServo.getPower(), 0);
+            assertStopped(h);
+        }
+    }
+
+    @Test void gp2LeftStickJogsTheSlideAndReleaseHoldsIt() throws Exception {
+        for (String alliance : new String[]{"Red", "Blue"}) {
+            BioBuzzSimHardware h = BioBuzzSimHardware.fullRobot();
+            TeleOpScenario s = new TeleOpScenario(alliance + "-slide-jog", alliance + "MecanumTeleOp", h,
+                    .02, 3, 200, (p,t,a,b) -> {
+                if (p != OpModePhase.ACTIVE) return;
+                b.left_stick_y = t >= 10 && t < 60 ? -1 : t >= 110 && t < 130 ? 1 : 0; // up, hold, down
+            });
+            s.run();
+            assertEquals(org.firstinspires.ftc.teamcode.LinearSlideController.JOG_MAX_POWER, s.trace.at(OpModePhase.ACTIVE, 40).slidePower, 1e-6, s.diagnostic());
+            double held = s.trace.at(OpModePhase.ACTIVE, 65).slideTravelDeg;
+            assertTrue(held > 100 && held < 200, s.diagnostic());
+            assertEquals(held, s.trace.at(OpModePhase.ACTIVE, 105).slideTravelDeg, 1e-6, s.diagnostic());
+            assertTrue(s.trace.at(OpModePhase.ACTIVE, 190).slideTravelDeg < held - 20, s.diagnostic());
+            assertEquals(0, s.trace.at(OpModePhase.ACTIVE, 190).slidePower, 0, s.diagnostic());
             assertStopped(h);
         }
     }

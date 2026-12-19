@@ -4,6 +4,9 @@
   "waivers": {
     "red-2-5-tip": {
       "TIME_BUDGET": "Team keeps the 1 s end wait; the 37.8 s nominal estimate is an upper bound because path1 ends on queueFull."
+    },
+    "red-3-tip": {
+      "TIME_BUDGET": "Team bypass 2026-12-19: estimate is 30.2 s optimistic, 37.8 s upper bound; the 29 s deadline can cut off the final steps."
     }
   },
   "reserved": {

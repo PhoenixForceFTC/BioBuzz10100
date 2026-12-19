@@ -21,6 +21,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  *     <li><b>Gamepad 1 Right Stick X</b>: Chassis rotation at full stick speed, also while RT auto-aims (no turn cap)</li>
  *     <li><b>Gamepad 1 Left / Right Stick Click</b>: Home the depollinator to 15 deg (arm up) / deploy it 135 deg CW to 150 deg (arm down). Home wins when both are held</li>
  *     <li><b>Gamepad 1 B / X (or Gamepad 2 Right / Left Stick Click)</b>: Linear slide (shot blocker) fully up / fully down; when both are pressed, lower wins</li>
+ *     <li><b>Gamepad 2 Left Stick Y</b>: Slide fine control, up = up, at most {@link LinearSlideController#JOG_MAX_POWER}
+ *         power within the travel limits; release holds the slide there. The raise / lower buttons win</li>
  *     <li><b>Turret aim</b>: GP1 RT aims at the nearest cell of the alliance hive, following the side of the
  *         field the robot is on (5 cm midline hysteresis). GP2 RS-X jogs the turret while RT is released;
  *         while RT is held, RS-X is the yaw trim instead. Hood angle and flywheel RPM follow the measured
@@ -215,6 +217,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 lights.addWarningTelemetry(telemetry);
                 telemetry.addLine("GP2: X = home turret | D-Pad Left = corner rehome | Back = diagnostics");
                 telemetry.addLine("GP1: LS / RS click = home / deploy depollinator | B = slide up | X = slide down");
+                telemetry.addLine("GP2: RS / LS click = slide up / down | LS Y = slide fine control");
                 telemetry.addLine("Slide must be fully down now (INIT = slide zero).");
                 if (showDiagnostics) {
                     telemetry.addLine("--- DIAGNOSTICS ---");
@@ -294,12 +297,13 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 }
                 previousDepollinatorHome = homeDepollinator;
                 previousDepollinatorDeploy = deployDepollinator;
-                // Linear slide (shot blocker permanently attached): GP1 B / X, or stick clicks on GP2.
+                // Linear slide (shot blocker permanently attached): GP1 B / X, or stick clicks on GP2. GP2 left stick Y jogs it.
                 boolean slideExtend = gamepad1.b || gamepad2.right_stick_button;
                 boolean slideHome = gamepad1.x || gamepad2.left_stick_button;
                 if (slide != null) {
                     if (slideHome && !previousSlideHome) slide.lower();
                     else if (slideExtend && !previousSlideExtend && !slideHome) slide.raise();
+                    slide.jog(-gamepad2.left_stick_y, slideExtend || slideHome);
                     slide.update();
                 }
                 previousSlideExtend = slideExtend;

@@ -57,7 +57,7 @@ The shot table, for checking a volley's targets on the bench (range measured fro
 
 | Range (in) | 12 | 24 | 36 | 48 | 60 |
 | --- | --- | --- | --- | --- | --- |
-| RPM | 2650 | 2770 | 2890 | 3040 | 3190 |
+| RPM | 2650 | 2770 | 2890 | 3040 | 3234 |
 | Hood travel (°) | 11.5 | 8 | 4.5 | 2 | 0 |
 | Launch angle above horizontal (°) | 3.5 | 7 | 10.5 | 13 | 15 |
 
@@ -87,7 +87,7 @@ Every function of the competition TeleOp (`Mecanum TeleOp - Red` / `- Blue`) has
 | Flywheel idle when no calibrated solution | 3000 RPM | `flywheelIdle`, or a volley's `after: IDLE` |
 | Status lights | Intake, shooter, reference; red blink on a new fault | Automatic in every auto; `lightsShow` overrides for a while |
 
-**Done automatically by every full-robot auto (no step needed):** flywheel control with TeleOp's controller; start-pose refinement from hive tags during INIT (with `BioBuzzRobot.TAG_RELOCALIZATION_ENABLED=true`; a large disagreement shows **CHECK PLACEMENT** as a warning and keeps the placed start pose); turret homing from INIT; slide zeroing (slide must be down); saving the final pose for the next TeleOp of the same alliance (valid 60 s); and stopping every output at the 29 s deadline, on localization loss, STOP or an exception.
+**Done automatically by every full-robot auto (no step needed):** flywheel control with TeleOp's controller; start-pose refinement from hive tags during INIT (with `BioBuzzRobot.TAG_RELOCALIZATION_ENABLED=true`; a large disagreement shows **CHECK PLACEMENT** as a warning and keeps the placed start pose); turret homing from INIT; slide zeroing (slide must be down); saving the final pose for the next TeleOp of the same alliance (valid 60 s); stopping every output at the 29 s deadline, on localization loss, STOP or an exception; and homing the turret and depollinator at the end (after the last step or the 29 s deadline the wheels and feed stop, then the OpMode stays alive up to 1 s, never past 29.75 s, while both servos travel home; STOP or a fault skips this).
 
 **Not in autos, on purpose:** rumble, the diagnostics toggle (GP2 Back), and the drive's reversal rate limit. Two deliberate differences from TeleOp: loading is a step you choose (TeleOp always loads), and the flywheel starts off.
 
@@ -105,6 +105,8 @@ Every other autonomous was deleted on 2026-11-23 (recoverable from commit `9394a
 | **Blue Downside** | Generated | `BlueDownsideAutonomous`: runs `red-downside` point-mirrored for blue. |
 | **Red 2.5 Tip** | Generated | `autos/red-2-5-tip.auto.json`: audience-wall start, preload volley, garden collection, far volley, flower1 collection and far volley, flower0 collection and audience volley. |
 | **Blue 2.5 Tip** | Generated | `Blue2Point5TipAutonomous`: runs `red-2-5-tip` point-mirrored for blue. |
+| **Red 3 Tip** | Generated | `autos/red-3-tip.auto.json`: based on Red 2.5 Tip, with an extra collection run and a final audience volley after it (2026-12-19). |
+| **Blue 3 Tip** | Generated | `Blue3TipAutonomous`: runs `red-3-tip` point-mirrored for blue. |
 
 The blue entries have no route file of their own: edit the red file and both alliances change. Every `volley`, `aim` or `selectTarget` in the red files must use `frame: AUTHORED` (a new step defaults to `FIELD`, which would aim blue at the wrong cell). Earlier routines are archived in `autos/old/` and are not deployed. None of the blue mirrors has been run on the robot.
 
@@ -224,7 +226,7 @@ Every routine has `name`, `title`, `alliance`, a `start` pose (with `holds`, for
 
 1. **Every `path`, blocking `command` and `wait` gets a `timeoutS`.** Groups (`sequence`, `parallel`, `branch`) cannot have one; bound the steps inside. Give actions headroom: an outer timeout shorter than an action's own bound reports `CANCELLED`, not `TIMEOUT`.
 2. **One writer per channel.** Channels: `drive`, `intake`, `transfer`, `gate`, `depollinator`, `turretYaw`, `hood`, `flywheel`, `pollenCamera`, `limelight`, `slide`, `lights`. Never put two steps that use the same channel in one parallel group (for example `volley` with `flywheelSetRpm`). Never put a drive-owning action (`driveHold`, `setFieldPose`, `relocalize`) on a path marker.
-3. **29 s total.** The robot stops everything at 29 s. Read the `TIME_BUDGET` line and count waits and volleys at their full timeouts.
+3. **29 s total.** The routine, wheels and feed stop at 29 s; only the turret and depollinator keep moving, to home, until 29.75 s at the latest. Read the `TIME_BUDGET` line and count waits and volleys at their full timeouts.
 4. **End with `stopAll`.** It does **not** end the routine: later steps can turn outputs back on, so put remaining scoring work inside a success branch.
 5. **Read `commandFailed` right after the action it describes** (section 7).
 6. **Shoot from 12–60 in** from the hive opening. `AutoVolleyRangeTest` fails the build for a `volley` or `shoot` outside that range, unless the title contains **DRAFT** or **EXAMPLE**. Remove that word once the route is measured.
@@ -530,7 +532,7 @@ npm run zenith:check
 | Gradle | Unit tests (including the shot-range and Pedro-parity tests) and the APK. | BUILD SUCCESSFUL. |
 | `check-zenith-apk.ps1` | Packaged assets match `deployment-manifest.json`. | No mismatch. |
 
-**Waivers.** If the team deliberately keeps a finding (for example a routine that ends with a 1 s wait but is still over the time budget), list it in `autos/routines.json` under `waivers` as routine name, then finding code, then a reason string. `npm run zenith:validate` and `npm run zenith:deploy` print the finding as waived and do not count it as an error. The pinned Zenith CLI and the editor still show the original finding. Current waiver: `red-2-5-tip` `TIME_BUDGET`.
+**Waivers.** If the team deliberately keeps a finding (for example a routine that ends with a 1 s wait but is still over the time budget), list it in `autos/routines.json` under `waivers` as routine name, then finding code, then a reason string. `npm run zenith:validate` and `npm run zenith:deploy` print the finding as waived and do not count it as an error. The pinned Zenith CLI and the editor still show the original finding. Current waivers: `TIME_BUDGET` on `red-2-5-tip` and `red-3-tip`.
 
 **Do not use the editor's own Deploy button.** It runs a different generator and can create a duplicate pollen wrapper that `zenith:check` rejects.
 

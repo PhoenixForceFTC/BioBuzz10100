@@ -29,9 +29,9 @@ public class IntakeShooterTestControllerTest {
         autoShot(c, 1, true, true);
         assertEquals(FiringCoordinator.State.PREPARING, c.firing().state());
         assertFalse(c.firing().gateOpen());
-        autoShot(c, 1.1, true, true);
+        autoShot(c, 1 + READY - .01, true, true);
         assertFalse(c.firing().gateOpen());
-        autoShot(c, 1.12, false, true); // Losing tight readiness restarts the stable interval.
+        autoShot(c, 1 + READY - .005, false, true); // Losing tight readiness restarts the stable interval.
         autoShot(c, 1.2, true, true);
         autoShot(c, 1.2 + READY - .01, true, true);
         assertFalse(c.firing().gateOpen());

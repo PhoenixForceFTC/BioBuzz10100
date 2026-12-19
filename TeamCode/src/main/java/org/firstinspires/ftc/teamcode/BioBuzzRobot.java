@@ -66,6 +66,23 @@ public final class BioBuzzRobot implements ZenithRobot {
      */
     public static final boolean TAG_RELOCALIZATION_ENABLED = true;
     final AutoStartRelocalization relocalization = new AutoStartRelocalization();
+    /**
+     * Every full-robot auto ends with the turret and depollinator at home: once the routine finishes or the global
+     * deadline stops it, the OpMode stays alive at most this long (drive and feed already stopped) while the servos
+     * travel. Matches the depollinator's settle estimate.
+     */
+    public static final double END_HOMING_SECONDS = DepollinatorSubsystem.SETTLE_ESTIMATE_SECONDS;
+    /** Match-clock limit for that travel, inside the 30 s autonomous period. */
+    public static final double END_HOMING_LATEST_SECONDS = 29.75;
+    /** The turret counts as back at home within this much of it (the encoder correction margin). */
+    static final double END_HOMING_TOLERANCE_DEG = TurretControl.ENCODER_CORRECTION_MARGIN_DEG;
+    /**
+     * The OpMode also waits, inside the same limits, until the braked robot is below both speeds, so the pose saved
+     * for TeleOp is where it stopped and not where it was still coasting. STARTING VALUES.
+     */
+    static final double END_REST_SPEED_METERS_PER_SECOND = .02, END_REST_TURN_RADIANS_PER_SECOND = .05;
+    private boolean endHoming, endPoseLost;
+    private double endHomingSince;
 
     public BioBuzzRobot() { this(null, AutonomousProfile.FULL_ROBOT); }
     public BioBuzzRobot(TurretSubsystem.Alliance alliance) { this(alliance, AutonomousProfile.FULL_ROBOT); }
@@ -243,6 +260,11 @@ public final class BioBuzzRobot implements ZenithRobot {
     }
     @Override public void periodic(AutoFromFile opMode) {
         readSensors();
+        if (endHoming) {
+            saveEndPose();
+            if (endHomingDone()) opMode.requestOpModeStop();
+            return;
+        }
         // Before the localization check, so a run held in a localization gap still ends on time.
         if (remainingSeconds() <= 0) { terminalOutcome("TIMEOUT", "Global autonomous deadline"); finish(opMode); return; }
         if (!drive.ready(now())) {
@@ -298,7 +320,38 @@ public final class BioBuzzRobot implements ZenithRobot {
     }
     private void finish(AutoFromFile opMode) {
         running = false;
-        RobotShutdown.stopAll(() -> Scheduler.cancel(opMode.routine()), this::stopOutputs, opMode::requestOpModeStop);
+        try { RobotShutdown.stopAll(() -> Scheduler.cancel(opMode.routine()), this::stopOutputs, this::startEndHoming); }
+        catch (RuntimeException | Error failure) { opMode.requestOpModeStop(); throw failure; }
+        if (endHomingDone()) opMode.requestOpModeStop();
+    }
+    /** After {@link #stopOutputs}: only the turret yaw and depollinator servos move from here. */
+    private void startEndHoming() {
+        endHoming = true; endHomingSince = now();
+        RobotShutdown.stopAll(
+                depollinator == null || !depollinator.isDeployedCommanded() ? null : depollinator::home,
+                turret == null ? null : () -> {
+                    // A valid reference only needs to travel back; re-zeroing is for a turret that lost it.
+                    if (turret.isHomed()) turret.setTargetYawDegrees(TurretSubsystem.ROTATION_HOME_ANGLE_DEG);
+                    else turret.homeTurretAndZeroEncoder(now());
+                });
+    }
+    /** Same rule as during the route: a dropout longer than the grace makes the pose untrustworthy for TeleOp. */
+    private void saveEndPose() {
+        if (!drive.ready(now()) && !drive.localizationRecovering(now())) endPoseLost = true;
+        if (endPoseLost) AutoPoseHandoff.clear();
+        else if (drive.ready(now())) AutoPoseHandoff.save(alliance, drive.sample());
+    }
+    private boolean atRest() {
+        MotionSample s = drive.sample();
+        return drive.ready(now()) && Math.hypot(s.vx, s.vy) <= END_REST_SPEED_METERS_PER_SECOND
+                && Math.abs(s.omega) <= END_REST_TURN_RADIANS_PER_SECOND;
+    }
+    private boolean endHomingDone() {
+        if (now() - endHomingSince >= END_HOMING_SECONDS || elapsedSeconds() >= END_HOMING_LATEST_SECONDS) return true;
+        if (!atRest()) return false;
+        boolean turretHome = turret == null || (turret.isHomed() && Math.abs(turret.getEncoderAngleDegrees()
+                - TurretSubsystem.ROTATION_HOME_ANGLE_DEG) <= END_HOMING_TOLERANCE_DEG);
+        return turretHome && (depollinator == null || depollinator.isSettledEstimated());
     }
     /**
      * In-routine stop retains references and positional posture; it is resumable. The slide keeps its commanded

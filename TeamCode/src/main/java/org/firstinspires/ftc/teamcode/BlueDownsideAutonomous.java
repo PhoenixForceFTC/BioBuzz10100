@@ -6,7 +6,7 @@ import org.horizon36596.zenith.ivy.ZenithRobot;
 /**
  * Runs the red-authored red-downside route point-mirrored for blue: the file's alliance is RED and this robot runs
  * BLUE, so Ivy applies (x, y, h) to (-x, -y, h + pi) once and volley(frame=AUTHORED) swaps AUDIENCE/FAR. Edit the red
- * file to change both. Uses the Generated group so all six match autos are listed together on the Driver Station.
+ * file to change both. Uses the Generated group so all match autos are listed together on the Driver Station.
  */
 @Autonomous(name = "Blue Downside", group = "Generated")
 public final class BlueDownsideAutonomous extends BioBuzzAutoFromFile {

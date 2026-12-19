@@ -10,7 +10,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  * <ul>
  *     <li><b>GP2 Right Stick Click</b>: extend slide fully up (same as competition)</li>
  *     <li><b>GP2 Left Stick Click</b>: home slide fully down (same as competition)</li>
- *     <li><b>GP2 Left Stick Y (hold)</b>: manual slide power at 40% scale, no limits; push up = up.
+ *     <li><b>GP2 Left Stick Y</b>: fine control inside the travel limits; release holds (same as competition)</li>
+ *     <li><b>GP2 Left Bumper (hold) + Left Stick Y</b>: manual slide power at 40% scale, no limits; push up = up.
  *         Release leaves it unpowered until the next extend/home. Use it to find the top.</li>
  *     <li><b>GP2 Back</b>: re-zero: current position becomes fully down</li>
  * </ul>
@@ -54,13 +55,15 @@ public class LinearSlideTestOpMode extends LinearOpMode {
                 previousSlideHome = slideHome;
 
                 double manual = -gamepad2.left_stick_y;
-                slide.setManualPower(Math.abs(manual) > STICK_DEADBAND ? manual * MANUAL_POWER_SCALE : Double.NaN);
+                boolean unlimited = gamepad2.left_bumper;
+                slide.jog(manual, unlimited || slideExtend || slideHome);
+                slide.setManualPower(unlimited && Math.abs(manual) > STICK_DEADBAND ? manual * MANUAL_POWER_SCALE : Double.NaN);
 
                 if (gamepad2.back && !previousRezero) slide.rezero();
                 previousRezero = gamepad2.back;
                 slide.update();
 
-                telemetry.addLine("GP2: RS Click = extend | LS Click = home | LS Y = manual | Back = re-zero");
+                telemetry.addLine("GP2: RS Click = extend | LS Click = home | LS Y = fine | LB + LS Y = manual, NO LIMITS | Back = re-zero");
                 slide.addDriverTelemetry(telemetry);
                 slide.addTelemetry(telemetry);
                 loop.addTelemetry(telemetry); telemetry.update();

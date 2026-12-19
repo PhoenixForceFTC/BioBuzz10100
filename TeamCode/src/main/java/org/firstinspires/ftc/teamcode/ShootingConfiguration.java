@@ -45,6 +45,8 @@ public final class ShootingConfiguration {
     // Team-measured shot table: 24-60 in rows supplied 2026-12-17 (launch elevation 7, 10.5, 13 and
     // 15 deg above horizontal). The 12 in row is calculated, not measured: it continues the
     // 24-36 in line (launch elevation 3.5 deg) and replaced the 2026-12-16 measurement (2830 RPM / 15.5).
+    // The 60 in RPM was raised from the measured 3190 on 2026-12-19 at the team's request, so the 2.5 Tip
+    // first volley (50.7 in) runs 10 RPM faster; every range above 48 in moves with it.
     // Horizontal muzzle-to-opening range in inches, flywheel output RPM, and hood command as downward travel from
     // home in degrees. The team measured launch elevation above horizontal; hood travel is
     // 15 - elevation (home is the +15 deg command reference). ShotProfile.sample() interpolates RPM
@@ -57,7 +59,7 @@ public final class ShootingConfiguration {
             {24, 2770, 8},
             {36, 2890, 4.5},
             {48, 3040, 2},
-            {60, 3190, 0},
+            {60, 3234, 0},
     };
     public static final ShotProfile PROFILE = measuredProfile();
     private static ShotProfile measuredProfile() {

@@ -975,10 +975,130 @@ public class AutonomousIntegrationTest {
         assertTrue(condition("slideDown"));
         assertEquals(0,power("intake_motor"),0); assertEquals(0,robot.turret.getTargetShooterRpm(),0);
     }
+    /** One runtime loop: periodic, the scheduler, then afterLoop. */
+    private void autoLoop(BioBuzzRobot live, Harness op) {
+        aheadOfTheRealClock(); now+=20_000_000; map.updateAll(.02);
+        live.periodic(op); Scheduler.execute(); live.afterLoop(op);
+    }
+    /** The turret's through-bore encoder shares the intake motor's port. */
+    private void turretAt(double yawDeg) {
+        map.get(FakeMotor.class,"intake_motor").setEncoderMeasuringAnotherMechanism(
+                yawDeg*TurretSubsystem.TURRET_TICKS_PER_DEGREE*TurretSubsystem.ENCODER_DIRECTION_SIGN,0);
+    }
+    /** A started full robot with the turret aimed away from home and the depollinator deployed. */
+    private Harness startedAwayFromHome() {
+        Harness op=new Harness(); op.watchStopRequests();
+        now=System.nanoTime()-5_000_000_000L; // Homing advances the injected clock; stay behind the Pinpoint's real one.
+        seedFieldPose(op); home();
+        aheadOfTheRealClock(); map.updateAll(.02); robot.drive.readSensors(); robot.onStart(op);
+        robot.depollinator.deploy(); robot.turret.setTargetYawDegrees(120); robot.turret.applyYawCommand(now*1e-9);
+        turretAt(120);
+        robot.turret.update(now*1e-9);
+        assertEquals(120,robot.turret.getEncoderAngleDegrees(),.1);
+        return op;
+    }
+    private void assertEndsHome(Harness op) {
+        assertFalse("the OpMode waits for the servos to travel",op.stopRequested);
+        assertFalse(robot.running); assertFalse(robot.depollinator.isDeployedCommanded());
+        assertEquals(0,robot.turret.getTargetYawDegrees(),0);
+        for (String name:WHEELS) assertEquals(name,0,power(name),0);
+        assertEquals(0,robot.turret.getTargetShooterRpm(),0);
+        double began=robot.elapsedSeconds();
+        double yaw=120;
+        for (int i=0;i<200 && !op.stopRequested;i++) {
+            yaw=Math.max(0,yaw-TurretControl.MAX_YAW_DEG_PER_SECOND*.02); turretAt(yaw); // Rated servo travel.
+            autoLoop(robot,op);
+        }
+        assertEquals("the turret arrived before the stop",0,robot.turret.getEncoderAngleDegrees(),.1);
+        assertTrue(op.stopRequested);
+        assertTrue(robot.elapsedSeconds()-began<=BioBuzzRobot.END_HOMING_SECONDS+.1);
+        assertEquals(TurretSubsystem.ROTATION_HOME_SERVO_POS,robot.turret.getLastCommandedRotationServoPos(),1e-6);
+        assertEquals(DepollinatorSubsystem.HOME_ANGLE_DEG/DepollinatorSubsystem.SERVO_TRAVEL_DEG,
+                map.get(com.qualcomm.robotcore.hardware.Servo.class,"depollinator").getPosition(),1e-9);
+    }
+    @Test public void aFinishedRoutineHomesTheTurretAndDepollinatorBeforeStopping() {
+        Harness op=startedAwayFromHome();
+        autoLoop(robot,op); // Nothing is scheduled: the routine is over.
+        assertEndsHome(op);
+    }
+    @Test public void theGlobalDeadlineStillHomesTheTurretAndDepollinatorInsideThirtySeconds() {
+        Harness op=startedAwayFromHome();
+        aheadOfTheRealClock(); robot.started=now-(long)(PedroConfiguration.MAX_AUTONOMOUS_SECONDS*1e9);
+        autoLoop(robot,op);
+        assertEquals("TIMEOUT",robot.lastOutcome());
+        assertEndsHome(op);
+        assertTrue(robot.elapsedSeconds()<30);
+    }
+    private double chassisXMeters;
+    /** A started full robot with both servos already home, on a Pinpoint that follows a simulated chassis. */
+    private Harness startedAtHome() {
+        Harness op=new Harness(); op.watchStopRequests();
+        now=System.nanoTime()-5_000_000_000L;
+        FakeGoBildaPinpoint pinpoint=map.get(FakeGoBildaPinpoint.class,"pinpoint");
+        pinpoint.setPhysicalPodMount(32,-74,PinpointOdometry.X_POD_DIRECTION,PinpointOdometry.Y_POD_DIRECTION,2000/(32*Math.PI));
+        pinpoint.attachChassisAt(0,0,0);
+        seedFieldPose(op); home(); coastLoop(op,0,false); robot.onStart(op);
+        return op;
+    }
+    /** One 20 ms loop with the chassis moving at this speed; the injected clock stays on the Pinpoint's real one. */
+    private void coastLoop(Harness op,double metersPerSecond,boolean run) {
+        chassisXMeters+=metersPerSecond*.02;
+        map.get(FakeGoBildaPinpoint.class,"pinpoint").moveChassisTo(chassisXMeters*1000,0,0);
+        aheadOfTheRealClock(); map.updateAll(.02);
+        if (!run) { robot.drive.readSensors(); return; }
+        robot.periodic(op); Scheduler.execute(); robot.afterLoop(op);
+    }
+    @Test public void theAutoWaitsForTheCoastSoTeleOpStartsFromTheRestingPose() {
+        Harness op=startedAtHome();
+        coastLoop(op,1,true); // Nothing is scheduled: the routine ends while the robot is still moving.
+        double whenItEnded=chassisXMeters;
+        assertFalse(robot.running);
+        for (double speed=.9;speed>.05;speed-=.1) {
+            assertFalse("still coasting",op.stopRequested);
+            coastLoop(op,speed,true);
+            for (String name:WHEELS) assertEquals(name,0,power(name),0);
+        }
+        for (int i=0;i<10 && !op.stopRequested;i++) coastLoop(op,0,true);
+        assertTrue("stops once at rest",op.stopRequested);
+        assertTrue("the coast is worth recording",chassisXMeters-whenItEnded>.05);
+        double time=System.nanoTime()*1e-9;
+        AutoPoseHandoff.Pending pending=AutoPoseHandoff.take(TurretSubsystem.Alliance.RED,time);
+        pending.poll(time,true);
+        org.firstinspires.ftc.robotcore.external.navigation.Pose2D applied=
+                pending.poll(time+AutoPoseHandoff.PINPOINT_SETTLE_SECONDS+.01,true);
+        assertNotNull(pending.status(),applied);
+        assertEquals(chassisXMeters,applied.getX(org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.METER),.005);
+    }
+    @Test public void aPinpointDropoutWhileCoastingHandsNoPoseToTeleOp() {
+        Harness op=startedAtHome();
+        coastLoop(op,1,true);
+        FakeGoBildaPinpoint pinpoint=map.get(FakeGoBildaPinpoint.class,"pinpoint");
+        pinpoint.forceFault(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.DeviceStatus.NOT_READY);
+        for (int i=0;i<3;i++) { now+=200_000_000; coastLoop(op,.5,true); }
+        assertFalse(AutoPoseHandoff.take(TurretSubsystem.Alliance.RED,System.nanoTime()*1e-9).pending());
+        now+=1_000_000_000; coastLoop(op,0,true);
+        assertTrue("the time limit still ends the OpMode",op.stopRequested);
+    }
     private static final class Harness extends BioBuzzAutoFromFile {
+        boolean stopRequested;
+        /** requestOpModeStop() is final and goes to the SDK's package-private services; record it here. */
+        void watchStopRequests() {
+            try {
+                java.lang.reflect.Field services=null;
+                for (Class<?> type=getClass();services==null;type=type.getSuperclass())
+                    for (java.lang.reflect.Field field:type.getDeclaredFields())
+                        if (field.getName().equals("internalOpModeServices")) services=field;
+                services.setAccessible(true);
+                services.set(this,Proxy.newProxyInstance(getClass().getClassLoader(),new Class<?>[]{services.getType()},(p,m,a)->{
+                    if (m.getName().equals("requestOpModeStop")) stopRequested=true;
+                    return null;
+                }));
+            } catch (IllegalAccessException e) { throw new AssertionError(e); }
+        }
         Harness() {
             spec=AutoFile.parse(Json.parse("{\"formatVersion\":4,\"alliance\":\"RED\",\"start\":{\"pose\":{\"xIn\":0,\"yIn\":0}},\"steps\":[{\"kind\":\"wait\",\"seconds\":0.1}]}","fixture"),"fixture",Collections.emptyMap());
-            telemetry=(Telemetry)Proxy.newProxyInstance(getClass().getClassLoader(),new Class<?>[]{Telemetry.class},(p,m,a)->null);
+            telemetry=(Telemetry)Proxy.newProxyInstance(getClass().getClassLoader(),new Class<?>[]{Telemetry.class},
+                    (p,m,a)->m.getReturnType()==boolean.class ? (Object)false : null);
         }
         @Override protected String autoName() { return "fixture"; }
         @Override protected ZenithRobot createRobot() { return BioBuzzRobot.pollenTest(); }
