@@ -82,8 +82,8 @@ class MechanismsSimTest {
         });
         s.run();
         assertEquals(150.0/355, s.trace.at(OpModePhase.ACTIVE, 20).depollinator, 1e-9);
-        assertEquals(10.0/355, s.trace.at(OpModePhase.ACTIVE, 40).depollinator, 1e-9);
-        assertEquals(Math.floor(500 + 2000 * 10.0/355), s.hardware.depollinator.getPulseWidth(), 1e-6);
+        assertEquals(15.0/355, s.trace.at(OpModePhase.ACTIVE, 40).depollinator, 1e-9);
+        assertEquals(Math.floor(500 + 2000 * 15.0/355), s.hardware.depollinator.getPulseWidth(), 1e-6);
     }
 
     @Test void linearSlideTogglesAcrossAnalogWrap() throws Exception {

@@ -85,7 +85,7 @@ Applying the same approved half-length projection to the underside tag row gives
 | 44 | Blue far | +0.25400 | +0.31383 | 1.26761 |
 | 45 | Blue far | +0.15875 | +0.31383 | 1.26761 |
 
-The table now consistently uses the drawing-derived tag height. Per the team's instruction, competition TeleOp enables periodic relocalization using this nominal map and the documented Limelight mount. Accepted frames are limited to one per 0.5 s and must pass capture-age, finite-pose, tag identity, height and position-jump checks. The SDK's capture/pipeline latency is used; additional transport delay remains at its existing zero estimate. No drift is assumed between corrections, and neither uncertainty nor loss of a camera target creates a feeding timeout. Camera and installed-field validation remain physical checks, not software enable switches.
+The table now consistently uses the drawing-derived tag height. Per the team's instruction, competition TeleOp enables periodic relocalization using this nominal map and the documented Limelight mount. Every settled frame is compared with odometry, applied corrections are limited to one per 0.5 s, and frames must pass capture-age, finite-pose, tag identity, height and position-jump checks. The SDK's capture/pipeline latency is used; additional transport delay remains at its existing zero estimate. No drift is assumed between corrections, and neither uncertainty nor loss of a camera target creates a feeding timeout. Camera and installed-field validation remain physical checks, not software enable switches.
 
 ## SDK cluster origin versus individual tag centers
 

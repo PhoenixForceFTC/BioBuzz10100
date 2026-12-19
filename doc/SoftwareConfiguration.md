@@ -29,7 +29,7 @@ The original five servos remain in positional mode. Gate, depollinator, hood and
 |---|---|---|---|
 | Turret rotation, ports 1 and 2 | Axon MAX+ | 0.115 s/60 degrees (521.74 deg/s) | 577.28 deg/s at the turret (521.74 servo deg/s × 1.106557), 392.8279 degrees across the 355-degree servo span |
 | Hood, port 0 | Axon MAX+ | 0.115 s/60 degrees | 260.87 deg/s through 2:1 linkage; 0.0575 s for 15 degrees of hood movement |
-| Depollinator, port 4 | Axon MAX+ | 0.115 s/60 degrees | 0.26833 s for 140 degrees |
+| Depollinator, port 4 | Axon MAX+ | 0.115 s/60 degrees | 0.25875 s for 135 degrees |
 | Gate, port 3 (6 V injector power, Hub signal) | Axon MINI+ (replaced the goBILDA Super Speed 2026-12-13) | 0.090 s/60 degrees at 6.0 V (666.67 deg/s) | 0.15 s for the 100-degree swing |
 | Linear slide, Expansion Hub port 5 (continuous mode, 6 V injector power, shot blocker attached) | Axon MAX+ | 0.115 s/60 degrees (521.74 deg/s) | Travel 700 degrees (about 1.94 turns) CCW from the INIT angle viewed from the servo face; servo FORWARD, encoder inverted (2026-11-20); about 1.34 s unloaded full travel at the 6 V rating, with a 6.37 s controller timeout |
 

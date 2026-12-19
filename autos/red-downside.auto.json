@@ -1,8 +1,8 @@
 {
   "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
   "formatVersion": 4,
-  "name": "new-auto-2",
-  "title": "new-auto-2",
+  "name": "red-downside",
+  "title": "Red Downside",
   "alliance": "RED",
   "start": {
     "pose": {
@@ -27,7 +27,7 @@
       "name": "volley",
       "args": {
         "side": "FAR",
-        "frame": "FIELD",
+        "frame": "AUTHORED",
         "seconds": 1,
         "readyTimeoutSeconds": 2.5,
         "onTimeout": "FIRE",
@@ -36,6 +36,9 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
+      },
+      "expect": {
+        "count": 0
       }
     },
     {
@@ -151,7 +154,7 @@
       "name": "volley",
       "args": {
         "side": "FAR",
-        "frame": "FIELD",
+        "frame": "AUTHORED",
         "seconds": 1,
         "readyTimeoutSeconds": 2,
         "onTimeout": "FIRE",
@@ -160,6 +163,9 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
+      },
+      "expect": {
+        "count": 0
       }
     },
     {
@@ -170,8 +176,8 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -60,
-            "yIn": 44,
+            "xIn": -56.5,
+            "yIn": 52.5,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
           }
@@ -180,13 +186,13 @@
       "heading": {
         "mode": "linear",
         "fromRad": 1.5708,
-        "toRad": 1.5708
+        "toRad": 3.1416
       }
     },
     {
       "id": "wait",
       "kind": "wait",
-      "seconds": 0.5
+      "seconds": 1
     }
   ]
 }

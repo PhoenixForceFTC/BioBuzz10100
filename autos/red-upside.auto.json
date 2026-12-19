@@ -1,8 +1,8 @@
 {
   "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
   "formatVersion": 4,
-  "name": "new-auto-2",
-  "title": "new-auto-2",
+  "name": "red-upside",
+  "title": "Red Upside",
   "alliance": "RED",
   "start": {
     "pose": {
@@ -22,7 +22,7 @@
       "name": "volley",
       "args": {
         "side": "AUDIENCE",
-        "frame": "FIELD",
+        "frame": "AUTHORED",
         "seconds": 1,
         "readyTimeoutSeconds": 2.5,
         "onTimeout": "FIRE",
@@ -41,7 +41,7 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -37.5,
+            "xIn": -29,
             "yIn": -65.687,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
@@ -164,7 +164,7 @@
       "name": "volley",
       "args": {
         "side": "FAR",
-        "frame": "FIELD",
+        "frame": "AUTHORED",
         "seconds": 1,
         "readyTimeoutSeconds": 2,
         "onTimeout": "FIRE",
@@ -232,13 +232,13 @@
           "id": "loadOn-2",
           "kind": "command",
           "name": "loadOn",
-          "timeoutS": 1
+          "timeoutS": 1.5
         },
         {
           "id": "intakeOn-2",
           "kind": "command",
           "name": "intakeOn",
-          "timeoutS": 1
+          "timeoutS": 1.5
         },
         {
           "id": "path5",
@@ -269,7 +269,7 @@
       "name": "volley",
       "args": {
         "side": "FAR",
-        "frame": "FIELD",
+        "frame": "AUTHORED",
         "seconds": 1,
         "readyTimeoutSeconds": 2,
         "onTimeout": "FIRE",
@@ -288,8 +288,8 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -60,
-            "yIn": 44,
+            "xIn": -56.5,
+            "yIn": 52.5,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
           }
@@ -298,7 +298,7 @@
       "heading": {
         "mode": "linear",
         "fromRad": 1.5708,
-        "toRad": 1.5708
+        "toRad": 3.1416
       }
     },
     {

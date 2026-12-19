@@ -6,6 +6,44 @@ const ASSETS = 'TeamCode/src/main/assets/autos/';
 const GENERATED = 'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/';
 const MANIFEST = ASSETS + 'deployment-manifest.json';
 const JAVA = 'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/';
+const WAIVER_CODE = /^[A-Z][A-Z0-9_]*$/;
+/** The routine name a project-relative auto path belongs to, or null for non-routine findings files. */
+function routineNameOf(file) {
+  const base = String(file).split(/[\\/]/).pop();
+  return base.endsWith('.auto.json') ? base.slice(0, -'.auto.json'.length) : null;
+}
+/**
+ * Team waivers in autos/routines.json: routine name -> finding code -> reason. The pinned Zenith CLI
+ * and editor still report the finding; the team validate/deploy scripts print it as waived and do not
+ * count it as an error.
+ */
+function splitWaived(waivers, file, findings) {
+  const routine = routineNameOf(file);
+  const table = routine !== null && waivers !== undefined && waivers !== null ? waivers[routine] : undefined;
+  if (table === undefined) return { findings, waived: [] };
+  const kept = [], waived = [];
+  for (const finding of findings) {
+    if (Object.hasOwn(table, finding.code)) waived.push({ ...finding, reason: table[finding.code] });
+    else kept.push(finding);
+  }
+  return { findings: kept, waived };
+}
+/** Checks the waivers block in autos/routines.json and returns it (an empty object when absent). */
+function validateWaivers(routines, names) {
+  const waivers = routines.waivers ?? {};
+  if (typeof waivers !== 'object' || Array.isArray(waivers))
+    throw Error('autos/routines.json waivers must be an object');
+  for (const [routine, table] of Object.entries(waivers)) {
+    if (!names.includes(routine)) throw Error('Waiver names a routine that is not in autos/: '+routine);
+    if (typeof table !== 'object' || table === null || Array.isArray(table))
+      throw Error('Waiver for '+routine+' must map finding codes to reason strings');
+    for (const [code, reason] of Object.entries(table)) {
+      if (!WAIVER_CODE.test(code)) throw Error('Waiver code must be uppercase letters, digits or _: '+routine+' '+code);
+      if (typeof reason !== 'string' || reason.trim() === '') throw Error('Waiver for '+routine+' '+code+' needs a reason string');
+    }
+  }
+  return waivers;
+}
 function inside(root, relative) {
   if (typeof relative !== 'string' || path.isAbsolute(relative) || relative.includes('\\'))
     throw Error('Expected a project-relative slash path: ' + relative);
@@ -191,12 +229,15 @@ function validateTeam(root) {
     unique(ids,file+' step IDs');
   }
   unique(names,'routine names'); unique(titles,'Driver Station titles'); unique(classes,'generated Java classes');
+  const waivers=validateWaivers(routines,names);
   const reserved=routines.reserved;
   if (Object.keys(reserved).length !== 1 || reserved['pollen-navigation-test']?.profile !== 'POLLEN_TEST'
-      || reserved['pollen-navigation-test'].wrapper !== JAVA+'PollenAuto.java' || reserved['pollen-navigation-test'].group !== 'Test'
-      || !names.includes('pollen-navigation-test')) throw Error('Reserved pollen test wrapper/profile must be retained');
+      || reserved['pollen-navigation-test'].wrapper !== JAVA+'PollenAuto.java' || reserved['pollen-navigation-test'].group !== 'Test') throw Error('Reserved pollen test wrapper/profile must be retained');
   const wrapper=read(root,JAVA+'PollenAuto.java').toString();
   if (!wrapper.includes('BioBuzzRobot.pollenTest()') || !wrapper.includes('group = "Test"')) throw Error('Pollen wrapper hardware/group changed');
+  // The pollen routine may be archived in autos/old, but only while its Driver Station entry is hidden (and vice versa).
+  if (names.includes('pollen-navigation-test') === /^@Disabled\b/m.test(wrapper))
+    throw Error('PollenAuto must be @Disabled exactly when pollen-navigation-test is not in autos/');
   // A handwritten wrapper may run a routine only on the OTHER alliance (Ivy mirrors it once), at most once per
   // routine; same-alliance wrappers would duplicate the generated Driver Station entry.
   const mirrors=new Map();
@@ -217,7 +258,43 @@ function validateTeam(root) {
     }
   }
   checkWrappers(JAVA);
-  return {link,robot,routines,files};
+  return {link,robot,routines,files,waivers};
+}
+/**
+ * Plan copy and OpMode stub actions for autos the pinned preview skipped, but only when routines.json
+ * waives every error they have. Returns the added actions and the rescued/blocked routine counts.
+ */
+async function rescueWaivedAutos(cli, root, project, files, waivers, preview) {
+  const {loadAutoAndPlan}=await import(pathToFileURL(path.join(cli,'autoLoad.js')).href);
+  const {autoStub}=await import(pathToFileURL(path.join(cli,'commands/deploy.js')).href);
+  const {pascalCase}=await import(pathToFileURL(path.join(cli,'javaCodegen.js')).href);
+  const actions=[]; let rescued=0, blocked=0;
+  for (const file of files) {
+    const rel='autos/'+file;
+    const result=loadAutoAndPlan(path.join(root,rel), project);
+    const all=result.ok ? result.loaded.findings : null;
+    const hadErrors=!result.ok || all.some(f=>f.severity === 'error');
+    if (!hadErrors) continue;
+    if (all === null || splitWaived(waivers,rel,all).findings.some(f=>f.severity === 'error')) { blocked++; continue; }
+    const auto=result.loaded.auto, link=project.link;
+    actions.push({kind:'copy',from:rel,path:ASSETS+file});
+    if (preview.stubs) {
+      const className=pascalCase(auto.name)+'Auto';
+      actions.push({kind:'write',path:GENERATED+className+'.java',content:autoStub({
+        packageName:link.codegen.package,
+        className,
+        autoName:auto.name,
+        title:auto.title ?? auto.name,
+        relSource:rel,
+        robotClass:link.deploy.robotClass,
+        ...(link.deploy.preselectTeleOp === undefined ? {} : {preselectTeleOp:link.deploy.preselectTeleOp}),
+        commandLibrary:preview.commandLibrary,
+        ...(link.deploy.opModeBase === undefined ? {} : {opModeBase:link.deploy.opModeBase}),
+      })});
+    }
+    rescued++;
+  }
+  return {actions, rescued, blocked};
 }
 async function planTeamDeploy(root) {
   root=path.resolve(root);
@@ -225,12 +302,19 @@ async function planTeamDeploy(root) {
   const cli=path.resolve(__dirname,'../node_modules/@horizon36596/zenith-cli/dist/');
   const {loadProject}=await import(pathToFileURL(path.join(cli,'project.js')).href);
   const {planDeploy}=await import(pathToFileURL(path.join(cli,'commands/deploy.js')).href);
-  const preview=planDeploy(loadProject(root));
-  if (preview.errors) throw Error('Pinned Zenith deployment preview has validation errors; run npm run zenith:validate');
+  const project=loadProject(root);
+  const preview=planDeploy(project);
+  let actions=[...preview.actions];
+  if (preview.errors) {
+    const rescued=await rescueWaivedAutos(cli, root, project, team.files, team.waivers, preview);
+    actions=actions.concat(rescued.actions);
+    if (rescued.blocked > 0 || rescued.rescued !== preview.errors)
+      throw Error('Pinned Zenith deployment preview has validation errors; run npm run zenith:validate');
+  }
   const expected=new Map(), sources=new Map();
   let reservedStub;
   function copy(from,to) { const data=read(root,from); expected.set(to,data); sources.set(from,digest(data)); }
-  for (const action of preview.actions) {
+  for (const action of actions) {
     if (action.kind === 'copy') copy(action.from,action.path);
     if ((action.kind === 'write' || action.kind === 'keep') && action.path.startsWith(GENERATED)) {
       if (action.path === GENERATED+'PollenNavigationTestAuto.java') { reservedStub=action.content; continue; }
@@ -276,7 +360,7 @@ async function planTeamDeploy(root) {
     sources:Object.fromEntries([...sources].sort()),outputs:Object.fromEntries([...expected].sort().map(([file,data])=>[file,digest(data)]))};
   expected.set(MANIFEST,Buffer.from(JSON.stringify(manifest,null,2)+'\n'));
   const writes=[...expected].filter(([file,data])=>!fs.existsSync(inside(root,file)) || !read(root,file).equals(data));
-  return {root,writes,removals:[...new Set(removals)].sort(),expected,preview};
+  return {root,writes,removals:[...new Set(removals)].sort(),expected,preview:{...preview,actions,errors:0}};
 }
 function applyTeamDeploy(plan) {
   // All inputs, collisions and deletion paths were checked before the first mutation.
@@ -285,4 +369,4 @@ function applyTeamDeploy(plan) {
   }
   for (const file of plan.removals) fs.unlinkSync(inside(plan.root,file));
 }
-module.exports={inside,validateTeam,planTeamDeploy,applyTeamDeploy,pieceEffects,MANIFEST};
+module.exports={inside,validateTeam,planTeamDeploy,applyTeamDeploy,pieceEffects,splitWaived,MANIFEST};

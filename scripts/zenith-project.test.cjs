@@ -18,6 +18,13 @@ function fixture(t) {
     const target=path.join(root,file); fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.cpSync(path.join(repo,file),target,{recursive:true});
   }
+  // The archived pollen routine is restored in the fixture so its reserved-wrapper rules stay covered.
+  const pollen='autos/pollen-navigation-test.auto.json', archived='autos/old/pollen-navigation-test.auto.json';
+  if (!fs.existsSync(path.join(root,pollen))) {
+    fs.copyFileSync(path.join(root,archived),path.join(root,pollen));
+    const wrapper=path.join(root,'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenAuto.java');
+    fs.writeFileSync(wrapper,fs.readFileSync(wrapper,'utf8').replace(/^@Disabled\r?\n/m,''));
+  }
   // Fixture imports public CLI code from the pinned repository dependency, not a mutable copied package.
   return root;
 }
@@ -98,6 +105,27 @@ test('one other-alliance mirror wrapper per routine is allowed; same-alliance or
   fs.unlinkSync(inside(root,dir+'MirrorBlueAgain.java'));
   write(root,dir+'SameRed.java',wrapper('SameRed','RED'));
   assert.throws(()=>validateTeam(root),/Duplicate selectable handwritten wrapper for mirror-route/);
+});
+test('routine waivers suppress listed findings with a reason and stale waivers are refused',async t=>{
+  const root=fixture(t);
+  const auto=routine(root,'waiver-route');
+  auto.steps=Array.from({length:8},(_,i)=>({id:'wait'+(i+1),kind:'wait',seconds:5}));
+  write(root,'autos/waiver-route.auto.json',auto);
+  // 40 s nominal gives a TIME_BUDGET error: the optimistic end is 32 s, over the 30 s period.
+  await assert.rejects(planTeamDeploy(root),/validation errors/);
+  const metadata=read(root,'autos/routines.json');
+  metadata.waivers['waiver-route']={TIME_BUDGET:'Test keeps this long routine.'};
+  write(root,'autos/routines.json',metadata);
+  const plan=await planTeamDeploy(root);
+  assert.ok(plan.writes.some(([file])=>file===assets+'waiver-route.auto.json'));
+  assert.ok(plan.writes.some(([file])=>file===generated+'WaiverRouteAuto.java'));
+  assert.equal(plan.preview.errors,0);
+  assert.ok(plan.preview.actions.some(action=>action.kind==='copy' && action.path===assets+'waiver-route.auto.json'));
+  applyTeamDeploy(plan);
+  assert.equal((await planTeamDeploy(root)).writes.length,0);
+  metadata.waivers['missing-route']={TIME_BUDGET:'Stale waiver.'};
+  write(root,'autos/routines.json',metadata);
+  assert.throws(()=>validateTeam(root),/not in autos/);
 });
 test('unknown profiles, unbounded waits and ignored group timeouts fail before deployment',t=>{
   let root=fixture(t), metadata=read(root,'autos/routines.json');

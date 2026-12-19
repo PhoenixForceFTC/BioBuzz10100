@@ -492,7 +492,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
         telemetry.addLine("GP1/GP2 RB forces intake + stage 1 forward / LB reverses intake / GP1 RB+LB = purge (reverse intake + transfer)");
         telemetry.addLine("GP2 D-pad Up/Down = RT + LT shot transfer power +/-0.10 (0..1, live Dashboard TRANSFER_POWER; default 0.70); loading and manual feed = full");
         telemetry.addLine("Flywheel controller = BANG_BANG_FUSION only (competition TeleOps' controller and tuned defaults)");
-        telemetry.addLine("Flywheel off unless RT held (no idle) | Hold RT = Selected RPM | RT + LT = Auto Shot once ready (0.15 s)");
+        telemetry.addLine("Flywheel off unless RT held (no idle) | Hold RT = Selected RPM | RT + LT = Auto Shot once ready (0.05 s)");
         telemetry.addLine("GP1 B or GP2 RT = Manual Feed (readiness bypassed) | GP2 LT = Inhibit (gate closed, transfer stopped)");
         telemetry.addLine("GP1 LS press = Toggle OPEN-LOOP MAX: RT runs the flywheel at full voltage (no encoder loop)");
         telemetry.addLine("GP2 LS = hive for the range line: L/R = RED/BLUE | U/D = FAR/AUDIENCE (Dashboard HIVE_BLUE / HIVE_AUDIENCE)");

@@ -104,8 +104,8 @@ public class TeleOpIntegrationPolicyTest {
                 + " enc=" + turret.getEncoderAngleDegrees() + " hoodTracking=" + turret.isHoodTracking()
                 + " targetHood=" + turret.getTargetPitchDegrees() + " shooter=" + turret.isShooterAtSpeed()
                 + " rpm=" + turret.getShooterCurrentRpm() + "/" + turret.getTargetShooterRpm(), firstTight >= 0);
-        assertTrue("READY must wait for the 0.15 s stable interval: tight at " + firstTight + ", ready at " + readyAt,
-                readyAt >= firstTight && readyAt - firstTight >= 7);
+        assertTrue("READY must wait for the 0.05 s stable interval: tight at " + firstTight + ", ready at " + readyAt,
+                readyAt >= firstTight && readyAt - firstTight >= 2);
         assertEquals("the gate must open as soon as READY is shown", readyAt, gateAt);
         assertEquals("the transfer must start in the same loop as the gate", gateAt, feedAt);
     }

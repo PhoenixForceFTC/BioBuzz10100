@@ -191,9 +191,9 @@ public final class ShotCoordinator {
         boolean loose = angleReady && turret.isHoodTracking()
                 && turret.getTargetShooterRpm() > 0 && Math.abs(turret.getShooterCurrentRpm() - solution.rpm)
                 <= TurretSubsystem.SHOOTER_LOOSE_READY_TOLERANCE_RPM;
-        // READY (lights, telemetry, rumble) waits for the same 0.15 s unbroken tight-tracking interval
+        // READY (lights, telemetry, rumble) waits for the same 0.05 s unbroken tight-tracking interval
         // that firing requires. The interval start is passed to the firing coordinator, so pressing LT
-        // after the READY cue starts the shot at once instead of waiting another 0.15 s.
+        // after the READY cue starts the shot at once instead of waiting another 0.05 s.
         boolean checksTight = automatic && solution.valid && tight && !inhibit && !flywheelStop;
         if (!checksTight) continuousTightSince = Double.NaN;
         else if (Double.isNaN(continuousTightSince)) continuousTightSince = now;
@@ -303,8 +303,7 @@ public final class ShotCoordinator {
                         : "Pinpoint sample unavailable / not ready / stale";
                 return;
             }
-            if (fieldRehome.update(now,observation.frame,observation.captureTime,observation.tags,history,mount))
-                lastFieldCorrection = now;
+            fieldRehome.update(now,observation.frame,observation.captureTime,observation.tags,history,mount);
             if (fieldRehome.pending()) {
                 GoalTarget landmark = rehomeLandmark != null ? rehomeLandmark : TeleOpFieldReference.target(target.alliance,
                         TeleOpFieldReference.nearestSide(current.y,target.side));
@@ -339,21 +338,15 @@ public final class ShotCoordinator {
             accepted.add(tag); landmarks.add(TeleOpFieldReference.targetForTag(tag.id));
         }
         if (accepted.isEmpty()) { visionDecision = rejected; return; }
-        boolean fused;
         if (current.fieldReferenced) {
-            // Odometry owns the pose; the camera only corrects consistent drift beyond the deadband,
-            // and accepted corrections are limited to one per FIELD_RELOCALIZATION_INTERVAL_SECONDS.
-            if (now - lastFieldCorrection < FIELD_RELOCALIZATION_INTERVAL_SECONDS) {
-                visionDecision = String.format(java.util.Locale.US,
-                        "Vision correction interval: next correction after %.2f s",
-                        FIELD_RELOCALIZATION_INTERVAL_SECONDS);
-                return;
-            }
-            fused = history.checkDrift3d(now,observation.frame,observation.captureTime,accepted,landmarks,mount);
+            // Odometry owns the pose; the camera only corrects consistent drift beyond the deadband. Every settled
+            // frame must reach PoseHistory: it needs DRIFT_FRAMES of them within DRIFT_WINDOW_SECONDS, and it limits
+            // APPLIED corrections to one per FIELD_RELOCALIZATION_INTERVAL_SECONDS itself. Rate-limiting frames
+            // here (2026-12-17) meant no drift correction was ever applied.
+            history.checkDrift3d(now,observation.frame,observation.captureTime,accepted,landmarks,mount);
         } else {
-            fused = history.acquireFieldReference3d(now,observation.frame,observation.captureTime,accepted,landmarks,mount);
+            history.acquireFieldReference3d(now,observation.frame,observation.captureTime,accepted,landmarks,mount);
         }
-        if (fused) lastFieldCorrection = now;
         visionDecision = history.reason();
     }
     private void observeOpening(LimelightObservation observation) {

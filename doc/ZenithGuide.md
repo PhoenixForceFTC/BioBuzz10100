@@ -98,14 +98,15 @@ Every other autonomous was deleted on 2026-11-23 (recoverable from commit `9394a
 | Driver Station name | Group | What it is |
 | --- | --- | --- |
 | **00 Raw Forward 13 in (no Pedro)** | Test | `RawForwardAutonomous`: drives straight forward slowly until the pods read 13 in (6 s safety stop). No Pedro, no Zenith; not gated by tuning. |
-| **Test: Pollen Navigation (Pedro + Ivy)** | Test | Camera-guided collection experiment, route `autos/pollen-navigation-test.auto.json`, isolated `POLLEN_TEST` profile, local (non-field) coordinates. |
-| **new-auto** | Generated | `autos/new-auto.auto.json`, the editor's unnamed starter file. Rename it or delete it (section 5). |
-| **new-auto-4** | Generated | `autos/new-auto-4.auto.json`, red: preload volley, then flower0 and flower1 with two FAR volleys. |
-| **audience-side** | Generated | `autos/audience-side.auto.json`, red audience-wall start, four volleys. Deployed 2026-12-18; estimated at 31.1 s, over the 29 s stop. |
-| **farside** | Generated | `autos/farside.auto.json`, red far-side start, then the same cycle as `audience-side`. Deployed 2026-12-18; estimated at 34.5 s, over the 29 s stop. |
-| **drive-to-garden** | Generated | `autos/drive-to-garden.auto.json`, red: one 15.8 in drive, no shooting. Deployed 2026-12-18. |
+| **Test: Pollen Navigation (Pedro + Ivy)** | Test (hidden, `@Disabled`) | Camera-guided collection experiment, route archived at `autos/old/pollen-navigation-test.auto.json`, isolated `POLLEN_TEST` profile, local (non-field) coordinates. |
+| **Red Upside** | Generated | `autos/red-upside.auto.json`: audience-wall start, preload volley at the own audience cell, then two collections with FAR volleys. |
+| **Red Downside** | Generated | `autos/red-downside.auto.json`: far-side start, 3 s wait, preload volley, then one collection with a FAR volley. |
+| **Blue Upside** | Generated | `BlueUpsideAutonomous`: runs `red-upside` point-mirrored for blue. |
+| **Blue Downside** | Generated | `BlueDownsideAutonomous`: runs `red-downside` point-mirrored for blue. |
+| **Red 2.5 Tip** | Generated | `autos/red-2-5-tip.auto.json`: audience-wall start, preload volley, garden collection, far volley, flower1 collection and far volley, flower0 collection and audience volley. |
+| **Blue 2.5 Tip** | Generated | `Blue2Point5TipAutonomous`: runs `red-2-5-tip` point-mirrored for blue. |
 
-In `audience-side` and `farside` the two `loadUntilFull` steps collect for up to 2.5 s while parked (team choice, 2026-12-18), so the intake is off on the drives to the garden and flower1. `volley-3` carries a planner-only `expect.count` of 0: on the ledger the hive still faces NORTH there, so that AUDIENCE shot cannot score. None of the three routines deployed on 2026-12-18 has been run on the robot.
+The blue entries have no route file of their own: edit the red file and both alliances change. Every `volley`, `aim` or `selectTarget` in the red files must use `frame: AUTHORED` (a new step defaults to `FIELD`, which would aim blue at the wrong cell). Earlier routines are archived in `autos/old/` and are not deployed. None of the blue mirrors has been run on the robot.
 
 ---
 
@@ -343,7 +344,7 @@ Use these in `wait` (`until`) and `branch` (`condition`). They are cached named 
 `volley` is the autonomous version of TeleOp's **RT + LT** with the **GP1 A** fallback, and the same procedure as the path planner's Volley step:
 
 1. Latch the target cell and turn on automatic yaw, hood and RPM from the shot table. If `aim` already latched the same side, that pre-aim is kept.
-2. Wait up to `readyTimeoutSeconds` for turret, hood and RPM to be ready and stable for 0.15 s.
+2. Wait up to `readyTimeoutSeconds` for turret, hood and RPM to be ready and stable for 0.05 s.
 3. Feed continuously for `seconds` (gate and both transfer motors together).
 4. If not ready in time: `FIRE` feeds anyway **only if the turret is homed**; `SKIP` feeds nothing.
 5. Apply `after`, then end.
@@ -528,6 +529,8 @@ npm run zenith:check
 | `zenith:check` | Everything generated is fresh. | 0 writes, 0 removals. |
 | Gradle | Unit tests (including the shot-range and Pedro-parity tests) and the APK. | BUILD SUCCESSFUL. |
 | `check-zenith-apk.ps1` | Packaged assets match `deployment-manifest.json`. | No mismatch. |
+
+**Waivers.** If the team deliberately keeps a finding (for example a routine that ends with a 1 s wait but is still over the time budget), list it in `autos/routines.json` under `waivers` as routine name, then finding code, then a reason string. `npm run zenith:validate` and `npm run zenith:deploy` print the finding as waived and do not count it as an error. The pinned Zenith CLI and the editor still show the original finding. Current waiver: `red-2-5-tip` `TIME_BUDGET`.
 
 **Do not use the editor's own Deploy button.** It runs a different generator and can create a duplicate pollen wrapper that `zenith:check` rejects.
 

@@ -146,7 +146,7 @@ band and made continuous fire feel staggered.
 | Other bumpers held together | Stop intake and loading |
 | Armed, RT released | Flywheel off (no bench idle; the 3000 RPM idle is competition-only) |
 | Hold RT | Run the flywheel at the selected RPM; release turns it off (coast). RT alone does not pause collection |
-| Hold RT + LT | Automatic shot: once readiness holds for 0.15 s, open the gate and run the transfer (both motors) at the selected power in the same loop; keep feeding until either trigger is released or feed readiness is lost |
+| Hold RT + LT | Automatic shot: once readiness holds for 0.05 s, open the gate and run the transfer (both motors) at the selected power in the same loop; keep feeding until either trigger is released or feed readiness is lost |
 | Hold GP1 B or GP2 RT | Manual feed (GP1 B is bench-only; competition uses GP1 A / GP2 RT): open the gate and run the transfer at once, bypassing homing/RPM/aim readiness (works with the flywheel off) |
 | Hold GP2 LT | Inhibit: force the gate closed and stop the transfer; overrides every feed without disarming |
 | Tap Y / A | Increase / decrease flywheel output RPM by 100 |
@@ -170,12 +170,12 @@ speed within 100 output RPM of the selected target, the competition yaw check (u
 3 degrees of error, `ShotReadiness.angleReady`, with no turret-rate requirement; until
 November 21, 2026 the bench used 4 degrees plus a 3 degrees/s motion limit), hood travel
 complete, the yaw stick released and no RPM or hood change this loop, all holding for
-the shared 0.15-second ready delay. The gate and stage 1 then start together, as in
+the shared 0.05-second ready delay. The gate and stage 1 then start together, as in
 competition. Feeding continues, with no timed window or recovery pause,
 while the competition's looser continuation check holds: yaw error within 3 degrees,
 hood settled and flywheel within 160 output RPM of the target. If that is lost the
 gate closes, the coordinator records RECOVERY, and the shot requalifies the full
-0.15 s before reopening. Releasing either trigger, pressing B, losing home or GP2 LT
+0.05 s before reopening. Releasing either trigger, pressing B, losing home or GP2 LT
 stops feeding. Bench readiness does not include an aim solution: the turret is manual and
 the optional camera localization only reports the hive range (see above), so bench
 readiness stands in for the competition aim check. Software counts feed starts, not

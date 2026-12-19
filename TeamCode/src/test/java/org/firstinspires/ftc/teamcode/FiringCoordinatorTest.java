@@ -97,7 +97,7 @@ public class FiringCoordinatorTest {
         }
         assertTrue(sawFeed); assertTrue(f.feedAttempts()>0);
     }
-    /** READY already covered 0.15 s of continuous tight checks, so pressing LT opens the gate and feeds in that loop. */
+    /** READY already covered 0.05 s of continuous tight checks, so pressing LT opens the gate and feeds in that loop. */
     @Test public void continuousTightHistoryLetsTheShotStartWithoutASecondStableWait() {
         CompetitionFeedController controller = new CompetitionFeedController();
         FiringCoordinator ready = controller.firing();
@@ -106,14 +106,14 @@ public class FiringCoordinatorTest {
         ready.update(0.20, true, false, false, false, true, true, true, "");
         assertTrue(ready.gateOpen());
         assertTrue(ready.feeding());
-        // Without that prior interval (for example after a tracking loss) the 0.15 s wait still applies.
+        // Without that prior interval (for example after a tracking loss) the 0.05 s wait still applies.
         FiringCoordinator fresh = controller.firing();
         controller.updateSelection(0.20, fresh);
         fresh.update(0.20, true, false, false, false, true, true, true, "");
         assertFalse(fresh.gateOpen());
-        fresh.update(0.34, true, false, false, false, true, true, true, "");
+        fresh.update(0.24, true, false, false, false, true, true, true, "");
         assertFalse(fresh.feeding());
-        fresh.update(0.36, true, false, false, false, true, true, true, "");
+        fresh.update(0.26, true, false, false, false, true, true, true, "");
         assertTrue(fresh.gateOpen());
         assertTrue(fresh.feeding());
     }

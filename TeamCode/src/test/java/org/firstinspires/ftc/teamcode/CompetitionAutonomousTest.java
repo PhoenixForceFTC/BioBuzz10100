@@ -47,13 +47,13 @@ public class CompetitionAutonomousTest {
         assertTrue(AutoFromFile.class.isAssignableFrom(PollenAuto.class));
         assertEquals("Test", PollenAuto.class.getAnnotation(com.qualcomm.robotcore.eventloop.opmode.Autonomous.class).group());
     }
-    @Test public void packagedPollenTestRunsThroughTheRealFileBuilder() throws Exception {
+    @Test public void archivedPollenTestRunsThroughTheRealFileBuilder() throws Exception {
         NamedCommands.register("collectPollen", (args,ctx) -> {
             assertEquals(28, NamedCommands.argDouble(args,"collectPollen","seconds"), 0);
             return new CommandBuilder().setStart(() -> world.events.add("collect")).setDone(() -> true);
         });
         NamedCommands.register("stopAll", (args,ctx) -> new CommandBuilder().setStart(() -> world.events.add("stop")).setDone(() -> true));
-        AutoFile file = AutoFile.load(AutoSource.directory(new File("src/main/assets/autos")), "pollen-navigation-test");
+        AutoFile file = AutoFile.load(AutoSource.directory(new File("../autos/old")), "pollen-navigation-test");
         run(AutoBuilder.build(file, world));
         assertEquals(Arrays.asList("collect","stop"), world.events);
     }

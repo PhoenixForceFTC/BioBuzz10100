@@ -29,7 +29,7 @@ unlike competition, it has no flywheel idle. See [bench controls](IntakeShooterT
 | Ordinary loading | Closed | Full loading power until full or paused | Until the full sensor is HIGH continuously for 0.5 s |
 | Full confirmation / intake stop | Closed | Continue forward | 0.5 s run-on to seat the fourth ball; pause, feed or shutdown cancels it |
 | Confirmed full | Closed | Off | While HIGH remains confirmed; LOW resumes loading |
-| Shot readiness | Closed | Paused by the existing shooting controls | Readiness stable for 0.15 s for timed shots |
+| Shot readiness | Closed | Paused by the existing shooting controls | Readiness stable for 0.05 s for timed shots |
 | Gate command delay | Held open | Off | 0.15 s after the open command (Axon MINI+ rated 100° travel at 6 V) |
 | Timed shot feed | Held open | Shot power (0.7 default); full power for a forced / manual feed | From 0.15 s until the window closes at 0.35 s |
 | Recovery / readiness wait | Closed | Shot power, 0.7 default (past full) after a completed timed feed | 0.00 s recovery, then until readiness requalifies |
@@ -65,7 +65,7 @@ existing transfer priority. Autonomous and bench control mappings are unchanged.
 - `GateSubsystem.FEED_DELAY_AFTER_OPEN_COMMAND_SECONDS` owns the diagnostic/autonomous command-to-feed delay;
   `ShootingConfiguration.GATE_TO_FEED_DELAY_SECONDS` uses that same value.
 - `ShootingConfiguration.FEED_WINDOW_SECONDS` owns the diagnostic/autonomous feed duration.
-  Recovery and readiness remain 0.00 s and 0.15 s.
+  Recovery and readiness are 0.00 s and 0.05 s.
 - Both alliance competition TeleOps use `CompetitionFeedController` for mode
   selection and stage-1 feed timing, with the gate and transfer commanded together (the shared 0.15 s gate delay and 0.20 s feed window apply only to timed feeds).
   Both match-autonomous adapters and guided shot calibration retain their existing

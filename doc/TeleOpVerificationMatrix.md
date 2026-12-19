@@ -1812,20 +1812,20 @@ Verification (Windows): `:TeamCode:testDebugUnitTest` 439 passed, 0 failed; `:Te
 expectations that failed in the two sections above. Not deployed. The simulation has no ball or gate-clearance model,
 so a ball reaching the gate before it is fully open is still unchecked on the robot.
 
-## Depollinator home raised to 10 degrees (December 18, 2026)
+## Depollinator home raised to 15 degrees (December 18, 2026)
 
-`DepollinatorSubsystem.HOME_ANGLE_DEG` is 10 (`0.02817`, was 30) so the arm sits higher when up. Deployed stays at 150
-degrees (`0.42254`), the turret-clearing angle set on December 16, so `DEPLOY_TRAVEL_CW_DEG` is 140. Home 20 and 15 and deployed
+`DepollinatorSubsystem.HOME_ANGLE_DEG` is 15 (`0.04225`, was 30) so the arm sits higher when up. Deployed stays at 150
+degrees (`0.42254`), the turret-clearing angle set on December 16, so `DEPLOY_TRAVEL_CW_DEG` is 135. Home 20 and 10 and deployed
 165 and 175 were tried in code earlier today; none was installed by this work. This applies to competition, `Test: Depollinator Only`
 and autonomous. The recorded up and deployed fronts (251.702 / 357.283 mm) were measured on November 29 with the arm at
 30 and 165 degrees, and have not been remeasured.
 
 `MechanismsSimTest#depollinatorEdgesHomePriorityAndPwm` now expects the truncated whole-microsecond pulse that the fake
-servo reports (556.34 reads as 556). `TurretAllianceTest#depollinatorDeploysClockwiseFromTenDegreeUpPosition` is
+servo reports (584.51 reads as 584). `TurretAllianceTest#depollinatorDeploysClockwiseFromFifteenDegreeUpPosition` is
 renamed from `...FromThirtyDegreeUpPosition`.
 
-Nothing was run at 10 degrees (team request); these results are from home 15: `zenith:validate` 0 errors, `zenith:check` 0 writes/removals, `:TeamCode:assembleDebug` passed,
+Verification (Windows, earlier run at this angle): `zenith:validate` 0 errors, `zenith:check` 0 writes/removals, `:TeamCode:assembleDebug` passed,
 `CompetitionSimTest` and `MechanismsSimTest` passed. `zenith:test` 20 passed, **1 failed**, and
 `:TeamCode:testDebugUnitTest` 443 passed, **2 failed** (`ZenithPlannerModelTest`): a separate rewrite of
 `autos/robot.json` rounded the robot geometry, so it no longer matches the Java constants. Lint and the other simulation
-suites were not run. Not deployed. Check on the robot that the arm reaches 10 degrees without hitting a hard stop.
+suites were not run. Not deployed. Check on the robot that the arm reaches 15 degrees without hitting a hard stop.

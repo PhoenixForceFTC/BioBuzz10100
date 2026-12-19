@@ -76,7 +76,7 @@ public final class ShootingConfiguration {
     // injector), stage-1 feed 0.20 s (0.35 s gate-open window) and no recovery pause. Shared by
     // competition TeleOp, autonomous, the bench test and diagnostics; the team accepted the rated
     // 6 V gate travel as the real delay instead of a separate loaded stopwatch measurement.
-    public static final double FEED_WINDOW_SECONDS = .20, RECOVERY_SECONDS = 0.0, READY_STABLE_SECONDS = .15;
+    public static final double FEED_WINDOW_SECONDS = .20, RECOVERY_SECONDS = 0.0, READY_STABLE_SECONDS = .05;
     public static final boolean STARTING_FIELD_POSE_CONFIGURED = false;
     public static final double START_X_METERS = 0, START_Y_METERS = 0, START_HEADING_RAD = 0;
     public static GoalTarget target(TurretSubsystem.Alliance alliance, TurretSubsystem.HiveSide side) {

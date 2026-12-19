@@ -186,7 +186,7 @@
     "org.firstinspires.ftc.teamcode.TransferControllerTest#forcedFeedRunsFullPowerButNeverStartsAFeedItself",
     "org.firstinspires.ftc.teamcode.CompetitionTransferPowerTest#loadingIsFullPowerAutomaticShotsUseTheShotPowerAndForcedShotsAreFullPower",
     "org.firstinspires.ftc.teamcode.TransferControllerTest#teleOpStopsAtLatchedFullAndResumesAfterFeedClearsQueue",
-    "org.firstinspires.ftc.teamcode.TurretAllianceTest#depollinatorDeploysClockwiseFromTenDegreeUpPosition",
+    "org.firstinspires.ftc.teamcode.TurretAllianceTest#depollinatorDeploysClockwiseFromFifteenDegreeUpPosition",
     "org.firstinspires.ftc.teamcode.TurretAllianceTest#everyGoalTagMapsOnlyToItsOwnAllianceAndSide",
     "org.firstinspires.ftc.teamcode.TurretAllianceTest#gateHomeIsCenteredAndOpenTravelIsOneHundredDegrees",
     "org.firstinspires.ftc.teamcode.TurretAllianceTest#unrelatedTagsAndMissingAllianceAreRejected",

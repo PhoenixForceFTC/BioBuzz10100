@@ -44,7 +44,7 @@ npm run zenith:check             # must report 0 writes, 0 removals
 
 - `TeamCode/src/main/assets/autos/` and `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/` are written by `zenith:deploy`. Never edit them by hand; edit `autos/`, re-deploy, and commit the generated outputs with the source. CI runs `zenith:validate`, `zenith:test` and `zenith:check`, so a stale asset or generated stub fails CI.
 - The Zenith editor's native Deploy button is not team deployment; it can create a duplicate pollen wrapper that `zenith:check` rejects. Use `npm run zenith:deploy`.
-- Routine/source names are lowercase kebab-case. `pollen-navigation-test` and its hand-written `PollenAuto` Test wrapper are reserved and retained by deployment.
+- Routine/source names are lowercase kebab-case. `pollen-navigation-test` and its hand-written `PollenAuto` Test wrapper are reserved. It is currently archived in `autos/old/` with `PollenAuto` `@Disabled`; restore both together. Deployment ignores everything in `autos/old/`.
 - Adding or renaming a named command requires updating both `AutonomousCommands.java` and `autos/robot.json`; `zenith:validate` checks registry parity.
 - To exercise a routine against fake hardware, copy it to `TeamCode/src/test/resources/zenith/` (never `autos/`) and run `AutonomousIntegrationTest`.
 - `PedroConfiguration.java`, `autos/robot.json`, and its deployed asset must agree; `PedroAdapterTest` fails the build otherwise. Keep the strictly pinned Pedro version in `TeamCode/build.gradle` and `autos/robot.json` identical.

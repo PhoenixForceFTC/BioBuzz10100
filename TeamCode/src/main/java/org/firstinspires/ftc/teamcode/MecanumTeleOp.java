@@ -19,7 +19,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  * <ul>
  *     <li><b>Gamepad 1 Left Stick</b>: Forward / Backward & Strafe translation</li>
  *     <li><b>Gamepad 1 Right Stick X</b>: Chassis rotation at full stick speed, also while RT auto-aims (no turn cap)</li>
- *     <li><b>Gamepad 1 Left / Right Stick Click</b>: Home the depollinator to 10 deg (arm up) / deploy it 140 deg CW to 150 deg (arm down). Home wins when both are held</li>
+ *     <li><b>Gamepad 1 Left / Right Stick Click</b>: Home the depollinator to 15 deg (arm up) / deploy it 135 deg CW to 150 deg (arm down). Home wins when both are held</li>
  *     <li><b>Gamepad 1 B / X (or Gamepad 2 Right / Left Stick Click)</b>: Linear slide (shot blocker) fully up / fully down; when both are pressed, lower wins</li>
  *     <li><b>Turret aim</b>: GP1 RT aims at the nearest cell of the alliance hive, following the side of the
  *         field the robot is on (5 cm midline hysteresis). GP2 RS-X jogs the turret while RT is released;
@@ -69,7 +69,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
  *     <li><b>Linear slide</b>: the slide must be down at INIT ({@link LinearSlideSubsystem})</li>
  *     <li><b>GP1 rumble</b> ({@link DriverRumble}): two pulses when the transfer queue becomes full; a steady
  *         rumble while RT is held until the shot is ready, so its stop is the cue to press GP1 LT. READY
- *         (telemetry, shooter light, rumble) requires the same 0.15 s of continuous tight turret/hood/RPM
+ *         (telemetry, shooter light, rumble) requires the same 0.05 s of continuous tight turret/hood/RPM
  *         checks that firing needs</li>
  *     <li><b>Match clock rumble</b> ({@link MatchClockRumble}): both gamepads blip twice at 20 s left and rumble
  *         1 s at 5 s left (clock from TeleOp START)</li>
@@ -283,7 +283,7 @@ public abstract class MecanumTeleOp extends LinearOpMode {
                 double yaw = gamepad1.right_stick_x; // Full rotation speed, also while auto aiming.
 
                 drivetrain.driveRobotCentricRateLimited(axial, lateral, yaw, dt); // Ramps reversals: gear slip.
-                // GP1 left stick click homes the depollinator (10 deg, arm up); right stick click deploys it (150 deg, arm down).
+                // GP1 left stick click homes the depollinator (15 deg, arm up); right stick click deploys it (150 deg, arm down).
                 // Home wins simultaneous presses.
                 boolean homeDepollinator = gamepad1.left_stick_button;
                 boolean deployDepollinator = gamepad1.right_stick_button;
