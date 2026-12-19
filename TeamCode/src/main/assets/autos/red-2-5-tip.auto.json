@@ -193,14 +193,14 @@
         {
           "id": "path4",
           "kind": "path",
-          "timeoutS": 2,
+          "timeoutS": 3,
           "segments": [
             {
               "kind": "line",
               "from": "current",
               "to": {
                 "xIn": -22.5,
-                "yIn": 56,
+                "yIn": 56.5,
                 "headingRad": 1.5708,
                 "provenance": "SET FROM EDITOR"
               }
@@ -212,6 +212,9 @@
             "toRad": 1.5708
           },
           "speedFraction": 1,
+          "endCondition": {
+            "condition": "queueFull"
+          },
           "expect": {
             "collectFrom": "flower1",
             "count": 4
@@ -236,13 +239,13 @@
           "id": "loadOn-2",
           "kind": "command",
           "name": "loadOn",
-          "timeoutS": 1.5
+          "timeoutS": 2
         },
         {
           "id": "intakeOn-2",
           "kind": "command",
           "name": "intakeOn",
-          "timeoutS": 1.5
+          "timeoutS": 2
         },
         {
           "id": "path5",
@@ -264,6 +267,25 @@
             "fromRad": 1.5708,
             "toRad": 1.5708
           }
+        }
+      ]
+    },
+    {
+      "id": "parallel-8",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "intakeOn-4",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "loadOn-4",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1
         }
       ]
     },
