@@ -1,8 +1,8 @@
 {
   "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
   "formatVersion": 4,
-  "name": "red-2-5-tip",
-  "title": "Red 2.5 Tip",
+  "name": "red2-triple",
+  "title": "Red 2 Triple",
   "alliance": "RED",
   "start": {
     "pose": {

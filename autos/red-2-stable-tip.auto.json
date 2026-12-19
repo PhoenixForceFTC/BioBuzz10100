@@ -263,7 +263,7 @@
       "name": "volley",
       "args": {
         "side": "AUDIENCE",
-        "frame": "FIELD",
+        "frame": "AUTHORED",
         "seconds": 1.5,
         "readyTimeoutSeconds": 3,
         "onTimeout": "FIRE",

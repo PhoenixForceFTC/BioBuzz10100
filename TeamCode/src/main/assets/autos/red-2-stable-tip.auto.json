@@ -121,46 +121,33 @@
           "kind": "path",
           "segments": [
             {
-              "kind": "bezier",
-              "from": "current",
-              "control": [
-                {
-                  "xIn": -49.5,
-                  "yIn": 8,
-                  "provenance": "SET FROM EDITOR"
-                }
-              ],
+              "kind": "line",
+              "from": {
+                "xIn": -61.09,
+                "yIn": -65.187,
+                "headingRad": -3.1416,
+                "provenance": "SET FROM EDITOR: where intakeOn ends"
+              },
               "to": {
-                "xIn": -22.5,
-                "yIn": 43,
+                "xIn": -24,
+                "yIn": -48,
                 "headingRad": -3.1416,
                 "provenance": "SET FROM EDITOR"
               }
             }
           ],
           "heading": {
-            "mode": "piecewise",
-            "ranges": [
-              {
-                "startT": 0,
-                "endT": 0.15,
-                "heading": {
-                  "mode": "linear",
-                  "fromRad": 3.1416,
-                  "toRad": 1.3963
-                }
-              },
-              {
-                "startT": 0.15,
-                "endT": 1,
-                "heading": {
-                  "mode": "tangent"
-                }
-              }
-            ]
+            "mode": "linear",
+            "fromRad": -3.1416,
+            "toRad": -3.1416
           }
         }
       ]
+    },
+    {
+      "id": "wait",
+      "kind": "wait",
+      "seconds": 8
     },
     {
       "id": "volley-2",
@@ -169,8 +156,8 @@
       "args": {
         "side": "FAR",
         "frame": "AUTHORED",
-        "seconds": 1,
-        "readyTimeoutSeconds": 2.5,
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 3.1,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
@@ -180,44 +167,63 @@
       }
     },
     {
-      "id": "depollinatorDeploy",
-      "kind": "command",
-      "name": "depollinatorDeploy",
-      "timeoutS": 0.5
-    },
-    {
       "id": "parallel-3",
       "kind": "parallel",
       "mode": "all",
       "steps": [
         {
+          "id": "depollinatorDeploy",
+          "kind": "command",
+          "name": "depollinatorDeploy",
+          "timeoutS": 0.5
+        },
+        {
           "id": "path4",
           "kind": "path",
-          "timeoutS": 3,
           "segments": [
             {
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -22.5,
-                "yIn": 56.5,
-                "headingRad": 1.5708,
+                "xIn": -43,
+                "yIn": -24,
+                "headingRad": -3.1416,
                 "provenance": "SET FROM EDITOR"
               }
             }
           ],
           "heading": {
             "mode": "linear",
-            "fromRad": 1.5708,
-            "toRad": 1.5708
-          },
-          "speedFraction": 1,
-          "endCondition": {
-            "condition": "queueFull"
-          },
-          "expect": {
-            "collectFrom": "flower1",
-            "count": 4
+            "fromRad": -3.1416,
+            "toRad": -3.1416
+          }
+        }
+      ]
+    },
+    {
+      "id": "parallel-4",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "path5",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -55,
+                "yIn": -24,
+                "headingRad": -3.1416,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": -3.1416,
+            "toRad": -3.1416
           }
         },
         {
@@ -231,231 +237,35 @@
       ]
     },
     {
-      "id": "parallel-4",
-      "kind": "parallel",
-      "mode": "all",
-      "steps": [
-        {
-          "id": "loadOn-2",
-          "kind": "command",
-          "name": "loadOn",
-          "timeoutS": 2
-        },
-        {
-          "id": "intakeOn-2",
-          "kind": "command",
-          "name": "intakeOn",
-          "timeoutS": 2
-        },
-        {
-          "id": "path5",
-          "kind": "path",
-          "segments": [
-            {
-              "kind": "line",
-              "from": "current",
-              "to": {
-                "xIn": -22.5,
-                "yIn": 43,
-                "headingRad": 1.5708,
-                "provenance": "SET FROM EDITOR"
-              }
-            }
-          ],
-          "heading": {
-            "mode": "linear",
-            "fromRad": 1.5708,
-            "toRad": 1.5708
-          }
-        }
-      ]
-    },
-    {
-      "id": "parallel-8",
-      "kind": "parallel",
-      "mode": "all",
-      "steps": [
-        {
-          "id": "intakeOn-4",
-          "kind": "command",
-          "name": "intakeOn",
-          "timeoutS": 1
-        },
-        {
-          "id": "loadOn-4",
-          "kind": "command",
-          "name": "loadOn",
-          "timeoutS": 1
-        }
-      ]
-    },
-    {
-      "id": "volley-3",
-      "kind": "command",
-      "name": "volley",
-      "args": {
-        "side": "FAR",
-        "frame": "AUTHORED",
-        "seconds": 1,
-        "readyTimeoutSeconds": 2.5,
-        "onTimeout": "FIRE",
-        "after": "KEEP",
-        "yawTrimDeg": 0,
-        "hoodTrimDeg": 0,
-        "rpmTrim": 0,
-        "latestStartS": 0
-      }
-    },
-    {
       "id": "path6",
       "kind": "path",
-      "segments": [
-        {
-          "kind": "bezier",
-          "from": "current",
-          "control": [
-            {
-              "xIn": -47.5,
-              "yIn": 20,
-              "provenance": "SET FROM EDITOR"
-            }
-          ],
-          "to": {
-            "xIn": -48,
-            "yIn": -24,
-            "headingRad": 1.5708,
-            "provenance": "SET FROM EDITOR"
-          }
-        }
-      ],
-      "heading": {
-        "mode": "tangentReversed"
-      }
-    },
-    {
-      "id": "turn",
-      "kind": "path",
-      "timeoutS": 2.6,
       "segments": [
         {
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -48,
-            "yIn": -24.5,
-            "headingRad": 1.5594,
+            "xIn": -24,
+            "yIn": -48,
+            "headingRad": 3.1416,
             "provenance": "SET FROM EDITOR"
           }
         }
       ],
       "heading": {
         "mode": "linear",
-        "fromRad": 1.5594,
+        "fromRad": 3.1416,
         "toRad": 3.1416
       }
     },
     {
-      "id": "parallel-5",
-      "kind": "parallel",
-      "mode": "all",
-      "steps": [
-        {
-          "id": "path7",
-          "kind": "path",
-          "timeoutS": 3,
-          "segments": [
-            {
-              "kind": "line",
-              "from": "current",
-              "to": {
-                "xIn": -55.5,
-                "yIn": -24.5,
-                "headingRad": -3.1416,
-                "provenance": "SET FROM EDITOR"
-              }
-            }
-          ],
-          "heading": {
-            "mode": "linear",
-            "fromRad": -3.1416,
-            "toRad": -3.1416
-          },
-          "expect": {
-            "collectFrom": "flower0",
-            "count": 4
-          }
-        },
-        {
-          "id": "loadUntilFull-3",
-          "kind": "command",
-          "name": "loadUntilFull",
-          "args": {
-            "seconds": 3
-          }
-        }
-      ]
-    },
-    {
-      "id": "parallel-6",
-      "kind": "parallel",
-      "mode": "all",
-      "steps": [
-        {
-          "id": "loadOn-3",
-          "kind": "command",
-          "name": "loadOn",
-          "timeoutS": 2
-        },
-        {
-          "id": "intakeOn-3",
-          "kind": "command",
-          "name": "intakeOn",
-          "timeoutS": 2
-        },
-        {
-          "id": "path8",
-          "kind": "path",
-          "segments": [
-            {
-              "kind": "bezier",
-              "from": {
-                "xIn": -55.5,
-                "yIn": -24.5,
-                "headingRad": 3.1416,
-                "provenance": "SET FROM EDITOR"
-              },
-              "control": [
-                {
-                  "xIn": -49.5,
-                  "yIn": 19,
-                  "provenance": "SET FROM EDITOR"
-                }
-              ],
-              "to": {
-                "xIn": -22.5,
-                "yIn": 43,
-                "headingRad": 3.1416,
-                "provenance": "SET FROM EDITOR"
-              }
-            }
-          ],
-          "heading": {
-            "mode": "linear",
-            "fromRad": 3.1416,
-            "toRad": 1.5708
-          }
-        }
-      ]
-    },
-    {
-      "id": "volley-4",
+      "id": "volley-3",
       "kind": "command",
       "name": "volley",
       "args": {
-        "side": "FAR",
+        "side": "AUDIENCE",
         "frame": "AUTHORED",
-        "seconds": 1,
-        "readyTimeoutSeconds": 2.5,
+        "seconds": 1.5,
+        "readyTimeoutSeconds": 3,
         "onTimeout": "FIRE",
         "after": "KEEP",
         "yawTrimDeg": 0,
@@ -465,58 +275,25 @@
       }
     },
     {
-      "id": "parallel-7",
-      "kind": "parallel",
-      "mode": "all",
-      "steps": [
+      "id": "path7",
+      "kind": "path",
+      "segments": [
         {
-          "id": "depollinatorHome",
-          "kind": "command",
-          "name": "depollinatorHome"
-        },
-        {
-          "id": "path9",
-          "kind": "path",
-          "segments": [
-            {
-              "kind": "line",
-              "from": "current",
-              "to": {
-                "xIn": -55.5,
-                "yIn": 19.5,
-                "headingRad": 3.1416,
-                "provenance": "SET FROM EDITOR"
-              }
-            }
-          ],
-          "heading": {
-            "mode": "piecewise",
-            "ranges": [
-              {
-                "startT": 0,
-                "endT": 0.85,
-                "heading": {
-                  "mode": "tangent"
-                }
-              },
-              {
-                "startT": 0.85,
-                "endT": 1,
-                "heading": {
-                  "mode": "linear",
-                  "fromRad": 2.0071,
-                  "toRad": 1.5708
-                }
-              }
-            ]
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -56,
+            "yIn": 19.5,
+            "headingRad": 3.1416,
+            "provenance": "SET FROM EDITOR"
           }
         }
-      ]
-    },
-    {
-      "id": "wait",
-      "kind": "wait",
-      "seconds": 1
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 3.1416,
+        "toRad": 1.5708
+      }
     }
   ]
 }

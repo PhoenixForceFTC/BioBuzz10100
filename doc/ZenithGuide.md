@@ -109,6 +109,8 @@ Every other autonomous was deleted on 2026-11-23 (recoverable from commit `9394a
 | **Blue 3 Tip** | Generated | `Blue3TipAutonomous`: runs `red-3-tip` point-mirrored for blue. |
 | **Red 2 Stable Tip** | Generated | `autos/red-2-stable-tip.auto.json`: based on Red 2.5 Tip, but the flower0 collection returns to the far side for a final far volley (2026-12-19). |
 | **Blue 2 Stable Tip** | Generated | `Blue2StableTipAutonomous`: runs `red-2-stable-tip` point-mirrored for blue. |
+| **Red 2 Triple** | Generated | `autos/red2-triple.auto.json`: based on Red 2.5 Tip, with the last volley fired at the far side (2026-12-19). |
+| **Blue 2 Triple** | Generated | `Blue2TripleAutonomous`: runs `red2-triple` point-mirrored for blue. |
 
 The blue entries have no route file of their own: edit the red file and both alliances change. Every `volley`, `aim` or `selectTarget` in the red files must use `frame: AUTHORED` (a new step defaults to `FIELD`, which would aim blue at the wrong cell). Earlier routines are archived in `autos/old/` and are not deployed. None of the blue mirrors has been run on the robot.
 
@@ -534,7 +536,7 @@ npm run zenith:check
 | Gradle | Unit tests (including the shot-range and Pedro-parity tests) and the APK. | BUILD SUCCESSFUL. |
 | `check-zenith-apk.ps1` | Packaged assets match `deployment-manifest.json`. | No mismatch. |
 
-**Waivers.** If the team deliberately keeps a finding (for example a routine that ends with a 1 s wait but is still over the time budget), list it in `autos/routines.json` under `waivers` as routine name, then finding code, then a reason string. `npm run zenith:validate` and `npm run zenith:deploy` print the finding as waived and do not count it as an error. The pinned Zenith CLI and the editor still show the original finding. Current waivers: `TIME_BUDGET` on `red-2-5-tip` and `red-3-tip`; `LEGAL_APPROACH` and `TIME_BUDGET` on `red-2-stable-tip`.
+**Waivers.** If the team deliberately keeps a finding (for example a routine that ends with a 1 s wait but is still over the time budget), list it in `autos/routines.json` under `waivers` as routine name, then finding code, then a reason string. `npm run zenith:validate` and `npm run zenith:deploy` print the finding as waived and do not count it as an error. The pinned Zenith CLI and the editor still show the original finding. Current waivers: `TIME_BUDGET` on `red-2-5-tip` and `red-3-tip`; `LEGAL_APPROACH` and `TIME_BUDGET` on `red-2-stable-tip` and `red2-triple`.
 
 **Do not use the editor's own Deploy button.** It runs a different generator and can create a duplicate pollen wrapper that `zenith:check` rejects.
 

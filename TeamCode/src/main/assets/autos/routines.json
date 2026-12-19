@@ -9,8 +9,12 @@
       "TIME_BUDGET": "Team bypass 2026-12-19: estimate is 30.2 s optimistic, 37.8 s upper bound; the 29 s deadline can cut off the final steps."
     },
     "red-2-stable-tip": {
-      "LEGAL_APPROACH": "Team bypass 2026-12-19: the planner predicts hiveRed has tipped to face SOUTH after volley-3, so volley-4 is not a legal approach in the model.",
-      "TIME_BUDGET": "Team bypass 2026-12-19: estimate is 33.0 s optimistic, 41.3 s upper bound; the 29 s deadline can cut off the final steps."
+      "LEGAL_APPROACH": "Team bypass 2026-12-19: the planner predicts hiveRed tips to face NORTH after the first volley, so volley-2 and volley-3 are not legal approaches in the model.",
+      "TIME_BUDGET": "Team bypass 2026-12-19: estimate is 30.6 s optimistic; the 29 s deadline can cut off the final steps."
+    },
+    "red2-triple": {
+      "LEGAL_APPROACH": "Team bypass 2026-12-19: the planner predicts hiveRed tips to face SOUTH after volley-3, so volley-4 is not a legal approach in the model.",
+      "TIME_BUDGET": "Team bypass 2026-12-19: estimate is 32.7 s optimistic, 40.9 s upper bound; the 29 s deadline can cut off the final steps."
     }
   },
   "reserved": {
