@@ -1,0 +1,192 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "new-auto-2",
+  "title": "new-auto-2",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -41.5,
+      "yIn": 64.71,
+      "headingRad": -1.5708,
+      "provenance": "SET FROM EDITOR"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "wait-2",
+      "kind": "wait",
+      "seconds": 3
+    },
+    {
+      "id": "volley",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "FIELD",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2.5,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "depollinatorDeploy",
+      "kind": "command",
+      "name": "depollinatorDeploy",
+      "timeoutS": 0.5
+    },
+    {
+      "id": "path1",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -41.5,
+              "yIn": 52.71,
+              "provenance": "SET FROM EDITOR"
+            }
+          ],
+          "to": {
+            "xIn": -24,
+            "yIn": 46,
+            "headingRad": -1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "tangent"
+      }
+    },
+    {
+      "id": "parallel-3",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "path2",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -24,
+                "yIn": 56,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "tangent"
+          }
+        },
+        {
+          "id": "loadUntilFull-2",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "args": {
+            "seconds": 2.5
+          },
+          "timeoutS": 3
+        }
+      ]
+    },
+    {
+      "id": "parallel-4",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadOn-2",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "intakeOn-2",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "path5",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -22.5,
+                "yIn": 43,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 1.5708,
+            "toRad": 1.5708
+          }
+        }
+      ]
+    },
+    {
+      "id": "volley-3",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "FIELD",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "path6",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -60,
+            "yIn": 44,
+            "headingRad": 1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.5708,
+        "toRad": 1.5708
+      }
+    },
+    {
+      "id": "wait",
+      "kind": "wait",
+      "seconds": 0.5
+    }
+  ]
+}
