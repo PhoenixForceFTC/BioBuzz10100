@@ -41,8 +41,8 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -49.09,
-            "yIn": -65.187,
+            "xIn": -37.5,
+            "yIn": -65.687,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
           }
@@ -192,6 +192,7 @@
         {
           "id": "path4",
           "kind": "path",
+          "timeoutS": 2,
           "segments": [
             {
               "kind": "line",
@@ -216,8 +217,9 @@
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 2
-          }
+            "seconds": 2.5
+          },
+          "timeoutS": 3
         }
       ]
     },
@@ -226,6 +228,18 @@
       "kind": "parallel",
       "mode": "all",
       "steps": [
+        {
+          "id": "loadOn-2",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "intakeOn-2",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1
+        },
         {
           "id": "path5",
           "kind": "path",
@@ -246,18 +260,6 @@
             "fromRad": 1.5708,
             "toRad": 1.5708
           }
-        },
-        {
-          "id": "intakeOn-2",
-          "kind": "command",
-          "name": "intakeOn",
-          "timeoutS": 2
-        },
-        {
-          "id": "loadOn-2",
-          "kind": "command",
-          "name": "loadOn",
-          "timeoutS": 2
         }
       ]
     },

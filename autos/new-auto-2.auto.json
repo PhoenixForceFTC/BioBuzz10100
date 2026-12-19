@@ -41,8 +41,8 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -49.09,
-            "yIn": -65.187,
+            "xIn": -29,
+            "yIn": -65.687,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
           }
