@@ -1,0 +1,509 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "red-drawn",
+  "title": "Red Drawn",
+  "description": "Adapted from the BIOBUZZ simulator Drawn Auto (0-144 in coordinates recentred to -72..72 in): legal starts/approaches, full-robot volleys from the measured shot table, full-sensor collection, depollinator and a Blue mirror wrapper.",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -10,
+      "yIn": -65.687,
+      "headingRad": 3.1416,
+      "provenance": "SET FROM EDITOR: adapted from drawn start (62.0, 8.8) in 0-144 simulator coordinates; shifted to the audience wall with the left side at y=-72"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "volleyPreload",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 4.8,
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 3,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "toGarden",
+      "kind": "path",
+      "timeoutS": 3,
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -43,
+            "yIn": -65.687,
+            "headingRad": 3.1416,
+            "provenance": "SET FROM EDITOR: straight line along the audience wall from the drawn start"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 3.1416,
+        "toRad": 3.1416
+      },
+      "speedFraction": 1
+    },
+    {
+      "id": "gardenCollect",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "gardenSweep",
+          "kind": "path",
+          "timeoutS": 4,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -61.09,
+                "yIn": -65.187,
+                "headingRad": 3.1416,
+                "provenance": "SET FROM EDITOR: drawn corner sweep, ending at the proven garden collection spot"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": 3.1416
+          },
+          "speedFraction": 0.2,
+          "endCondition": {
+            "condition": "queueFull"
+          },
+          "expect": {
+            "collectFrom": "gardenRed",
+            "count": 4
+          }
+        },
+        {
+          "id": "loadGarden",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "timeoutS": 4.8,
+          "args": {
+            "seconds": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "preAimFar",
+      "kind": "command",
+      "name": "aim",
+      "args": {
+        "side": "FAR",
+        "frame": "AUTHORED",
+        "spin": true
+      }
+    },
+    {
+      "id": "farTransit",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadFarTransit",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "intakeFarTransit",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "cornerToFarShot",
+          "kind": "path",
+          "timeoutS": 7,
+          "segments": [
+            {
+              "kind": "bezier",
+              "from": "current",
+              "control": [
+                {
+                  "xIn": -44,
+                  "yIn": 27,
+                  "provenance": "SET FROM EDITOR: adapted drawn2c curve control"
+                }
+              ],
+              "to": {
+                "xIn": -15,
+                "yIn": 52.5,
+                "headingRad": 0.7215,
+                "provenance": "SET FROM EDITOR: adapted drawn2 far shot point, recentred from (57.0, 124.5)"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "piecewise",
+            "ranges": [
+              {
+                "startT": 0,
+                "endT": 0.15,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": 3.1416,
+                  "toRad": 1.3963
+                }
+              },
+              {
+                "startT": 0.15,
+                "endT": 1,
+                "heading": {
+                  "mode": "tangent"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "volleyFar1",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 3.6,
+      "args": {
+        "side": "FAR",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "depollinatorDeploy",
+      "kind": "command",
+      "name": "depollinatorDeploy"
+    },
+    {
+      "id": "flower1Collect",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "toFlower1",
+          "kind": "path",
+          "timeoutS": 3,
+          "segments": [
+            {
+              "kind": "bezier",
+              "from": "current",
+              "control": [
+                {
+                  "xIn": -23,
+                  "yIn": 52.9,
+                  "provenance": "SET FROM EDITOR: adapted drawn3c bend into flower1, ending square to the flower"
+                }
+              ],
+              "to": {
+                "xIn": -23,
+                "yIn": 55.5,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR: adapted flower1 collection spot (drawn3/drawn4 were inside the flower foot; moved to the proven 1.7 in clear pose)"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "tangent"
+          },
+          "speedFraction": 0.6,
+          "endCondition": {
+            "condition": "queueFull"
+          },
+          "expect": {
+            "collectFrom": "flower1",
+            "count": 4
+          }
+        },
+        {
+          "id": "loadFlower1",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "timeoutS": 3.6,
+          "args": {
+            "seconds": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "backOffFlower1",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadBack1",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1.5
+        },
+        {
+          "id": "intakeBack1",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1.5
+        },
+        {
+          "id": "backOffFlower1Path",
+          "kind": "path",
+          "timeoutS": 2,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -21,
+                "yIn": 46.7,
+                "headingRad": 1.7959,
+                "provenance": "SET FROM EDITOR: adapted drawn5 far shot point, backed out along the drawn4-drawn5 direction"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 1.5708,
+            "toRad": 1.7959
+          },
+          "speedFraction": 0.8
+        }
+      ]
+    },
+    {
+      "id": "volleyFar2",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 3.6,
+      "args": {
+        "side": "FAR",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "toFlower0Side",
+      "kind": "path",
+      "timeoutS": 6,
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -47.5,
+              "yIn": 23.5,
+              "provenance": "SET FROM EDITOR: adapted drawn6c curve control"
+            }
+          ],
+          "to": {
+            "xIn": -48,
+            "yIn": -24,
+            "headingRad": 3.1416,
+            "provenance": "SET FROM EDITOR: adapted drawn6 side point, aligned with flower0 and turned to face it"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "piecewise",
+        "ranges": [
+          {
+            "startT": 0,
+            "endT": 0.85,
+            "heading": {
+              "mode": "tangentReversed"
+            }
+          },
+          {
+            "startT": 0.85,
+            "endT": 1,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 1.471,
+              "toRad": 3.1416
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flower0Collect",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "toFlower0",
+          "kind": "path",
+          "timeoutS": 1.5,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -55.5,
+                "yIn": -24,
+                "headingRad": 3.1416,
+                "provenance": "SET FROM EDITOR: adapted drawn7 flower0 collection spot, 1.7 in clear of the flower foot"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": 3.1416
+          },
+          "speedFraction": 1,
+          "endCondition": {
+            "condition": "queueFull"
+          },
+          "expect": {
+            "collectFrom": "flower0",
+            "count": 4
+          }
+        },
+        {
+          "id": "loadFlower0",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "timeoutS": 3.6,
+          "args": {
+            "seconds": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "preAimAudience",
+      "kind": "command",
+      "name": "aim",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "spin": true
+      }
+    },
+    {
+      "id": "toAudienceShot",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadAudienceTransit",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 2
+        },
+        {
+          "id": "intakeAudienceTransit",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 2
+        },
+        {
+          "id": "depollinatorHome",
+          "kind": "command",
+          "name": "depollinatorHome"
+        },
+        {
+          "id": "flower0ToAudience",
+          "kind": "path",
+          "timeoutS": 6,
+          "segments": [
+            {
+              "kind": "bezier",
+              "from": "current",
+              "control": [
+                {
+                  "xIn": -19.4,
+                  "yIn": -37.7,
+                  "provenance": "SET FROM EDITOR: adapted drawn8c curve control"
+                }
+              ],
+              "to": {
+                "xIn": -13.5,
+                "yIn": -60,
+                "headingRad": 1.8298,
+                "provenance": "SET FROM EDITOR: adapted drawn8 audience shot point, recentred from (58.5, 12.0)"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "piecewise",
+            "ranges": [
+              {
+                "startT": 0,
+                "endT": 0.15,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": 3.1416,
+                  "toRad": 2.71
+                }
+              },
+              {
+                "startT": 0.15,
+                "endT": 1,
+                "heading": {
+                  "mode": "tangentReversed"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "volleyAudienceFinal",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 3.6,
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "stopAll",
+      "kind": "command",
+      "name": "stopAll"
+    }
+  ]
+}
