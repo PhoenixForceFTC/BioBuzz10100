@@ -12,7 +12,7 @@ import com.qualcomm.robotcore.hardware.Servo;
  *
  * <p>Software can only make the commands identical. Positional servos pick their own speed with their
  * internal controller, so equal speed also needs equal Axon programmer settings on both servos
- * (PWM Power, Soft Start, travel, neutral, direction); see doc/SoftwareConfiguration.md.
+ * (PWM Power, Soft Start, travel, neutral, direction); see doc/Hardware.md.
  */
 public final class PairedServos {
     private final Servo first, second;

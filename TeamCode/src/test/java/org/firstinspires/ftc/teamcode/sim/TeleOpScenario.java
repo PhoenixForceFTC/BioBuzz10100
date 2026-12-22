@@ -23,7 +23,7 @@ final class TeleOpScenario {
                 (hardware.cameraAdapter == null || !hardware.cameraAdapter.invertedNormal
                         ? "Physical convention: inverted Limelight mount (camera-side Rz(pi) on SimLoop), target +Z into print, upright stickers\n"
                         : "TEST-ONLY inverted target normal (camera-side Rz(pi), target-side Rx(pi)); robot must reject\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        runner = OpModeRunner.forTeamClass("org.firstinspires.ftc.teamcode." + opMode, hardware.map)
+        runner = OpModeRunner.forTeamClass(className(opMode), hardware.map)
                 .teamPackages("org.firstinspires.ftc.teamcode.", "com.seattlesolvers.solverslib.", "com.pedropathing.")
                 .tickSeconds(tickSeconds).initLoopTicks(initTicks).activeTicks(activeTicks)
                 .failOnOpModeThreads(true)
@@ -36,6 +36,13 @@ final class TeleOpScenario {
             trace.sample(hardware, model, dt, (RecordingTelemetry) runner.opMode().telemetry);
             observer.accept(trace.samples.get(trace.samples.size() - 1));
         });
+    }
+
+    /** Fully qualified class of a short OpMode name; "sim." names are the test-only wrappers in this package. */
+    private static String className(String opMode) {
+        String team = "org.firstinspires.ftc.teamcode.";
+        if (opMode.startsWith("sim.")) return team + opMode;
+        return team + (opMode.endsWith("MecanumTeleOp") ? "opmodes.teleop." : "opmodes.test.") + opMode;
     }
 
     void run() throws IOException {

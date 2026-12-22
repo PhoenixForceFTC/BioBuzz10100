@@ -17,7 +17,7 @@
     "expandedIn": {
       "lengthIn": 17.199881889764,
       "widthIn": 12.625984251969,
-      "provenance": "MEASURED (team, 2026-11-29): same depollinator-up envelope as startIn. Zenith validates every step, including the start, against this one static box and has one shared centreOfRotationIn. The deployed depollinator reaches 357.283 mm ahead of the Pinpoint centre (542.458 mm total, 105.581 mm more than this box); it is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn and drawn by the in-repo planner, but it is deliberately NOT in expandedIn because that would over-check every start by 105.581 mm. Deploy only after leaving the wall and re-check the deployed envelope on the field; see doc/ZenithGuide.md."
+      "provenance": "MEASURED (team, 2026-11-29): same depollinator-up envelope as startIn. Zenith validates every step, including the start, against this one static box and has one shared centreOfRotationIn. The deployed depollinator reaches 357.283 mm ahead of the Pinpoint centre (542.458 mm total, 105.581 mm more than this box); it is recorded in shooter.robotGeometry.footprintIn.deployedFrontIn and drawn by the in-repo planner, but it is deliberately NOT in expandedIn because that would over-check every start by 105.581 mm. Deploy only after leaving the wall and re-check the deployed envelope on the field; see doc/Autonomous.md."
     },
     "centreOfRotationIn": {
       "xIn": -1.309586614173,
@@ -373,7 +373,7 @@
       "ledger": {
         "launches": 4
       },
-      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is FallbackAutoController.FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is PlannerVolley.DEFAULT_FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
     },
     {
       "name": "feedStop",
@@ -406,7 +406,7 @@
       "ledger": {
         "launches": 0
       },
-      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 0, the transfer stays stopped. UNMEASURED: whether a ball resting at the gate leaves when the gate opens with the flywheel spinning."
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. LEDGER: launches 0, the transfer stays stopped. UNMEASURED: whether a ball resting at the gate leaves when the gate opens with the flywheel spinning."
     },
     {
       "name": "gateClose",
@@ -863,7 +863,7 @@
       "ledger": {
         "launches": 4
       },
-      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is FallbackAutoController.FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is PlannerVolley.DEFAULT_FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
     },
     {
       "name": "prepareShotPreset",
@@ -912,7 +912,7 @@
       "ledger": {
         "launches": 0
       },
-      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 0, FROM JAVA: the only preset (AutonomousShotPresets.DIAGNOSTIC) is measured=false, so ShotCoordinator.updatePreset never authorizes a feed. Revisit when a measured preset exists (validate-autos fails until then)."
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. LEDGER: launches 0, FROM JAVA: the only preset (AutonomousShotPresets.DIAGNOSTIC) is measured=false, so ShotCoordinator.updatePreset never authorizes a feed. Revisit when a measured preset exists (validate-autos fails until then)."
     },
     {
       "name": "volley",
@@ -1011,7 +1011,7 @@
       "ledger": {
         "launches": 4
       },
-      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. Parity audit 2026-11-23 (doc/ZenithParityAudit.md): LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is FallbackAutoController.FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
+      "provenance": "Team Java command contract; durations are bounds. Physical motion/calibration unverified. LEDGER: launches 4 = capacity.max, SET BY HAND: a timed feed is taken to empty the queue (the volley default 2.5 s is PlannerVolley.DEFAULT_FEED_SECONDS, \"for every preload to leave\", UNMEASURED: first-ball and per-ball times); the season plugin launches at most what the robot holds, at the current target. The robot cannot count balls and the ledger cannot see a readiness timeout, SKIP or inhibit, so the preview shows the success path. A step's expect.count overrides it (exact count, or 0)."
     },
     {
       "name": "driveHold",

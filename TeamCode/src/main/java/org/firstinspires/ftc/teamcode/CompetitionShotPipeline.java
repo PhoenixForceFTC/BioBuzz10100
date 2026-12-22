@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import org.firstinspires.ftc.teamcode.opmodes.teleop.MecanumTeleOp;
+
 /**
  * Competition TeleOp's shot, feed, transfer and intake arbitration as one shared coordinator. {@link MecanumTeleOp}
  * drives it from the gamepads (RT aims the turret, hood/RPM always follow the shot table, RT + LT automatic fire,
@@ -18,7 +20,7 @@ package org.firstinspires.ftc.teamcode;
  * </ol>
  */
 public final class CompetitionShotPipeline {
-    /** Idle flywheel output RPM when no calibrated automatic solution is available (3000 since 2026-11-19, was 3500). */
+    /** Idle flywheel output RPM when no calibrated automatic solution is available. */
     public static final double FLYWHEEL_IDLE_RPM = 3000.0;
     /** Competition TeleOps and planner autos regulate the flywheel with bang-bang + feedforward fusion. */
     public static final TurretSubsystem.ShooterController FLYWHEEL_CONTROLLER =

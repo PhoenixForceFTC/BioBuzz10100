@@ -22,7 +22,7 @@ function fixture(t) {
   const pollen='autos/pollen-navigation-test.auto.json', archived='autos/old/pollen-navigation-test.auto.json';
   if (!fs.existsSync(path.join(root,pollen))) {
     fs.copyFileSync(path.join(root,archived),path.join(root,pollen));
-    const wrapper=path.join(root,'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenAuto.java');
+    const wrapper=path.join(root,'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/autonomous/PollenAuto.java');
     fs.writeFileSync(wrapper,fs.readFileSync(wrapper,'utf8').replace(/^@Disabled\r?\n/m,''));
   }
   // Fixture imports public CLI code from the pinned repository dependency, not a mutable copied package.
@@ -189,7 +189,7 @@ test('catalog/Java resource mismatch and runtime/CLI pin changes are refused',t=
   root=fixture(t); robot=read(root,'autos/robot.json'); robot.kinematics.follower.version='other'; write(root,'autos/robot.json',robot);
   assert.throws(()=>validateTeam(root),/Pinned/);
 });
-// ---- Planner piece model (doc/ZenithParityAudit.md, 2026-11-23): the editor's ledger must model every Java command
+// ---- Planner piece model: the editor's ledger must model every Java command
 // that feeds the shooter, must not turn an intake step's collect count into a launch, and must read queue conditions.
 const {ledgerReport}=require('./zenith-ledger.cjs');
 function editRobot(root,edit) { const robot=read(root,'autos/robot.json'); edit(robot); write(root,'autos/robot.json',robot); }

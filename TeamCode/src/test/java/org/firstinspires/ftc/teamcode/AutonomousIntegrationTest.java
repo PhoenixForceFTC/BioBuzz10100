@@ -844,7 +844,7 @@ public class AutonomousIntegrationTest {
         assertEquals(0,power("transfer_motor_1"),0);
         set("intakeForce"); set("stopAll"); tick(.02); assertEquals(0,power("intake_motor"),0);
     }
-    // ---- TeleOp parity (doc/ZenithParityAudit.md, 2026-11-23): the auto's gate/transfer/intake requests go through
+    // ---- TeleOp parity: the auto's gate/transfer/intake requests go through
     // CompetitionShotPipeline.feed, the competition TeleOp's own arbitration, instead of a separate copy. ----
     @Test public void intakeOnIsTeleOpsAutomaticCollectionThatPausesWhileShootingOrInhibited() {
         set("loadOn"); set("intakeOn"); tick(.02);

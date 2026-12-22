@@ -48,9 +48,9 @@ public final class PlannerRobot {
     /** Intake power scale (the planner's T.INTAKE_POWER). */
     public double intakePowerScale = 1.0;
     /** Default feed time for legacy {@link #startShoot()} (the planner's T.FEED_SECONDS). */
-    public double feedSeconds = FallbackAutoController.FEED_SECONDS;
+    public double feedSeconds = PlannerVolley.DEFAULT_FEED_SECONDS;
     /** Default ready timeout for legacy {@link #startShoot()} (the planner's T.READY_TIMEOUT_S). */
-    public double readyTimeoutSeconds = FallbackAutoController.SPIN_UP_TIMEOUT_SECONDS;
+    public double readyTimeoutSeconds = PlannerVolley.DEFAULT_READY_TIMEOUT_SECONDS;
 
     public final PedroDrive drive;
     public final IntakeSubsystem intake;
@@ -292,7 +292,7 @@ public final class PlannerRobot {
         shotNote = "";
         volley.start(now(), feedSeconds, readyTimeoutSeconds, onTimeout, waitForReady);
     }
-    /** Legacy Shoot: the fallback auto's continuous feed for feedSeconds, readiness bypassed. */
+    /** Legacy Shoot: continuous feed for feedSeconds, readiness bypassed. */
     public void startShoot() {
         startShot(false, feedSeconds, readyTimeoutSeconds, PlannerVolley.TimeoutAction.FIRE, After.KEEP);
     }

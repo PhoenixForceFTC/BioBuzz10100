@@ -11,7 +11,7 @@ Software updates only: code and Zenith autos to the Control Hub. It does not upd
 
 - **Ask before touching the robot.** Installing restarts the Robot Controller app. Before any `adb` or install command, confirm with the user that the robot is powered, the Hub is reachable, and nobody is in a match queue or about to drive. Building and checking are always safe to run without asking.
 - **Ask before changing Wi-Fi.** Joining the Hub's network disconnects the laptop from its normal one. On Windows `tools/deploy.ps1` does the switch for you and switches back; on a Mac the user joins the Hub network themselves.
-- **Never set `PedroConfiguration.TUNING_VERIFIED` to `true`.** That is a human decision backed by measured results (`doc/TuningVerificationChecklist.md`). Only report its value.
+- **Never set `PedroConfiguration.TUNING_VERIFIED` to `true`.** That is a human decision backed by measured results (`doc/Tuning.md`). Only report its value.
 - **Never commit, push, tag or open a PR unless the user asks.** Offer it at the end.
 - **Never use Sloth hot reload for autos.** Auto JSON files are APK assets and need a full install.
 - **No installs close to a match.** If the user says a match is imminent, say so and let them decide.
@@ -55,13 +55,13 @@ Then build and test (use `./gradlew.bat` on Windows):
 ./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
 ```
 
-Report the unit-test count and any failure. The SimLoop suite (`:TeamCode:simTeleOpTest`) is not part of preflight; three of its tests failed on `V1` before these changes (see `doc/TeleOpVerificationMatrix.md` for current status).
+Report the unit-test count and any failure. The SimLoop suite (`:TeamCode:simTeleOpTest`) is optional and not part of preflight.
 
 If validation fails, read the error. Common ones: a condition wait needs `timeoutS`; `Java/robot.json registry names disagree` (a command is in only one of `AutonomousCommands.java` and `autos/robot.json`); `Zenith outputs are stale` (run `zenith:deploy`). Never edit `TeamCode/src/main/assets/autos/` or `zenith/generated/` by hand; they are overwritten.
 
 ## Step 3: Check the gate
 
-Read `PedroConfiguration.TUNING_VERIFIED` (it has been `true` since 2026-11-21, set on the team's instruction without the checklist results being recorded; say so if asked). If it is `false`, tell the user every Zenith auto and the Pollen test will refuse to START (*"Measure and verify PedroConfiguration before running autonomous"*). When the flag is `false`, only `00 Raw Forward 13 in (no Pedro)` (`RawForwardAutonomous`, no Pedro) can run; the generated `new-auto` and `new-auto-4` routines and the Pollen test are also in the codebase. Installing is still fine; do not change the flag.
+Read `PedroConfiguration.TUNING_VERIFIED` (it has been `true` since 2026-11-21, set on the team's instruction without the checklist results being recorded; say so if asked). If it is `false`, tell the user every Zenith auto will refuse to START (*"Measure and verify PedroConfiguration before running autonomous"*). When the flag is `false`, only `00 Raw Forward 13 in (no Pedro)` (`RawForwardAutonomous`, no Pedro) can run. Installing is still fine; do not change the flag.
 
 ## Step 4: Install (after the user confirms the robot is ready)
 
@@ -112,4 +112,4 @@ Ask the user to check, and report only what they tell you:
 
 ## Report format
 
-Finish with a short summary: what changed and the verdict from Step 1; each preflight command and its result; the `TUNING_VERIFIED` value; what was installed and how (or that it was not, and why); what the user still has to verify on the robot; anything untested. Cross-reference `doc/ZenithGuide.md` and `doc/TuningVerificationChecklist.md` where they exist on the branch.
+Finish with a short summary: what changed and the verdict from Step 1; each preflight command and its result; the `TUNING_VERIFIED` value; what was installed and how (or that it was not, and why); what the user still has to verify on the robot; anything untested. See `doc/Autonomous.md` and `doc/Tuning.md` for background.

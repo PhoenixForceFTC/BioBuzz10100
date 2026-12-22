@@ -139,10 +139,10 @@ class MechanismsSimTest {
 
     @Test void benchActualOpModeStartsAndStopsSafely() throws Exception {
         BioBuzzSimHardware h = new BioBuzzSimHardware().withIntake().withTransfer().withTurret();
-        double savedRpm = org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.TARGET_RPM;
+        double savedRpm = org.firstinspires.ftc.teamcode.opmodes.test.IntakeShooterTestOpMode.TARGET_RPM;
         try {
             double baseRpm = Math.round(savedRpm);
-            org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.TARGET_RPM = baseRpm;
+            org.firstinspires.ftc.teamcode.opmodes.test.IntakeShooterTestOpMode.TARGET_RPM = baseRpm;
             TeleOpScenario s = new TeleOpScenario("bench", "IntakeShooterTestOpMode", h, .02, 160, 100,
                     (p,t,a,b) -> {
                 boolean active = p == OpModePhase.ACTIVE;
@@ -166,7 +166,7 @@ class MechanismsSimTest {
             assertEquals(0, h.intake.getPower()); assertEquals(0, h.flywheel.getPower());
             assertEquals(0, h.transfer1.getPower()); assertEquals(.5, h.gate.getPosition());
         } finally {
-            org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.TARGET_RPM = savedRpm;
+            org.firstinspires.ftc.teamcode.opmodes.test.IntakeShooterTestOpMode.TARGET_RPM = savedRpm;
         }
     }
 
@@ -281,13 +281,13 @@ class MechanismsSimTest {
     @Test void benchFusionControllerSpinsUpHoldsAndFeedsThroughActualOpMode() throws Exception {
         BioBuzzSimHardware h = new BioBuzzSimHardware().withIntake().withTransfer().withTurret();
         assertEquals(ShooterVelocityTuning.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND,
-                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND, 0);
+                org.firstinspires.ftc.teamcode.opmodes.test.IntakeShooterTestOpMode.FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND, 0);
         assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KS,
-                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.FUSION_KS, 0);
+                org.firstinspires.ftc.teamcode.opmodes.test.IntakeShooterTestOpMode.FUSION_KS, 0);
         assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KV,
-                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.FUSION_KV, 0);
+                org.firstinspires.ftc.teamcode.opmodes.test.IntakeShooterTestOpMode.FUSION_KV, 0);
         assertEquals(ShooterVelocityTuning.INITIAL_FUSION_KP,
-                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.FUSION_KP, 0);
+                org.firstinspires.ftc.teamcode.opmodes.test.IntakeShooterTestOpMode.FUSION_KP, 0);
         TeleOpScenario s = new TeleOpScenario("bench-fusion", "IntakeShooterTestOpMode",
                 h, .02, 160, 300, (p,t,a,b) -> {
             boolean active = p == OpModePhase.ACTIVE;
@@ -314,7 +314,7 @@ class MechanismsSimTest {
             assertTrue(s.trace.at(OpModePhase.ACTIVE, tick).telemetry.contains("Fusion zone / power : BANG-BANG | +100%"),
                     s.diagnostic());
         double targetTicksPerSecond = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
-                org.firstinspires.ftc.teamcode.IntakeShooterTestOpMode.TARGET_RPM);
+                org.firstinspires.ftc.teamcode.opmodes.test.IntakeShooterTestOpMode.TARGET_RPM);
         double readyToleranceTicksPerSecond = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
                 org.firstinspires.ftc.teamcode.TurretSubsystem.SHOOTER_READY_TOLERANCE_RPM);
         // RT released: the target drops to zero (coast), not to an idle speed.

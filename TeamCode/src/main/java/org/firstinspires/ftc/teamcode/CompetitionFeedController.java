@@ -1,9 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
 /**
- * Shared competition feed policy: CONTINUOUS only (2026-11-19). The staggered mode and its GP2 B toggle were
- * removed from competition TeleOp, so no staggered gate delay, timed feed window or recovery pause ever blocks
- * a competition shot. Once a feed is authorized, the gate-open and transfer commands are sent in the same loop,
+ * Shared competition feed policy: always continuous, so no gate delay, timed feed window or recovery pause ever
+ * blocks a competition shot. Once a feed is authorized, the gate-open and transfer commands are sent in the same loop,
  * with no gate delay: the transfer spins up while the gate swings.
  */
 public final class CompetitionFeedController {
@@ -13,7 +12,6 @@ public final class CompetitionFeedController {
     public static final double FEED_WINDOW_SECONDS = ShootingConfiguration.FEED_WINDOW_SECONDS;
     public static final double RECOVERY_SECONDS = ShootingConfiguration.RECOVERY_SECONDS;
     public static final double READY_STABLE_SECONDS = ShootingConfiguration.READY_STABLE_SECONDS;
-    private final StaggeredFeedTiming stage1Timing = new StaggeredFeedTiming();
 
     /** Coordinator whose continuous feed starts the gate and the transfer together. */
     public static FiringCoordinator firing() {
@@ -26,13 +24,12 @@ public final class CompetitionFeedController {
 
     /** Call before updating firing. Keeps the coordinator in continuous mode (configures it on the first call). */
     public void updateSelection(double now, FiringCoordinator firing) {
-        if (firing.configureFeedMode(now, true, FEED_WINDOW_SECONDS,
-                RECOVERY_SECONDS, READY_STABLE_SECONDS, true)) stage1Timing.reset();
+        firing.configureFeedMode(now, true, FEED_WINDOW_SECONDS, RECOVERY_SECONDS, READY_STABLE_SECONDS, true);
     }
 
     /** Call after updating firing, including idle/inhibited loops. Stage 1 runs for the whole feed. */
     public boolean feedStage1(double now, FiringCoordinator firing) {
-        return stage1Timing.feedStage1(now, firing);
+        return firing.feeding();
     }
 
     /** Closed-gate stage-1 run between timed shots; never true in continuous mode. */

@@ -22,8 +22,8 @@ public final class AutonomousCommands {
     /** What a finished volley leaves running: aim + spin, TeleOp's idle RPM, or everything stopped. */
     public enum VolleyAfter { KEEP, IDLE, OFF }
     /** Same defaults as the path planner's volley (T.FEED_SECONDS, T.READY_TIMEOUT_S). */
-    static final double VOLLEY_FEED_SECONDS = FallbackAutoController.FEED_SECONDS;
-    static final double VOLLEY_READY_TIMEOUT_SECONDS = FallbackAutoController.SPIN_UP_TIMEOUT_SECONDS;
+    static final double VOLLEY_FEED_SECONDS = PlannerVolley.DEFAULT_FEED_SECONDS;
+    static final double VOLLEY_READY_TIMEOUT_SECONDS = PlannerVolley.DEFAULT_READY_TIMEOUT_SECONDS;
     /** Default bounded wait for the slide and the mid-route tag relocalization (s). */
     static final double SLIDE_TIMEOUT_SECONDS = 5, RELOCALIZE_TIMEOUT_SECONDS = 3;
     private TargetSide selectedSide; // last target latched by select(); null until the first selection

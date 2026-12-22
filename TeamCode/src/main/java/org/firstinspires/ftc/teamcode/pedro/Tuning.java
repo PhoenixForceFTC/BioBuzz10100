@@ -14,7 +14,7 @@ import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
 /**
  * Pedro web tuner procedures for V1. With the robot connected, open http://192.168.43.1:10158
  * and run them in order: Mecanum, Pinpoint, Foresight, Tests. Each step runs as a temporary
- * "Pedro Tuning" OpMode; Driver Station STOP ends it. See doc/Autonomous.md.
+ * "Pedro Tuning" OpMode; Driver Station STOP ends it. See doc/Tuning.md.
  *
  * The procedures use V1's subsystems through {@link PedroTuningHardware}, never Pedro's revhub
  * Mecanum/Pinpoint classes, so results match how {@code PedroDrive} drives autonomous.

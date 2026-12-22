@@ -6,6 +6,7 @@ const ASSETS = 'TeamCode/src/main/assets/autos/';
 const GENERATED = 'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/';
 const MANIFEST = ASSETS + 'deployment-manifest.json';
 const JAVA = 'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/';
+const POLLEN_WRAPPER = JAVA + 'opmodes/autonomous/PollenAuto.java';
 const WAIVER_CODE = /^[A-Z][A-Z0-9_]*$/;
 /** The routine name a project-relative auto path belongs to, or null for non-routine findings files. */
 function routineNameOf(file) {
@@ -77,7 +78,7 @@ function registrations(source, pattern, stop) {
   return new Map(starts.map((m,i)=>[m[1],source.slice(m.index,i+1<starts.length ? starts[i+1].index : end < 0 ? undefined : end)]));
 }
 /**
- * What each command does with game pieces, read from its Java factory (doc/ZenithParityAudit.md): `feeds` (opens the
+ * What each command does with game pieces, read from its Java factory: `feeds` (opens the
  * gate or runs a feed toward the flywheel), `intake` ('collect' or 'reverse'), and whether it feeds through a shot
  * preset. Conditions that read the transfer's queue sensor are `queueConditions`.
  */
@@ -133,7 +134,7 @@ function checkPieceModel(root, robot) {
     if (condition && condition.ledger === undefined)
       problems.push('condition '+name+' reads the queue sensor in Java but has no ledger reading, so a branch on it always takes its then side in the preview');
   }
-  if (problems.length) throw Error('Planner piece model incomplete (autos/robot.json; see doc/ZenithParityAudit.md):\n  '+problems.join('\n  '));
+  if (problems.length) throw Error('Planner piece model incomplete (autos/robot.json):\n  '+problems.join('\n  '));
 }
 function walk(value, visit, location='steps') {
   if (!value || typeof value !== 'object') return;
@@ -232,8 +233,8 @@ function validateTeam(root) {
   const waivers=validateWaivers(routines,names);
   const reserved=routines.reserved;
   if (Object.keys(reserved).length !== 1 || reserved['pollen-navigation-test']?.profile !== 'POLLEN_TEST'
-      || reserved['pollen-navigation-test'].wrapper !== JAVA+'PollenAuto.java' || reserved['pollen-navigation-test'].group !== 'Test') throw Error('Reserved pollen test wrapper/profile must be retained');
-  const wrapper=read(root,JAVA+'PollenAuto.java').toString();
+      || reserved['pollen-navigation-test'].wrapper !== POLLEN_WRAPPER || reserved['pollen-navigation-test'].group !== 'Test') throw Error('Reserved pollen test wrapper/profile must be retained');
+  const wrapper=read(root,POLLEN_WRAPPER).toString();
   if (!wrapper.includes('BioBuzzRobot.pollenTest()') || !wrapper.includes('group = "Test"')) throw Error('Pollen wrapper hardware/group changed');
   // The pollen routine may be archived in autos/old, but only while its Driver Station entry is hidden (and vice versa).
   if (names.includes('pollen-navigation-test') === /^@Disabled\b/m.test(wrapper))
@@ -325,7 +326,7 @@ async function planTeamDeploy(root) {
   for (const file of fs.readdirSync(inside(root,'autos/field')).filter(f=>f.endsWith('.field.json')).sort())
     copy('autos/field/'+file,ASSETS+file);
   copy('autos/routines.json',ASSETS+'routines.json');
-  for (const file of ['zenith.json','package-lock.json',JAVA+'PollenAuto.java']) sources.set(file,digest(read(root,file)));
+  for (const file of ['zenith.json','package-lock.json',POLLEN_WRAPPER]) sources.set(file,digest(read(root,file)));
   const previous=fs.existsSync(inside(root,MANIFEST)) ? json(root,MANIFEST) : {outputs:{}};
   function managed(file) {
     if (!(file.startsWith(ASSETS) && /^[a-z0-9-]+(?:\.auto|\.field)?\.json$/.test(file.slice(ASSETS.length)))

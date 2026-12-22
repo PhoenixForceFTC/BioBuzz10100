@@ -3,8 +3,7 @@ name: CI
 # Runs on every pull request and on pushes to the team branch. It repeats the checks the team already runs by hand:
 #   Zenith: npm run zenith:validate / zenith:test / zenith:check
 #   Android: ./gradlew :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
-# Not included on purpose: the SimLoop suite (:TeamCode:simTeleOpTest). Three of its tests fail on V1 today, so adding it
-# would make every run red. Add it once those are triaged (see doc/TeleOpVerificationMatrix.md for current status).
+# Not included on purpose: the SimLoop suite (:TeamCode:simTeleOpTest), which is an optional local check.
 
 on:
   pull_request:

@@ -36,7 +36,7 @@ public final class ShooterVelocityTuning {
     // same day's earlier kV 0.00036136164133738, kP 0.0015 and 60 ticks/s threshold, and before that kS 0.04,
     // kV 0.000378, kP 0.0021). Three 3230 RPM volleys at about 12.4 V dipped to 3031-3061 RPM.
     // Earlier history: kS and kP were team-tuned in the Intake + Index + Shooter bench test
-    // November 20, 2026 at about 14 V (procedure in doc/ShooterVelocityTuning.md). kV was refit
+    // November 20, 2026 at about 14 V (procedure in doc/Tuning.md). kV was refit
     // December 7, 2026 from free speed (6154 RPM at 13.6 V and 5350 RPM at 11.75 V) plus the
     // 3000 RPM hold; that earlier fit implied about 5440 motor RPM at the 12 V reference.
     // PIDF F and the headroom estimate use the reported installed-speed fit (4700 flywheel RPM

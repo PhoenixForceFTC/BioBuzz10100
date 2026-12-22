@@ -1,6 +1,6 @@
 // Headless planner ledger: what the Zenith editor's ledger panel shows for each routine (pieces held, launched,
-// collected, hive tips, branch readings), without the desktop app, plus the team checks the editor cannot make
-// (doc/ZenithParityAudit.md). Usage: npm run zenith:ledger [-- <auto path or name> ...]  (default: every autos/*.auto.json)
+// collected, hive tips, branch readings), without the desktop app, plus the team checks the editor cannot make.
+// Usage: npm run zenith:ledger [-- <auto path or name> ...]  (default: every autos/*.auto.json)
 const fs=require('node:fs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');

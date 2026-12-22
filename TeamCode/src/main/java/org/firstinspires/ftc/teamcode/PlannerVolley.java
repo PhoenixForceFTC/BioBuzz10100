@@ -15,6 +15,11 @@ public final class PlannerVolley {
     /** What to do when the robot is not ready within the ready timeout. */
     public enum TimeoutAction { FIRE, SKIP }
 
+    /** Default continuous feed time for a full queue to leave (s). */
+    public static final double DEFAULT_FEED_SECONDS = 2.5;
+    /** Default longest wait for turret / hood / RPM readiness (s). */
+    public static final double DEFAULT_READY_TIMEOUT_SECONDS = 3.0;
+
     private Phase phase = Phase.IDLE;
     private TimeoutAction onTimeout = TimeoutAction.FIRE;
     private double started, feedStarted, feedSeconds, readyTimeoutSeconds;

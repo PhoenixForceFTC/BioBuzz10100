@@ -12,7 +12,7 @@ import com.pedropathing.math.Vector2D;
  */
 public final class PedroConfiguration {
     private PedroConfiguration() {}
-    // Set true on 2026-11-21 on the team's instruction. The checks in doc/TuningVerificationChecklist.md were NOT
+    // Set true on 2026-11-21 on the team's instruction. The checks in doc/Tuning.md were NOT
     // recorded before this change: no measured results are on file. Set back to false to restore the START gate.
     public static final boolean TUNING_VERIFIED = true;
     public static final double INCHES_PER_METER = 1 / .0254;

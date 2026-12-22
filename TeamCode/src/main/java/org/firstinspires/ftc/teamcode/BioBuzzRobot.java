@@ -62,7 +62,7 @@ public final class BioBuzzRobot implements ZenithRobot {
     public static final double START_POSE_WAIT_SECONDS = 1.5;
     /**
      * Seed the authored start pose, refine it from hive tags during INIT and correct the aiming pose from
-     * tags during the route (doc/MatchAutonomousPlanCycle.md). False restores odometry-only autonomous.
+     * tags during the route. False restores odometry-only autonomous.
      */
     public static final boolean TAG_RELOCALIZATION_ENABLED = true;
     final AutoStartRelocalization relocalization = new AutoStartRelocalization();

@@ -41,7 +41,7 @@ public final class TransferController {
     }
     /**
      * {@code feedStage1} false holds stage 1 off during a feed; the shared shot policy
-     * ({@link StaggeredFeedTiming}) passes true for every feed. Loading behavior is unchanged.
+     * passes true for every feed. Loading behavior is unchanged.
      */
     public void update(double now, boolean sensorHigh, boolean feed, boolean pause, boolean feedStage1) {
         update(now, sensorHigh, feed, pause, feedStage1, false);

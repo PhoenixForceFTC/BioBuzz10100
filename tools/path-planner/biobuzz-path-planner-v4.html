@@ -473,7 +473,7 @@
     <h4>5 · Generated OpMode — one file, one loop</h4>
     <ul>
       <li>All movement, actions, code and waits run from ONE <code>while (opModeIsActive())</code> loop. Each planner step is a <code>case</code> in <code>runStep()</code>; the next starts when it returns true. <code>stage</code> = steps started so far.</li>
-      <li>Pedro&nbsp;3 follows the repo's auto rules: <code>AutoPoseHandoff</code> is cleared in INIT and saved every loop, the auto stops at <code>PedroConfiguration.MAX_AUTONOMOUS_SECONDS</code>, and it stops if the Pinpoint pose stays stale for <code>FallbackAutoController.POSE_LOSS_SECONDS</code>. Volley / Shoot steps stop the drive with the motors on brake while shooting (<code>T.BRAKE_WHILE_SHOOTING</code>), like the fallback auto; between other steps Pedro holds the last path's end point.</li>
+      <li>Pedro&nbsp;3 follows the repo's auto rules: <code>AutoPoseHandoff</code> is cleared in INIT and saved every loop, the auto stops at <code>PedroConfiguration.MAX_AUTONOMOUS_SECONDS</code>, and it stops if the Pinpoint pose stays stale for <code>PedroDrive.LOCALIZATION_GRACE_SECONDS</code>. Volley / Shoot steps stop the drive with the motors on brake while shooting (<code>T.BRAKE_WHILE_SHOOTING</code>); between other steps Pedro holds the last path's end point.</li>
       <li>Use <code>follower</code>, <code>robot</code> (e.g. <code>robot.setIntake(1)</code>, <code>robot.startShoot(3)</code>), <code>telemetry</code>, <code>stepTimer</code>, <code>P(x, y, deg)</code> and <code>progress()</code> in your own code.</li>
       <li>A route becomes one Pedro path (<code>Paths.path(...)</code> in Pedro&nbsp;3, a PathChain in Pedro&nbsp;2); <b>through</b> steps become a chain of cubic Beziers matching the preview.</li>
     </ul>
@@ -635,8 +635,8 @@ const TUNE_DEFS = [].concat(
     ['RPM_TOLERANCE', 'Ready tolerance (rpm)', 'num', 50, 5, CLASSIC],
   ]),
   TD('Shot readiness', [
-    // Same rule as the fallback auto: feed on READY, or on this timeout once the turret is homed.
-    ['READY_TIMEOUT_S', 'Ready timeout (s)', 'num', 3.0, 0.1, null, 'FallbackAutoController.SPIN_UP_TIMEOUT_SECONDS'],
+    // Feed on READY, or on this timeout once the turret is homed.
+    ['READY_TIMEOUT_S', 'Ready timeout (s)', 'num', 3.0, 0.1, null, 'PlannerVolley.DEFAULT_READY_TIMEOUT_SECONDS'],
   ]),
   TD('Hood (distance model)', [
     ['HOOD_SLOPE', 'Hood per inch', 'num', -0.00309, 0.0001, CLASSIC],
@@ -662,8 +662,8 @@ const TUNE_DEFS = [].concat(
     ['FEED_PER_BALL_S', 'Feed time per ball (s)', 'num', 0.30, 0.01, CLASSIC],
     ['GATE_CLOSE_DELAY_S', 'Feed stop \u2192 gate close (s)', 'num', 0.05, 0.01, CLASSIC],
     ['TRANSFER_POWER', 'Transfer power', 'num', 0.7, 0.05, CLASSIC],
-    // Pedro 3: the fallback auto's continuous feed (GateSubsystem + CompetitionFeedController timing).
-    ['FEED_SECONDS', 'Feed time per shot (s)', 'num', 2.5, 0.1, V3, 'FallbackAutoController.FEED_SECONDS'],
+    // Pedro 3: continuous feed (GateSubsystem + CompetitionFeedController timing).
+    ['FEED_SECONDS', 'Feed time per shot (s)', 'num', 2.5, 0.1, V3, 'PlannerVolley.DEFAULT_FEED_SECONDS'],
   ]),
   TD('Limelight', [
     // Pedro 3: refine the start pose from hive tags in INIT and correct the aiming pose during the route.
@@ -738,7 +738,7 @@ function repoShot(d){
   return null;
 }
 // distance -> flywheel rpm / hood, same model the generated robot code uses for the current target.
-// Pedro 3 with no aim point yet (dist not finite) uses the fallback auto's preload settings.
+// Pedro 3 with no aim point yet (dist not finite) uses the default preload settings.
 function shotInfo(dist){
   if (isV3()){
     const r = Number.isFinite(dist) ? repoShot(dist) : null;
@@ -3528,7 +3528,7 @@ function stepCase(st, i){
         break;
       case 'shoot':
       case 'volley': {
-        // Pedro 3: stop the follower so the robot sits still on BRAKE for the shot (fallback auto rule)
+        // Pedro 3: stop the follower so the robot sits still on BRAKE for the shot
         // instead of Pedro's end-of-path hold driving on a vibrating pose. The next drive step resumes.
         const brake = '    if (T.BRAKE_WHILE_SHOOTING) drive.stop();   // zero drive power + BRAKE while shooting (no Pedro hold)';
         if (st.act === 'volley'){
@@ -3550,7 +3550,7 @@ function stepCase(st, i){
         const balls = Math.max(1, Math.round(st.balls));
         add('if (phase == 0) {');
         if (V3 && wait){
-          // Same rule as FallbackAutoController: feed on READY, or on timeout once the turret is homed;
+          // Same rule as PlannerVolley: feed on READY, or on timeout once the turret is homed;
           // an unhomed turret skips the shot.
           add('    boolean timedOut = stepTimer.seconds() > T.READY_TIMEOUT_S;');
           add('    boolean ready = !first && robot.ready();   // first call: new targets apply after this step');
@@ -4267,7 +4267,7 @@ function actCaseV3(st){
 
 
 // TeamCode classes the Pedro 3 export uses (imported when the OpMode is outside org.firstinspires.ftc.teamcode)
-const V3_REPO_CLASSES = ['AutoPoseHandoff', 'BioBuzzRobot', 'FallbackAutoController', 'PedroConfiguration', 'PedroDrive',
+const V3_REPO_CLASSES = ['AutoPoseHandoff', 'BioBuzzRobot', 'PedroConfiguration', 'PedroDrive',
   'PlannerRobot', 'PlannerVolley', 'RobotLoop', 'RobotShutdown', 'RobotStatusLights', 'TurretSubsystem'];
 
 function buildJavaV3(){
@@ -4345,7 +4345,7 @@ function buildJavaV3(){
   L.push(' * A/B test. Steps wait for a fresh, referenced Pinpoint pose. Like the');
   L.push(' * repo\'s autos it clears AutoPoseHandoff in INIT and saves the pose every loop for TeleOp, stops at');
   L.push(' * PedroConfiguration.MAX_AUTONOMOUS_SECONDS, and stops if the pose stays stale for');
-  L.push(' * FallbackAutoController.POSE_LOSS_SECONDS. Keep the robot still during INIT (Pinpoint IMU calibration,');
+  L.push(' * PedroDrive.LOCALIZATION_GRACE_SECONDS. Keep the robot still during INIT (Pinpoint IMU calibration,');
   L.push(' * turret homing and tag relocalization) with the slide fully down. In your own code use: follower, drive,');
   L.push(' * robot (PlannerRobot), telemetry, stepTimer, P(x, y, deg), H(deg), progress().');
   if (bigTurn) L.push(' * NOTE: a turn step is larger than 180 deg; hold() turns the short way, so split it into two turns.');
@@ -4502,7 +4502,7 @@ function buildJavaV3(){
   L.push('                    AutoPoseHandoff.save(alliance(), drive.sample());   // TeleOp can start from the last good pose');
   L.push('                } else if (poseSeen) {');
   L.push('                    if (Double.isNaN(poseLostSince)) poseLostSince = t;');
-  L.push('                    if (t - poseLostSince >= FallbackAutoController.POSE_LOSS_SECONDS) {');
+  L.push('                    if (t - poseLostSince >= PedroDrive.LOCALIZATION_GRACE_SECONDS) {');
   L.push('                        AutoPoseHandoff.clear();   // a pose from before a localization fault is not trustworthy');
   L.push('                        endReason = "FAULT: Pinpoint pose unavailable / stale; stopped";');
   L.push('                        break;');

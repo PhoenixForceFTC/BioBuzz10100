@@ -106,8 +106,8 @@ public class TurretSubsystem {
     // per-servo direction: opposite directions on a shared gear strip teeth. To reverse the turret,
     // change ROTATION_SERVO_DIRECTION_SIGN or this one constant, never one servo alone.
     public static final Servo.Direction ROTATION_SERVO_DIRECTION = Servo.Direction.FORWARD;
-    static final String[] ROTATION_SERVO_1_NAMES = {HW_ROTATION_SERVO_1, "turretServo1", "turret_left", "turret1"};
-    static final String[] ROTATION_SERVO_2_NAMES = {HW_ROTATION_SERVO_2, "turretServo2", "turret_right", "turret2"};
+    public static final String[] ROTATION_SERVO_1_NAMES = {HW_ROTATION_SERVO_1, "turretServo1", "turret_left", "turret1"};
+    public static final String[] ROTATION_SERVO_2_NAMES = {HW_ROTATION_SERVO_2, "turretServo2", "turret_right", "turret2"};
 
     // =========================================================================
     // REV THROUGH-BORE ENCODER V1 (QUAD PORT 1 VIA intake_motor, 122T TURRET : 40T ENCODER)

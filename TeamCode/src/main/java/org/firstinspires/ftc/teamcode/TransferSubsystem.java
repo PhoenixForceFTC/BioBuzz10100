@@ -153,7 +153,7 @@ public class TransferSubsystem {
         applyOutputs(now, feedBalls, pauseLoading, true);
     }
 
-    /** Cached-sensor update with the feed's stage-1 permission and the closed-gate stage-1 run (see StaggeredFeedTiming). */
+    /** Cached-sensor update with the feed's stage-1 permission and the closed-gate stage-1 run. */
     public void updateCached(double now, boolean feedBalls, boolean pauseLoading, boolean feedStage1,
                              boolean forceStage1Loading) {
         applyOutputs(now, feedBalls, pauseLoading, feedStage1, forceStage1Loading, false, false);

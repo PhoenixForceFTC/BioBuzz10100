@@ -20,7 +20,7 @@
   "reserved": {
     "pollen-navigation-test": {
       "profile": "POLLEN_TEST",
-      "wrapper": "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/PollenAuto.java",
+      "wrapper": "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/autonomous/PollenAuto.java",
       "group": "Test"
     }
   }

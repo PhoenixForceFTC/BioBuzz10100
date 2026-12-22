@@ -14,7 +14,7 @@ import static org.junit.Assert.*;
 
 /**
  * The planner-only model in autos/robot.json (what the Zenith editor's ledger and checks assume) against the Java
- * constants it is taken from, so the preview cannot silently drift from the robot (doc/ZenithParityAudit.md).
+ * constants it is taken from, so the preview cannot silently drift from the robot.
  * scripts/validate-autos.cjs separately fails a command that feeds the shooter with no launch model.
  */
 public class ZenithPlannerModelTest {

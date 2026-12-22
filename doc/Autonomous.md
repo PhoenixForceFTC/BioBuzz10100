@@ -1,103 +1,230 @@
-# Autonomous: Pedro Pathing v3, Ivy, and Zenith
+# Autonomous
 
-Every registered autonomous now extends Zenith's Ivy `AutoFromFile`. `BioBuzzRobot` connects the runtime to the existing hardware subsystems and `ShotCoordinator`. `WaypointFollower`, `CompetitionAutonomousController`, and `AutonomousStrategy` have been removed. The pollen navigator is an experiment in the **Test** group, separate from the real match routines.
+An auto is a JSON file in `autos/`, drawn in the **Zenith** editor. Deploying turns it into a Driver Station OpMode. Pedro Pathing drives the paths, Ivy runs the steps, and `BioBuzzRobot` connects both to the same subsystem code TeleOp uses.
 
-Use the [Zenith guide](ZenithGuide.md) to build, test and deploy a routine; it also has the complete action catalog. The [integration audit](ZenithIntegrationAudit.md) compares the code with the plan, official resources and current robot configuration. The [coverage ledger](ZenithFunctionCoverage.md) and [verification record](ZenithVerification.md) distinguish implemented software from pending editor and robot evidence. The original [implementation plan](ZenithAutonomousImplementationPlan.md) remains the acceptance specification.
+```
+Zenith editor -> autos/*.auto.json -> npm run zenith:deploy -> generated OpMode + APK assets -> full install
+```
 
-## Installed versions
+## Current routines
 
-| Component | Version / repository |
+All are in the Driver Station's **Generated** group. Each blue entry runs the red file mirrored, so editing the red file changes both.
+
+| Red (file in `autos/`) | Blue (`opmodes/autonomous`) | Route |
+| --- | --- | --- |
+| Red Upside (`red-upside`) | `BlueUpsideAutonomous` | Audience start, preload volley, two collections with far volleys |
+| Red Downside (`red-downside`) | `BlueDownsideAutonomous` | Far-side start, 3 s wait, preload volley, one collection and far volley |
+| Red 2.5 Tip (`red-2-5-tip`) | `Blue2Point5TipAutonomous` | Preload, garden, flower 1, flower 0, ending with an audience volley |
+| Red 3 Tip (`red-3-tip`) | `Blue3TipAutonomous` | 2.5 Tip plus one more collection and audience volley |
+| Red 2 Stable Tip (`red-2-stable-tip`) | `Blue2StableTipAutonomous` | 2.5 Tip, but the last volley is on the far side |
+| Red 2 Triple (`red2-triple`) | `Blue2TripleAutonomous` | 2.5 Tip variant with the last volley on the far side |
+| Red Drawn (`red-drawn`) | `BlueDrawnAutonomous` | Hand-drawn audience-start route (2026-12-21) |
+
+Also available, in the **Test** group: **00 Raw Forward 13 in (no Pedro)**, a slow straight drive using only the motors and Pinpoint. It is the fallback if Pedro is ever unusable.
+
+**Known limits.** No robot run of the blue mirrors is on record. Four routines (`red-2-5-tip`, `red-3-tip`, `red-2-stable-tip`, `red2-triple`) are estimated to run past the 29 s limit in the worst case, and two shoot from an approach the planner calls illegal; the team accepted those in `autos/routines.json`. `red-2-stable-tip` fires `volley-2` from 64.5 in, outside the measured 12-60 in table, which makes `AutoVolleyRangeTest` fail.
+
+## Every auto does this by itself
+
+- Homes the turret and zeroes the slide in INIT. The slide must start down.
+- Refines the start pose from hive tags in INIT when it can see them. **CHECK PLACEMENT** means the robot is not where the file says. Tag corrections continue during the route.
+- Stops everything at 29 s, on STOP, on an exception, or when the Pinpoint is lost.
+- Homes the turret and depollinator at the end (up to 1 s, never past 29.75 s).
+- Saves its final pose for TeleOp of the same alliance, valid for 60 s. After testing an auto, wait that out, restart the Robot Controller app or do a corner reset; otherwise TeleOp starts from a stale pose.
+
+A Pinpoint gap shorter than 0.25 s only brakes the wheels, then the path resumes. A longer gap with at least two failed reads ends the run as a FAULT.
+
+## Setup
+
+1. Node.js 22+, JDK 17 or 21, Android Studio. In the repo: `npm ci --ignore-scripts`.
+2. Zenith editor **v0.1.2** exactly ([release page](https://github.com/Horizon-36596/zenith/releases/tag/v0.1.2)). Open the repo root. It should list 52 commands and 28 conditions; reopen the project whenever `autos/robot.json` changes.
+
+Versions are pinned as a set: Zenith 0.1.2, Ivy 1.1.1, Pedro `3.0.0-20260828.185437-17`. Don't update one alone.
+
+## Coordinates
+
+- Inches from the field centre. **+X** is the audience's right, **+Y** is away from the audience.
+- Headings are radians, counter-clockwise from +X.
+- Place the **Pinpoint point**, not the middle of the box. With its back on the audience wall the robot is at y = -64.71; against a side wall it is 6.313 in away.
+- Draw routes for **Red**. Blue is the same file turned 180° about the centre: (x, y) becomes (-x, -y).
+- Every `aim`, `volley` and `selectTarget` needs `frame: AUTHORED`, or Blue aims at the wrong cell. `side: NEAREST` doesn't need it.
+
+A blue wrapper is a short Java class that names the red file and creates `new BioBuzzRobot(TurretSubsystem.Alliance.BLUE)`. Copy one from `opmodes/autonomous`. Only one mirror per routine is allowed.
+
+## Building a routine
+
+File names are lowercase kebab-case, and `name` inside the file must match. `title` is what the Driver Station shows.
+
+| Step | Use |
 | --- | --- |
-| Pedro core | `3.0.0-20260828.185437-17`, Sonatype snapshots |
-| Ivy Pedro adapter and core | `1.1.1`, Maven Central |
-| Zenith robot runtime | `v0.1.2`, JitPack |
-| Zenith CLI | `0.1.2`, npm, locked in package-lock.json |
-| Pedro web tuner | `com.pedropathing:tuning:1.0.1` (Sinister/Sloth from repo.dairy.foundation), revhub excluded |
+| `path` | Drive a line or curve. Slow it with `speedFraction`. Markers can start an action partway |
+| `command` | Run one action from the table below |
+| `wait` | Seconds, or `until` a condition |
+| `parallel` | Run steps together: `all`, `race` or `deadline` |
+| `sequence`, `branch` | Group steps; choose between two groups |
+| `transfer` | Bookkeeping for the preview only |
 
-These are the versions documented and tested together by [Zenith](https://github.com/Horizon-36596/zenith/blob/v0.1.2/robot/README.md). This Pedro v3 API uses `Paths`, `Pose`, and `Follower.follow`; v1/v2 examples using `PathChain` do not apply. Keep the exact Pedro version in TeamCode/build.gradle and autos/robot.json identical. The npm override pins patched Zod 4.6.6 for the CLI; it does not enter the APK.
+Rules that prevent most problems:
 
-## Before robot motion
+1. Give every path, blocking command and conditional wait a `timeoutS`, a little longer than the action's own limit.
+2. Never run two steps that use the same mechanism in one parallel group.
+3. Keep the worst case under 29 s, counting every timeout in full.
+4. Shoot from 12-60 in, measured from the turret pivot to the hive opening.
+5. Pre-aim with `aim` before the drive, so the turret and flywheel are ready on arrival.
+6. Stay 2 in off a wall before turning in place. Leave the wall before deploying the depollinator, which adds 4.16 in to the front. The editor does not check that extra length.
+7. End with `stopAll`. It stops outputs but not the routine, so put it last.
+8. Always follow `intakeForce` with `intakeOff`; it stays on.
 
-**Pedro tuning was measured on this robot (2026-11-19) but its verification checks are not on record.** `PedroConfiguration.TUNING_VERIFIED` has been `true` since 2026-11-21 (set on the team's instruction; the checks in [TuningVerificationChecklist.md](TuningVerificationChecklist.md) were not recorded). While it is `false`, all Pedro/Zenith autonomous routines refuse to start (the [fallback autonomous](#fallback-autonomous-no-pedro) does not use Pedro); set it back to `false` to restore that gate. On 2026-11-19 the Foresight dynamics, braking and gains in Java and robot.json were replaced with V1's own Foresight tuner runs (labeled `MEASURED`; the second run is current); from 2026-11-18 they had been copied from the master chassis. Since the second run, autos have no speed or wheel-power cap (`DEFAULT_PATH_SPEED_FRACTION` and `MAX_WHEEL_POWER` are 1): the tuner measured braking at full power and Foresight plans every stop from it, and the earlier 0.35 cap also capped braking power, so the robot overshot path ends and drove back. The second run reported only the near-path translational gains; the far-path gains keep the fixed 2.7066 ratio every earlier run produced. Pinpoint pod offsets and directions stay V1's own measurements. Camera and shooting calibration gates also remain active. Full-robot routines enabled with `BioBuzzRobot.TAG_RELOCALIZATION_ENABLED=true` refine the seeded start pose from raised hive tags during INIT (`CHECK PLACEMENT` warns on a large disagreement) and apply the same checked, 0.5 s-limited corrections during the route; `relocalize` refines the pose mid-route when a raised hive cell is in view. See [ZenithGuide.md](ZenithGuide.md) and [MatchAutonomousPlanCycle.md](MatchAutonomousPlanCycle.md#autonomous-tag-relocalization).
+### Volley
 
-Use **Test: Pedro Drive**, which initializes only the drive subsystem (four motors and Pinpoint). Keep the chassis stationary through calibration. Sticks command at most 0.2 power, A requests 12 inches forward from the current pose, B requests a 90-degree CCW hold, and X cancels. Stick movement cancels a running test. A/B use Ivy commands, have a five-second timeout, and stop on completion. This diagnostic deliberately allows testing before TUNING_VERIFIED is set.
+`volley` is TeleOp's RT + LT: aim, wait until ready, feed for a fixed time, then finish.
 
-Verify forward, left and CCW motion and the matching odometry signs, then measure Pedro's dynamics, braking and gains with the web tuner below. Update `PedroConfiguration` and the matching kinematics/follower values in autos/robot.json together. Robot footprint is measured front/rear/left (436.877 x 320.700 mm overall; right set symmetric 2026-11-30; the Pinpoint point is offset fore/aft but laterally centred; see [the checklist](TuningVerificationChecklist.md)), except the height, which is still a placeholder; the depollinator-deployed front is measured but deliberately stays out of the editor's static box. Set TUNING_VERIFIED only after low-speed path, hold, stop, and turn checks pass.
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `side` | `AUDIENCE` | `AUDIENCE`, `FAR` or `NEAREST` |
+| `frame` | `FIELD` | Use `AUTHORED` in match routines |
+| `seconds` | 2.5 | Feed time. The robot can't count balls |
+| `readyTimeoutSeconds` | 3 | Longest wait for ready |
+| `onTimeout` | `FIRE` | `FIRE` shoots anyway if the turret is homed; `SKIP` doesn't |
+| `after` | `KEEP` | `KEEP` aiming, `IDLE` at 3000 RPM, or `OFF` |
+| `yawTrimDeg`, `hoodTrimDeg`, `rpmTrim` | 0 | ±10°, ±5°, ±500 |
+| `latestStartS` | 0 | Latest match second to start feeding. 0 means 29 minus `seconds` |
 
-### Pedro web tuner
+```json
+{ "id": "preAim", "kind": "command", "name": "aim",
+  "args": { "side": "FAR", "frame": "AUTHORED", "spin": true } },
+{ "id": "volley1", "kind": "command", "name": "volley", "timeoutS": 5,
+  "args": { "side": "FAR", "frame": "AUTHORED", "seconds": 2.5, "readyTimeoutSeconds": 2, "after": "IDLE" } }
+```
 
-V1 includes [Pedro's AutoTune procedures](https://pedropathing.com/docs/pathing/tuning), adapted from master's `pedro/` package: `pedro/Tuning.java` registers them and `pedro/procedures/` holds them. Connect to the robot's Wi-Fi, open **http://192.168.43.1:10158**, and run them in this order. Each step starts a temporary **Pedro Tuning** OpMode; Driver Station STOP ends it, stops the wheels and reports nothing for that step.
+### Actions
 
-| Order | Procedure | What it needs | Where results go |
-| --- | --- | --- | --- |
-| 1 | Mecanum Tuner | Wheels off the floor; each motor spins at 0.5 power | `MecanumDrivetrain.LEFT/RIGHT_MOTOR_DIRECTION` (aborts if front and back disagree on a side) |
-| 2 | Pinpoint Tuner | Push forward, push left, then spin 180 degrees CCW by hand | `PinpointOdometry` pod directions and offsets in mm; compare with the measured pod geometry before replacing it |
-| 3 | Foresight Tuner | Lots of clear floor; drives at full power (default 48 in runs, 36 in braking runs) | `PedroConfiguration` constants, `create()` gains, and the `robot.json` values it prints |
-| 4 | Tests | Hold, line, curve, odometry and driving tests of the installed follower | Check before setting TUNING_VERIFIED |
+"Stays on" means the step ends at once but its effect lasts until something replaces it.
 
-All procedures use V1's own hardware through `PedroTuningHardware`, not Pedro's revhub classes. The tuning library itself has no Pedro core dependency, so the strictly pinned core above is unchanged. What this means for V1:
+| Action | What it does |
+| --- | --- |
+| **Collecting** | |
+| `intakeOn` / `intakeOff` | Automatic intake: stops when full, resumes when not. Stays on |
+| `loadOn` / `loadOff` | Let the transfer load the queue. Stays on |
+| `loadUntilFull` (`seconds`) | Intake and load until full or out of time |
+| `intakeForce` | Intake and transfer forward even when full. Stays on |
+| `intakeReverse`, `intakeSet` (`power`), `intakeRun` (`power`, `seconds`) | Other intake control |
+| `transferStop` | Stop the transfer until the next `loadOn` |
+| **Feeding** | |
+| `feedManual` (`seconds`) | Feed now, skipping readiness |
+| `feedStop` | Stop feeding, keep aiming |
+| `feedInhibit` / `feedResume` | Block all feeding / allow it again. Use `loadOn` to load again |
+| `gateOpen` (`seconds`) / `gateClose` | Gate only |
+| **Shooting** | |
+| `aim` (`side`, `frame`, `spin`) | Aim and spin up. Stays on |
+| `volley`, `shoot` (`seconds`) | `volley` as above. `shoot` has no ready timeout |
+| `selectTarget`, `aimOff`, `aimTrim` | Change cell, stop aiming, trim |
+| `prepareShotPreset`, `shootPreset` | Fixed setpoints. No measured preset exists, so they never feed |
+| **Turret, hood, flywheel by hand** | |
+| `turretHome`, `turretSetYaw`, `turretAdjustYaw`, `turretHold`, `waitTurretReady` | Yaw is counter-clockwise from robot-right, ±194.41° |
+| `hoodSet`, `hoodAdjust`, `hoodHome`, `waitHoodReady` | 0-30° of downward travel |
+| `flywheelSetRpm`, `flywheelSpinUp`, `flywheelIdle`, `flywheelStop` | 0-4700 flywheel RPM |
+| **Driving and position** | |
+| `driveHold`, `driveStop` | Hold a pose, or stop |
+| `setFieldPose` | Set a known pose, for example squared on a wall |
+| `relocalize` (`timeoutSeconds`) | Stop, look at a raised cell, correct the pose once |
+| **Other** | |
+| `depollinatorDeploy` / `depollinatorHome` | Wait on `depollinatorSettledEstimated` |
+| `slideRaise` / `slideLower`, `waitSlideSettled` | Shot blocker |
+| `lightsShow` (`color`, `seconds`) | One colour on all lights; handy while testing |
+| `limelightSetPipeline` | Only pipeline 0 is configured |
+| `collectPollen`, `pollenVisionEnable`, `pollenVisionDisable` | Pollen camera experiment |
+| `stopAll` | Stop every output |
 
-- The Foresight tuner drives V1's open-loop `MecanumDrivetrain` at full power and reads V1's `PinpointOdometry` (measured pod offsets/directions) through the same adapters as `PedroDrive`. Pedro's model wants full-power velocities; `PedroDrive` runs the same full power (`MAX_WHEEL_POWER` = 1).
-- V1 keeps BRAKE at zero power, while Pedro's stock mecanum floats while following. The tuner's coasting stop is therefore V1's braking stop, so natural deceleration is measured the way V1 autonomous actually slows.
-- Tests run the installed `PedroConfiguration` follower at `MAX_WHEEL_POWER` (1, no cap), matching match routines.
-- The Foresight tuner prints Java for `PedroConfiguration` and a JSON fragment for robot.json. Its two-step translational gain uses the lower gain below 2.5 inches of error and the higher one above. Zenith's sim models one gain, so robot.json takes the lower one. `PedroAdapterTest` checks that Java and robot.json agree.
+### Conditions
 
-The pinned Pedro snapshot normalizes a zero displacement inside ForesightV3's hold calculation. `PedroForesight` guards only that numerical case using a 0.0001-inch offset, below Pedro's translation deadband, and delegates the control calculations to Pedro. Regression tests exercise exact-position holds and in-place turns.
+For `wait` and `branch`:
 
-## Author and deploy match routines
+- **Queue and gate:** `queueFull`, `queueSensorHigh`, `loadingActive`, `feedingActive`, `gateFeedDelayElapsed`, `feedInhibited`
+- **Shooting:** `turretHomed`, `turretAtTarget`, `hoodTrackingEstimated`, `flywheelAtSpeed`, `aimReady`, `shotReady`
+- **Driving:** `localizationReady`, `driveIdle` (holding a path end is not idle), `relocalized`
+- **Cameras:** `limelightFresh`, `selectedGoalTagVisible`, `pollenVisible`, `pollenCameraReady`
+- **Mechanisms:** `depollinatorDeployedCommanded`, `depollinatorHomeCommanded`, `depollinatorSettledEstimated`, `slideUp`, `slideDown`, `slideFault`
+- **Flow:** `commandSucceeded`, `commandFailed`, `matchTimeLow` (5 s left)
 
-Open the repository's zenith.json in Zenith. It selects Ivy and `org.firstinspires.ftc.teamcode.BioBuzzRobot`. The project includes Zenith's BIOBUZZ field model, attributed below. Verify field geometry and robot dimensions against the actual setup before planning paths.
+A bounded action ends as SUCCESS, TIMEOUT, INHIBITED, FAULT or CANCELLED, shown as *Last bounded action*. Branch on `commandSucceeded` right after it, because the next bounded action replaces the result. The editor always previews the `then` side.
 
-On 2026-11-23 every autonomous except **00 Raw Forward 13 in (no Pedro)** and **Test: Pollen Navigation (Pedro + Ivy)** was deleted, including the draft match routes, the blue wrappers, the integration example, the `TEST:` routines and the legacy Route Required wrappers; they can be recovered from git history (last present in commit `9394a02`). `autos/` held only `pollen-navigation-test` at that point; the current match routines are `red-upside`, `red-downside`, `red-2-5-tip`, `red-2-stable-tip`, `red2-triple` and `red-3-tip`, each with a hand-written blue mirror wrapper (`BlueUpsideAutonomous`, `BlueDownsideAutonomous`, `Blue2Point5TipAutonomous`, `Blue2StableTipAutonomous`, `Blue2TripleAutonomous`, `Blue3TipAutonomous`). New authored match files each generate their own full-robot entry.
+The editor also estimates pieces and hive tips. That is a model: the robot ignores every `expect` value. `npm run zenith:ledger` prints it.
 
-1. Create routes in Zenith under autos/. The file's name must match its stem, such as `red-match`. Use explicit, measured start poses and waypoints in inches, field center origin, +x audience right, +y away from the audience, CCW radians.
-2. Compose paths with the named commands below. Zenith's runtime preserves supported curves, heading modes, distance markers, sequences, parallel all/race/deadline groups, branches, waits, and current-pose starts. It validates names and file versions during INIT.
-3. Install CLI dependencies once with `npm ci --ignore-scripts` (Node 22+). Run `npm run zenith:validate` and `npm run zenith:deploy -- --dry-run`, then `npm run zenith:deploy`. Deploy writes local APK assets and generated Ivy OpMode stubs; it does not install anything on the Control Hub.
-4. Run `.\gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug` and `.\scripts\check-zenith-apk.ps1`. Install the resulting APK through the team's normal robot workflow.
+## Check, deploy, install
 
-New routines get exactly one generated OpMode in the Generated group; authors need no Java edits. The generated robot uses the file's alliance. A hand-written wrapper may run a routine on the *other* alliance (Ivy mirrors it once), at most one per routine; team validation refuses same-alliance or second mirror wrappers. Team deployment retains pollen's sole hand-written Test entry. Use UI edit/save followed by `npm run zenith:deploy`, rather than treating the editor's native Deploy button as completing team deployment. `npm run zenith:check` rejects stale or duplicate outputs.
+```powershell
+npm run zenith:validate
+```
 
-Each path's speed fraction is applied through `ForesightConfig.setPathSpeed`, in addition to the independent wheel-power cap. Estimates remain provisional until Java and robot.json contain measured, matching values. Put timeouts/end conditions on path and command steps. Parking and fallback decisions belong in the authored routine; the old controller's automatic park fallback was removed with it. The runtime does not provide live obstacle avoidance. A global 29-second deadline, localization loss, routine completion, Driver Station STOP, and exceptions stop outputs and close the gate. Explicitly canceling the Ivy routine ensures running commands receive their end hooks before scheduler reset. Camera shutdown follows motor shutdown.
+```powershell
+npm run zenith:deploy
+```
 
-## Raw forward autonomous (no Pedro)
+```powershell
+npm run zenith:check
+```
 
-**00 Raw Forward 13 in (no Pedro)** (`RawForwardAutonomous`, Test group) uses only `MecanumDrivetrain` and `PinpointOdometry`: it drives straight forward at `FORWARD_POWER` (0.10) until the pods report `DISTANCE_INCHES` (13) of travel, then stops, with a `TIMEOUT_SECONDS` (6 s) safety stop. It is open loop (no heading correction) and is not gated by Pedro tuning. It has no field pose, so it clears `AutoPoseHandoff`.
+```powershell
+.\gradlew.bat :TeamCode:testDebugUnitTest :TeamCode:assembleDebug
+```
 
-The former **Auto: Red/Blue Fallback (Shoot + Leave)** OpModes and their `FallbackAutonomous` base were deleted on 2026-11-23. `FallbackAutoController` and its unit tests remain, but no OpMode uses it now.
+```powershell
+.\scripts\check-zenith-apk.ps1
+```
 
-## Pose handoff to TeleOp
+```powershell
+.\tools\deploy.ps1 -Full
+```
 
-While a field-referenced routine runs, `BioBuzzRobot` saves the latest READY Pinpoint pose in `AutoPoseHandoff` each loop; autonomous INIT and a Pinpoint localization fault clear it. When the routine ends or the 29 s deadline cuts it off, the OpMode keeps saving with the wheels braked until the robot is at rest (within the end-homing limit: at most 1 s, never past 29.75 s), so TeleOp gets the resting pose and not one from the middle of a coast (2026-12-19). This is automatic for every full-robot auto; `AutoToTeleOpHandoffTest` runs every enabled auto outside the Test group and checks that the competition TeleOp of its alliance accepts its pose. The next competition TeleOp of the same alliance applies it during INIT if it is at most 60 s old, so auto aim is localized from the first TeleOp loop. Cleared-area local starts (the pollen test) are never saved. See [competition TeleOp](CompetitionTeleOp.md) for the TeleOp side and the practice caveat.
+- `zenith:check` must report 0 writes and 0 removals.
+- Autos always need `-Full`. Hot reload only carries Java.
+- Don't use the editor's own Deploy button; it creates a duplicate wrapper.
+- Never edit `TeamCode/src/main/assets/autos/` or `zenith/generated/`. Commit them together with the source.
+- To accept a finding on purpose, add a reason under `waivers` in `autos/routines.json`.
+- `autos/old/` is not deployed. It holds only the pollen experiment's route.
 
-## Path correction sign
+## Testing a new routine
 
-Until 2026-12-18 every Pedro path and hold corrected translation in one direction only. The pinned Pedro snapshot's `Controller.piecewise` hands its gains the absolute error, so the correction always pushed robot-forward or robot-left, and an error on the other side was pushed further off the path. `PedroConfiguration.translational` replaces it with the same tuned gains and the correct sign. `PedroAdapterTest` checks path and hold corrections from both sides at four headings. This is verified in desktop tests only; run the hold test in [TuningVerificationChecklist.md](TuningVerificationChecklist.md) section 2 on the robot and push it from both sides.
+Go up one rung at a time, and back down when one fails.
 
-## Pinpoint start pose
+1. **Editor:** no errors, and the time fits.
+2. **Software:** the checks above. To run the real commands on fake hardware, copy the file into `TeamCode/src/test/resources/zenith/` and add a case to `AutonomousIntegrationTest`.
+3. **INIT only:** Pinpoint READY, turret homed, no CHECK PLACEMENT.
+4. **Wheels off the floor:** watch each mechanism. Paths end on their timeouts.
+5. **On the floor, slow:** `speedFraction` about 0.3, someone ready on STOP.
+6. **Full speed with balls.** If shots miss, fix the start pose first and trim second.
+7. **Rehearsal** from the real start, then straight into TeleOp to check the pose handoff.
 
-`PedroDrive.setStartPose` waits until the Pinpoint has been READY for 0.5 s after its INIT reset (TeleOp's rule), writes the pose, and requires it to read back within 1 in and 3 degrees. The driver sends X, Y and heading as three I2C writes and reports no failure, so a lost write is rewritten instead of leaving a wrong heading. INIT telemetry shows *Start pose: NOT CONFIRMED* meanwhile, and a count of lost writes afterwards. START re-reads for up to 1.5 s if the last INIT sample is not usable.
+At an event, keep the last good APK, change one thing at a time, and don't retune Pedro in the pit.
 
-## Pinpoint dropout policy
+## Troubleshooting
 
-The goBILDA driver answers a dropped I2C bulk read with `NOT_READY` / `FAULT_BAD_READ` for one cycle and keeps its last good values. `PinpointOdometry` never publishes a non-READY read's pose (a zeroed buffer would otherwise snap the pose to the origin): it keeps the last good sample, stamped with its own time, so every freshness check rejects it. `BioBuzzRobot` treats a gap shorter than `PedroDrive.LOCALIZATION_GRACE_SECONDS` (0.25 s) as recoverable: it brakes the wheels for those loops, keeps the follower's path and the running step, and resumes on the next READY sample. A longer gap with at least `LOCALIZATION_FAULT_READS` (2) failed reads in a row is still terminal, so one slow loop cannot end a run by itself (`FAULT`, pose cleared so TeleOp cannot inherit it), and the message names the failing check (*status …*, *never READY*, or *the pose is X s old*). *Localization gaps* counts each absorbed gap once; a bus that alternates good and bad reads resumes one braked loop at a time, which is deliberate rather than a reason to stop a scoring run.
+| You see | Fix |
+| --- | --- |
+| START refused: *Measure and verify PedroConfiguration* | `TUNING_VERIFIED` is false in this build |
+| START refused: *no READY, fresh autonomous start pose* | Keep the robot still in INIT. If it says *does not read back*, check the Pinpoint cable |
+| Works in the editor, fails at INIT or is missing | The robot has an old APK. Do a full install |
+| *requires the linear slide* / *requires a configured Limelight* | Add the device to the Robot Configuration |
+| Volley says *Fed before READY* | Not ready in time: pre-aim earlier, or check range and pose |
+| Volley says *SKIPPED: turret not homed* | Check the turret encoder |
+| FAULT: *Pinpoint localization unavailable* | Check the Pinpoint's cable, power and pod connectors |
+| Overshoots path ends and drives back | Someone added a wheel-power cap. Use `speedFraction` instead |
+| `zenith:check` says outputs are stale | Run `npm run zenith:deploy` |
 
-## Named command contract
+## Changing the Java side
 
-The [Zenith guide](ZenithGuide.md#6-action-reference) documents all 52 supported actions and 28 cached conditions. `autos/robot.json` provides editor controls, units/defaults/bounds and resource keys. Old command names/defaults remain compatible. Independent yaw/hood/RPM modes cannot be overwritten by later background aim updates; requested forward intake reverses on confirmed HIGH and resumes forward on LOW; explicit reverse is allowed. Transfer pause/end cleanup preserves queue knowledge.
+A new action needs all of these together:
 
-Automatic shooting still requires verified calibration, homing, field pose, hood/yaw/RPM readiness (release timing no longer gates firing; current values are used); no visible tag or new motion-speed cutoff is added. Explicit `feedManual` is a separately named readiness bypass with the gate delay and inhibit priority. Preset measurements remain unverified and cannot automatically feed. `stopAll` is resumable and retains home/positional posture; terminal cleanup closes cameras and invalidates terminal turret state.
+1. A registration in `AutonomousCommands.register()`, kept on **one line**, because the checker reads that shape.
+2. A matching entry in `autos/robot.json`.
+3. Tests in `AutonomousIntegrationTest`.
+4. `zenith:validate`, `zenith:deploy`, `zenith:check` and a full build.
 
-## Architecture and verification
+`tools/path-planner/biobuzz-path-planner-v4.html` is a separate browser planner. It uses the same field frame and volley logic but exports Java directly, built on `PlannerRobot` and `PlannerVolley`. Its saved plans are in `tools/path-planner/plans/`.
 
-`PedroDrive` owns the existing mecanum and Pinpoint subsystems. The shared [drivetrain](Drivetrain.md) uses goBILDA 5000 bare motors, 20:80 gears and coaxial 30:91 belt drive (12.133333 motor rev/wheel rev). It selects open-loop motor power for Pedro during INIT, preserving existing aliases, cloned motor-shaft specs (28 ticks/rev, 5800 RPM catalog-tested no-load at 12 V, internal gearing 1:1), directions and BRAKE. TeleOp keeps its existing mode. Pinpoint pod resolution is independent of the drive transmission; loaded velocity/braking in Java and the editor still require measurement on this hardware. Its Pinpoint adapter converts cached meters to inches without changing field axes or rotating global velocity twice. Start-pose writes wait until Pinpoint is READY so IMU calibration cannot overwrite them. Each loop clears REV caches, reads Pinpoint once, updates the turret, updates Pedro once, runs Ivy, applies mechanism outputs, and flushes telemetry once.
+## Pollen camera experiment
 
-November 5 drive correction: the shared hardware directions are left FORWARD and
-right REVERSE, reversing all four motor outputs for Pedro diagnostics, Red/Blue
-competition autonomous, Pollen navigation and generated Zenith routines. Path
-coordinates, Pinpoint pod directions and Pedro's left/CCW convention stay consistent.
+**Test: Pollen Navigation** (`PollenAuto`) searches for yellow pollen with the C270 webcam and drives over it. It was never finished: colour thresholds, camera intrinsics and pickup distance are uncalibrated. It is `@Disabled` and its route is in `autos/old/`; restore both together to use it. **Test: Pollen Camera Calibration** still runs and needs only the webcam.
 
-Tests cover unit conversion, mecanum signs and saturation, actual Pedro hold/path-speed behavior, the web tuner's hardware wiring (full-power tuner drive, capped verification drive, one Pinpoint update per localizer update) and registration rules, the pollen planner and replanning, the packaged pollen asset, and Zenith curves, markers (including endpoint and interrupted markers), parallel timeouts, branches, deferred starts, cancellation, and invalid files. These are JVM checks, not evidence of physical robot tuning.
-
-The canonical pollen source is `autos/pollen-navigation-test.auto.json`. Team deployment copies it and all field metadata into APK assets while preserving its isolated POLLEN_TEST profile and sole Test wrapper. Its start pose is explicitly a cleared-area local reference, not an absolute field reference. The cleared-area field intentionally has no season plugin, so scoring/ledger checks are inert and the CLI reports that notice. The camera-guided collection estimate is unknown; its 28-second bound is not a predicted trajectory.
-
-Field model provenance: autos/field/biobuzz.field.json was copied unchanged from Horizon-36596/zenith v0.1.2, commit f7c3681a158c6f504ab211464559d52da8a46955, examples/starter/autos/field/biobuzz.field.json. Its per-feature provenance distinguishes specifications from approximations. [Zenith's MIT license](ZenithFieldLicense.txt) accompanies the copy.
+The field model comes from Zenith v0.1.2 under the [MIT licence](ZenithFieldLicense.txt).

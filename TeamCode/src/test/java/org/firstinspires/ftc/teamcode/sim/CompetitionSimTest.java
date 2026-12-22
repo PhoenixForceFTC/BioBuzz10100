@@ -864,7 +864,7 @@ class CompetitionSimTest {
             s.run();
             assertFalse(s.result.endedBeforeStop(), s.diagnostic());
             assertEquals(org.firstinspires.ftc.teamcode.TurretSubsystem.ShooterController.BANG_BANG_FUSION,
-                    org.firstinspires.ftc.teamcode.MecanumTeleOp.FLYWHEEL_CONTROLLER);
+                    org.firstinspires.ftc.teamcode.opmodes.teleop.MecanumTeleOp.FLYWHEEL_CONTROLLER);
             // Open-loop power from the main loop, not the hub velocity PIDF loop.
             for (com.qualcomm.robotcore.hardware.DcMotor.RunMode mode : activeMode)
                 assertEquals(com.qualcomm.robotcore.hardware.DcMotor.RunMode.RUN_WITHOUT_ENCODER, mode, s.diagnostic());
@@ -872,7 +872,7 @@ class CompetitionSimTest {
             assertEquals(1, activePower.get(1), 1e-9, s.diagnostic());
             for (double power : activePower) assertTrue(power >= 0 && power <= 1, s.diagnostic());
             double target = org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(
-                    org.firstinspires.ftc.teamcode.MecanumTeleOp.FLYWHEEL_IDLE_RPM);
+                    org.firstinspires.ftc.teamcode.opmodes.teleop.MecanumTeleOp.FLYWHEEL_IDLE_RPM);
             for (TeleOpTrace.Sample v : s.trace.samples) if (v.phase == OpModePhase.ACTIVE && v.tick >= 150)
                 assertEquals(target, v.flywheelVelocity,
                         org.firstinspires.ftc.teamcode.ShooterSpeed.motorTicksPerSecond(

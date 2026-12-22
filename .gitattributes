@@ -1,0 +1,8 @@
+# zenith:deploy hashes the raw bytes of these files into deployment-manifest.json, so they must have the same
+# line endings on every computer (Windows Git would otherwise check them out as CRLF and zenith:check would fail).
+/zenith.json text eol=lf
+/package-lock.json text eol=lf
+/autos/** text eol=lf
+/TeamCode/src/main/assets/autos/** text eol=lf
+/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/zenith/generated/** text eol=lf
+/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/autonomous/PollenAuto.java text eol=lf

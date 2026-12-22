@@ -16,7 +16,7 @@ public class AutoStartRelocalizationTest {
     }
 
     @Test public void landmarkIsTheCellRaisedAtTheStartOnTheRobotsHalfForAllFourStarts() {
-        // Authored red starts and their blue point mirrors, inches (doc/MatchAutonomousPlan.md).
+        // Authored red starts and their blue point mirrors, inches.
         double[][] starts = {{-48, -63}, {-10, 63}, {48, 63}, {10, -63}};
         String[] expected = {"RED AUDIENCE", "BLUE FAR", "BLUE FAR", "RED AUDIENCE"};
         for (int i = 0; i < starts.length; i++) {
