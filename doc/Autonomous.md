@@ -16,13 +16,14 @@ All are in the Driver Station's **Generated** group. Each blue entry runs the re
 | Red Downside (`red-downside`) | `BlueDownsideAutonomous` | Far-side start, 3 s wait, preload volley, one collection and far volley |
 | Red 2.5 Tip (`red-2-5-tip`) | `Blue2Point5TipAutonomous` | Preload, garden, flower 1, flower 0, ending with an audience volley |
 | Red 3 Tip (`red-3-tip`) | `Blue3TipAutonomous` | 2.5 Tip plus one more collection and audience volley |
+| Red 3 Tip Optimized (`red-3-tip-optimized`) | none | Red 3 Tip with paths reworked by the Zenith route optimizer |
 | Red 2 Stable Tip (`red-2-stable-tip`) | `Blue2StableTipAutonomous` | 2.5 Tip, but the last volley is on the far side |
 | Red 2 Triple (`red2-triple`) | `Blue2TripleAutonomous` | 2.5 Tip variant with the last volley on the far side |
 | Red Drawn (`red-drawn`) | `BlueDrawnAutonomous` | Hand-drawn audience-start route (2026-12-21) |
 
 Also available, in the **Test** group: **00 Raw Forward 13 in (no Pedro)**, a slow straight drive using only the motors and Pinpoint. It is the fallback if Pedro is ever unusable.
 
-**Known limits.** No robot run of the blue mirrors is on record. Four routines (`red-2-5-tip`, `red-3-tip`, `red-2-stable-tip`, `red2-triple`) are estimated to run past the 29 s limit in the worst case, and two shoot from an approach the planner calls illegal; the team accepted those in `autos/routines.json`. `red-2-stable-tip` fires `volley-2` from 64.5 in, outside the measured 12-60 in table, which makes `AutoVolleyRangeTest` fail.
+**Known limits.** No robot run of the blue mirrors is on record. Five routines (`red-2-5-tip`, `red-3-tip`, `red-3-tip-optimized`, `red-2-stable-tip`, `red2-triple`) are estimated to run past the 29 s limit in the worst case, and two shoot from an approach the planner calls illegal; the team accepted those in `autos/routines.json`. `red-2-stable-tip` fires `volley-2` from 64.5 in, outside the measured 12-60 in table, which makes `AutoVolleyRangeTest` fail.
 
 ## Every auto does this by itself
 
@@ -39,7 +40,7 @@ A Pinpoint gap shorter than 0.25 s only brakes the wheels, then the path resumes
 1. Node.js 22+, JDK 17 or 21, Android Studio. In the repo: `npm ci --ignore-scripts`.
 2. Zenith editor **v0.1.2** exactly ([release page](https://github.com/Horizon-36596/zenith/releases/tag/v0.1.2)). Open the repo root. It should list 52 commands and 28 conditions; reopen the project whenever `autos/robot.json` changes.
 
-Versions are pinned as a set: Zenith 0.1.2, Ivy 1.1.1, Pedro `3.0.0-20260828.185437-17`. Don't update one alone.
+Versions are pinned as a set: Zenith 0.1.2, Ivy 1.1.1, Pedro `3.0.0-20260828.185437-17`. Don't update one alone. Pedro core is kept in `libs/maven` because Maven Central deleted that snapshot; it is rebuilt from Pedro commit `108e09be3b`. Zenith 0.1.2 does not work with the released Pedro 3.0.0-3.0.2: piecewise headings turn at the wrong place and path markers crash.
 
 ## Coordinates
 

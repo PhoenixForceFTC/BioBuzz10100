@@ -41,6 +41,11 @@ android {
 }
 
 repositories {
+    // The pinned Pedro core. Maven Central deletes old snapshots, so it is kept in this repo.
+    exclusiveContent {
+        forRepository { maven { url = "$rootDir/libs/maven" } }
+        filter { includeModule('com.pedropathing', 'core') }
+    }
     maven { url = 'https://central.sonatype.com/repository/maven-snapshots' }
     maven { url = 'https://jitpack.io' }
     maven { url = 'https://repo.dairy.foundation/releases/' } // Sinister/Sloth for Pedro's web tuner

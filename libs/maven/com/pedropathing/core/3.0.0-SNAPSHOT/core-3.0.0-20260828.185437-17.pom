@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rebuilt on 2026-12-27 from https://github.com/Pedro-Pathing/PedroPathing commit 108e09be3b579650c0d168b3364b4023ba8ca0e8
+     (module core, javac 21, release 8, no source changes). Maven Central deleted the original snapshot. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.pedropathing</groupId>
+  <artifactId>core</artifactId>
+  <version>3.0.0-SNAPSHOT</version>
+  <licenses><license><name>BSD 3-Clause License</name></license></licenses>
+</project>

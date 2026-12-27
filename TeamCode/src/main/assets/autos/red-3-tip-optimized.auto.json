@@ -1,0 +1,656 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "red-3-tip-optimized",
+  "title": "Red 3 Tip Optimized",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -38,
+      "yIn": -65.687,
+      "headingRad": 3.1416,
+      "provenance": "SET FROM EDITOR"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "volley",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2.5,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "parallel",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "path1",
+          "kind": "path",
+          "timeoutS": 4,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -61.09,
+                "yIn": -65.187,
+                "headingRad": -3.1416,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": 3.1416
+          },
+          "speedFraction": 0.2,
+          "endCondition": {
+            "condition": "queueFull"
+          },
+          "expect": {
+            "collectFrom": "gardenRed",
+            "count": 4
+          }
+        },
+        {
+          "id": "loadUntilFull",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "args": {
+            "seconds": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "parallel-2",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadOn",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 3
+        },
+        {
+          "id": "intakeOn",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 3
+        },
+        {
+          "id": "path3",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "bezier",
+              "from": "current",
+              "control": [
+                {
+                  "xIn": -46.87,
+                  "yIn": -12.476,
+                  "provenance": "SET FROM EDITOR: placed by Optimize path"
+                },
+                {
+                  "xIn": -41.769,
+                  "yIn": 25.801,
+                  "provenance": "SET FROM EDITOR: placed by Optimize path"
+                }
+              ],
+              "to": {
+                "xIn": -29.453,
+                "yIn": 32.651,
+                "headingRad": 1.8831,
+                "provenance": "SET BY HAND: moved by Zenith Route Optimizer"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "piecewise",
+            "ranges": [
+              {
+                "startT": 0,
+                "endT": 0.5459,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": -3.1416,
+                  "toRad": -4.9556
+                }
+              },
+              {
+                "startT": 0.5459,
+                "endT": 0.6806,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": -4.9556,
+                  "toRad": -4.4219
+                }
+              },
+              {
+                "startT": 0.6806,
+                "endT": 0.9686,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": -4.4219,
+                  "toRad": -3.927
+                }
+              },
+              {
+                "startT": 0.9686,
+                "endT": 1,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": -3.927,
+                  "toRad": -4.4001
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "volley-2",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "depollinatorDeploy",
+      "kind": "command",
+      "name": "depollinatorDeploy",
+      "timeoutS": 0.5
+    },
+    {
+      "id": "parallel-3",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "path4",
+          "kind": "path",
+          "timeoutS": 2,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -22.5,
+                "yIn": 55.5,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 1.7086,
+            "toRad": 1.5708
+          },
+          "speedFraction": 1,
+          "expect": {
+            "collectFrom": "flower1",
+            "count": 4
+          }
+        },
+        {
+          "id": "loadUntilFull-2",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "args": {
+            "seconds": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "parallel-4",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadOn-2",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1.5
+        },
+        {
+          "id": "intakeOn-2",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1.5
+        },
+        {
+          "id": "path5",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -21.07,
+                "yIn": 54.382,
+                "headingRad": 1.5708,
+                "provenance": "SET BY HAND: moved by Zenith Route Optimizer"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "piecewise",
+            "ranges": [
+              {
+                "startT": 0,
+                "endT": 0.15,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": 1.5708,
+                  "toRad": -0.5079
+                }
+              },
+              {
+                "startT": 0.15,
+                "endT": 0.85,
+                "heading": {
+                  "mode": "tangent"
+                }
+              },
+              {
+                "startT": 0.85,
+                "endT": 1,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": -0.5079,
+                  "toRad": 1.5708
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "volley-3",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "FAR",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "path6",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -42.001,
+              "yIn": 0.145,
+              "provenance": "SET FROM EDITOR: placed by Optimize path"
+            }
+          ],
+          "to": {
+            "xIn": -48,
+            "yIn": -24,
+            "headingRad": -3.1416,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "piecewise",
+        "ranges": [
+          {
+            "startT": 0,
+            "endT": 0.1544,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 1.5708,
+              "toRad": 1.1136
+            }
+          },
+          {
+            "startT": 0.1544,
+            "endT": 0.4864,
+            "heading": {
+              "mode": "tangentReversed"
+            }
+          },
+          {
+            "startT": 0.4864,
+            "endT": 1,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 1.2397,
+              "toRad": 3.1416
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "parallel-5",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "path7",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -55.5,
+                "yIn": -24,
+                "headingRad": 3.1416,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": -3.1416,
+            "toRad": -3.1416
+          },
+          "expect": {
+            "collectFrom": "flower0",
+            "count": 4
+          }
+        },
+        {
+          "id": "loadUntilFull-3",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "args": {
+            "seconds": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "parallel-6",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadOn-3",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 2
+        },
+        {
+          "id": "intakeOn-3",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 2
+        },
+        {
+          "id": "path8",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": {
+                "xIn": -55,
+                "yIn": -24,
+                "headingRad": 3.1416,
+                "provenance": "SET FROM EDITOR"
+              },
+              "to": {
+                "xIn": -46.823,
+                "yIn": -37.89,
+                "headingRad": -2.4126,
+                "provenance": "SET BY HAND: moved by Zenith Route Optimizer"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": -2.4126
+          }
+        }
+      ]
+    },
+    {
+      "id": "volley-4",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "parallel-7",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "depollinatorHome",
+          "kind": "command",
+          "name": "depollinatorHome"
+        },
+        {
+          "id": "path9",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -48,
+                "yIn": 5.5,
+                "headingRad": 3.1416,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": -2.4126,
+            "toRad": -3.1416
+          }
+        }
+      ]
+    },
+    {
+      "id": "parallel-8",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadUntilFull-4",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "args": {
+            "seconds": 2
+          }
+        },
+        {
+          "id": "path10",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -62.09,
+                "yIn": 5.5,
+                "headingRad": -3.1416,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": 3.1416
+          },
+          "speedFraction": 0.3
+        }
+      ]
+    },
+    {
+      "id": "parallel-10",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "loadOn-5",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 0.5
+        },
+        {
+          "id": "intakeOn-5",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 0.5
+        },
+        {
+          "id": "wait-2",
+          "kind": "wait",
+          "seconds": 0.5
+        }
+      ]
+    },
+    {
+      "id": "parallel-9",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "path11",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -42.799,
+                "yIn": -36.427,
+                "headingRad": -2.7227,
+                "provenance": "SET BY HAND: moved by Zenith Route Optimizer"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": -3.1416,
+            "toRad": -2.7227
+          }
+        },
+        {
+          "id": "loadOn-4",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 2
+        },
+        {
+          "id": "intakeOn-4",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 2
+        }
+      ]
+    },
+    {
+      "id": "volley-5",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "FIELD",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "path12",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -53.369,
+              "yIn": 1.666,
+              "provenance": "SET BY HAND: Zenith Route Optimizer"
+            }
+          ],
+          "to": {
+            "xIn": -57.658,
+            "yIn": 17.317,
+            "headingRad": -2.9578,
+            "provenance": "SET BY HAND: moved by Zenith Route Optimizer"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": -2.7227,
+        "toRad": -2.9578
+      }
+    },
+    {
+      "id": "wait",
+      "kind": "wait",
+      "seconds": 0.5
+    }
+  ]
+}
