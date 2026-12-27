@@ -343,7 +343,7 @@ class MechanismsSimTest {
         TeleOpTrace.Sample afterGp2B = s.trace.at(OpModePhase.ACTIVE, 290);
         assertTrue(afterGp2B.telemetry.contains("Flywheel regulation : BANG_BANG_FUSION"), s.diagnostic());
         assertTrue(afterGp2B.telemetry.contains("Fusion zone / power : OFF"), s.diagnostic());
-        assertTrue(afterGp2B.telemetry.contains("Fusion tuning (live Dashboard) : kS 0.060 | kV 0.000345 | kP 0.0033 | bang-bang above 45 ticks/s"),
+        assertTrue(afterGp2B.telemetry.contains("Fusion tuning (live Panels) : kS 0.060 | kV 0.000345 | kP 0.0033 | bang-bang above 45 ticks/s"),
                 s.diagnostic());
         assertEquals(0, h.flywheel.getPower());
         assertEquals(0, h.transfer1.getPower());

@@ -691,7 +691,7 @@ const TUNE_DEFS = [].concat(
     ['MAX_WHEEL_POWER', 'Max wheel power (0..1; 1 = no cap)', 'num', 1.0, 0.05, V3, 'PedroConfiguration.MAX_WHEEL_POWER'],
     ['followerInit', 'Follower init expression', 'text', 'Constants.createFollower(hardwareMap)', 0, CLASSIC],
     ['followerImport', 'Import for Constants', 'text', 'org.firstinspires.ftc.teamcode.pedroPathing.Constants', 0, CLASSIC],
-    ['useDashboard', 'Tune live with FTC Dashboard (@Config)', 'bool', false],
+    ['useDashboard', 'Tune live with Panels (@Configurable)', 'bool', false],
   ])
 );
 // aim point coordinates: stored field-center, exported in the target's frame (see expX / expY)
@@ -796,7 +796,7 @@ function renderTuning(){
   info.innerHTML = (isV3()
     ? 'Pedro 3: every mechanism runs through the repo&rsquo;s subsystems (<code>IntakeSubsystem</code>, <code>TransferSubsystem</code>, <code>GateSubsystem</code>, <code>TurretSubsystem</code>) and the shared feed (<code>CompetitionFeedController</code>), and hood / RPM come from the team-measured shot table in <code>ShootingConfiguration</code>, so hardware names, directions, gate positions and feed timing have no settings here. The calculator shows that table (range from the turret pivot). The values below go into the <code>T</code> class; one still at its default is written as the repo constant it came from. '
     : 'Pedro 2 (self-contained, not V1): every value here is written into the <code>T</code> class at the top of the generated file (<code>T.RPM_SLOPE</code>, <code>T.GATE_OPEN</code> &hellip;). ')
-    + 'Change them here and re-copy, or turn on <b>FTC Dashboard</b> below to tune them live on the robot. Aim points use field-center inches on the <b>planned side</b>; they mirror automatically with alliance select.';
+    + 'Change them here and re-copy, or turn on <b>Panels</b> below to tune them live on the robot. Aim points use field-center inches on the <b>planned side</b>; they mirror automatically with alliance select.';
   calc.appendChild(info);
   const rst = document.createElement('button'); rst.className = 'ghostDanger'; rst.textContent = 'Reset all tuning to defaults';
   rst.style.marginTop = '8px'; rst.style.width = '100%';
@@ -3850,7 +3850,7 @@ function buildJava(){
   L.push('import com.qualcomm.robotcore.hardware.Servo;');
   L.push('import com.qualcomm.robotcore.util.ElapsedTime;');
   L.push('import org.firstinspires.ftc.robotcore.external.Telemetry;');
-  if (T.useDashboard) L.push('import com.acmerobotics.dashboard.config.Config;');
+  if (T.useDashboard) L.push('import com.bylazar.configurables.annotations.Configurable;');
   if ((T.followerImport || '').trim()) L.push(`import ${T.followerImport.trim()};`);
   L.push('');
   L.push('import java.util.Arrays;');
@@ -3877,13 +3877,13 @@ function buildJava(){
   if (usesLimits()) L.push(' * NOTE: the plan sets acceleration / deceleration / velocity limits; they are only generated for the Pedro 3 target.');
   L.push(' */');
   L.push('');
-  if (T.useDashboard) L.push('@Config');
   L.push(`@Autonomous(name = "${S.opmodeName || cls}", group = "Auto")`);
   L.push(`public class ${cls} extends LinearOpMode {`);
   L.push('');
   L.push('    // =====================================================================================');
-  L.push('    //  TUNING - change here, or live from FTC Dashboard if @Config is enabled');
+  L.push('    //  TUNING - change here, or live from Panels (192.168.43.1:8001) if @Configurable is enabled');
   L.push('    // =====================================================================================');
+  if (T.useDashboard) L.push('    @Configurable');
   L.push('    public static class T {');
   tuneJava().forEach(l => L.push(l));
   L.push('    }');
@@ -4308,7 +4308,7 @@ function buildJavaV3(){
   L.push('import com.qualcomm.robotcore.eventloop.opmode.Autonomous;');
   L.push('import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;');
   L.push('import com.qualcomm.robotcore.util.ElapsedTime;');
-  if (T.useDashboard) L.push('import com.acmerobotics.dashboard.config.Config;');
+  if (T.useDashboard) L.push('import com.bylazar.configurables.annotations.Configurable;');
   if (pkg !== 'org.firstinspires.ftc.teamcode') V3_REPO_CLASSES.forEach(c => L.push(`import org.firstinspires.ftc.teamcode.${c};`));
   L.push('');
   L.push('import java.util.ArrayList;');
@@ -4351,13 +4351,13 @@ function buildJavaV3(){
   if (bigTurn) L.push(' * NOTE: a turn step is larger than 180 deg; hold() turns the short way, so split it into two turns.');
   L.push(' */');
   L.push('');
-  if (T.useDashboard) L.push('@Config');
   L.push(`@Autonomous(name = "${S.opmodeName || cls}", group = "Auto")`);
   L.push(`public class ${cls} extends LinearOpMode {`);
   L.push('');
   L.push('    // =====================================================================================');
-  L.push('    //  TUNING - change here, or live from FTC Dashboard if @Config is enabled');
+  L.push('    //  TUNING - change here, or live from Panels (192.168.43.1:8001) if @Configurable is enabled');
   L.push('    // =====================================================================================');
+  if (T.useDashboard) L.push('    @Configurable');
   L.push('    public static class T {');
   tuneJava().forEach(l => L.push(l));
   L.push('        // ---- Pedro 3 path limits (driver defaults; a step can override them) ----');
@@ -4489,7 +4489,7 @@ function buildJavaV3(){
   L.push('                double t = now();   // after the Pinpoint read: pose freshness needs t >= sample time');
   L.push('                if (T.MECHANISMS_ENABLED) robot.readSensors(t);');
   if (T.useDashboard){
-    L.push('                robot.intakePowerScale = T.INTAKE_POWER;   // live FTC Dashboard values');
+    L.push('                robot.intakePowerScale = T.INTAKE_POWER;   // live Panels values');
     L.push('                robot.feedSeconds = T.FEED_SECONDS;');
   }
   L.push('                if (t - started >= PedroConfiguration.MAX_AUTONOMOUS_SECONDS) {');

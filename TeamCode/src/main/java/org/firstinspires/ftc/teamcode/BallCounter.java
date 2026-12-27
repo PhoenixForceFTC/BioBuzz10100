@@ -37,7 +37,7 @@ public final class BallCounter {
     /** A forward command below this is not pulling a ball in. */
     public static final double FORWARD_POWER_MIN = 0.1;
 
-    /** Bench / Dashboard overrides; the defaults are the tuning constants above. */
+    /** Bench / Panels overrides; the defaults are the tuning constants above. */
     public double spikeDeltaAmps = SPIKE_DELTA_AMPS;
     public double spikeMinAmps = SPIKE_MIN_AMPS;
 

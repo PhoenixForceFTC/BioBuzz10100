@@ -24,9 +24,9 @@ import org.firstinspires.ftc.teamcode.TeleOpFieldReference;
 import org.firstinspires.ftc.teamcode.TransferSubsystem;
 import org.firstinspires.ftc.teamcode.TurretControl;
 import org.firstinspires.ftc.teamcode.TurretSubsystem;
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.config.Config;
-import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
+import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -36,12 +36,12 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  * automatic shots once ready, GP2 RT manual feed, GP2 LT inhibit, bang-bang + feedforward fusion flywheel
  * regulation only (the competition TeleOps' controller and tuned defaults), GP1 rumble and the shooter/intake
  * status lights, with the competition firing coordinator (gate and transfer start together) and yaw readiness.
- * Fusion feedforward/gains and the bang-bang activation threshold are live Dashboard settings. Bench-only: no
+ * Fusion feedforward/gains and the bang-bang activation threshold are live Panels settings. Bench-only: no
  * flywheel idle (it runs only while RT is held), GP1 B also feeds manually and GP1 Back is the stop.
  *
  * <p>Optional hive localization (2026-12-06): with the Pinpoint and Limelight connected, the camera localizes the
  * robot on the field from any mapped raised hive tag while Pinpoint odometry tracks it between frames (see
- * {@link HiveLocalizer}). The operator selects the hive whose range is reported (GP2 left stick or Dashboard);
+ * {@link HiveLocalizer}). The operator selects the hive whose range is reported (GP2 left stick or Panels);
  * the turret stays manual. The third status light (led_status) uses the bench meaning: blue = localized and the
  * camera confirmed the pose within {@link HiveLocalizer#CAMERA_CONFIRM_SECONDS}, orange = field pose held on
  * odometry only (not camera confirmed), yellow = turret homing, red = turret fault. (Competition TeleOp GREEN
@@ -49,15 +49,15 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
  * or camera only disables this telemetry; the shooting bench still runs.
  */
 @TeleOp(name = "Test: Intake + Index + Shooter", group = "Test")
-@Config
+@Configurable
 public class IntakeShooterTestOpMode extends LinearOpMode {
-    // Bench-only settings. Dashboard changes persist in memory until the RC app restarts.
+    // Bench-only settings. Panels changes persist in memory until the RC app restarts.
     /** RT (selected) RPM, starting at the competition TeleOp's idle RPM. The bench itself has no idle. */
     public static volatile double TARGET_RPM = MecanumTeleOp.FLYWHEEL_IDLE_RPM;
     /**
      * Forward stage-1 transfer power for RT + LT shots, bounded 0..1 each loop. Loading and manual feed always run at
      * full power; purge stays full reverse.
-     * Live Dashboard field; GP2 D-pad up/down changes it by 0.10 per press.
+     * Live Panels field; GP2 D-pad up/down changes it by 0.10 per press.
      */
     public static volatile double TRANSFER_POWER = TransferSubsystem.TRANSFER_POWER;
     // Bang-bang + feedforward fusion controller (only flywheel controller in this bench, same as competition):
@@ -78,7 +78,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
     public static volatile double BALL_SPIKE_MIN_AMPS = BallCounter.SPIKE_MIN_AMPS;
     /**
      * Hive whose opening the bench range is measured to. GP2 left stick left/right picks RED/BLUE and up/down
-     * picks FAR/AUDIENCE; Dashboard edits are applied on the next loop. Localization itself uses every visible
+     * picks FAR/AUDIENCE; Panels edits are applied on the next loop. Localization itself uses every visible
      * mapped hive tag, not only this one.
      */
     public static volatile boolean HIVE_BLUE = false;
@@ -88,13 +88,13 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
     /** GP2 left-stick press threshold for one hive-selection step. */
     private static final double HIVE_STICK_THRESHOLD = .5;
     private static final double MAX_LOOP_DT_SECONDS = 0.1;
-    private static final int DASHBOARD_INTERVAL_MS = 50;
+    private static final int PANELS_INTERVAL_MS = 50;
 
     @Override
     public void runOpMode() {
-        FtcDashboard dashboard = dashboardOrNull();
-        // No Dashboard service exists in headless JVM tests.
-        int previousDashboardIntervalMs = dashboard == null ? 0 : dashboard.getTelemetryTransmissionInterval();
+        TelemetryManager panels = panelsOrNull();
+        // No Panels service exists in headless JVM tests.
+        long previousPanelsIntervalMs = panels == null ? 0 : panels.getUpdateInterval();
         RobotLoop loop = new RobotLoop(hardwareMap);
         GateSubsystem gate = null;
         IntakeSubsystem intake = null;
@@ -103,7 +103,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
         RobotStatusLights lights = null;
         PinpointOdometry odometry = null;
         try {
-            if (dashboard != null) dashboard.setTelemetryTransmissionInterval(DASHBOARD_INTERVAL_MS);
+            if (panels != null) panels.setUpdateInterval(PANELS_INTERVAL_MS);
             gate = new GateSubsystem(hardwareMap, CompetitionFeedController.GATE_TO_FEED_DELAY_SECONDS);
             intake = new IntakeSubsystem(hardwareMap);
             transfer = new TransferSubsystem(hardwareMap);
@@ -175,7 +175,6 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
             double minimumFeedRpm = Double.NaN;
             double recoveryStarted = Double.NaN, lastRecoverySeconds = Double.NaN;
             double previousTime = System.nanoTime() * 1e-9;
-            double lastDashboardTime = Double.NEGATIVE_INFINITY;
             while (opModeIsActive()) {
                 loop.begin();
                 double now = System.nanoTime() * 1e-9;
@@ -358,7 +357,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                         : "STOPPED: release Back, GP1 B, bumpers and triggers to enable");
                 telemetry.addData("Selected flywheel (RPM)", "%.0f (hold RT; off when released; Y/A +/-100, D-pad R/L +/-10)",
                         selectedRpm);
-                telemetry.addData("Transfer power setting", "%.2f for RT + LT shots (Dashboard TRANSFER_POWER or GP2 D-pad up/down +/-0.10; loading and manual feed stay full)",
+                telemetry.addData("Transfer power setting", "%.2f for RT + LT shots (Panels TRANSFER_POWER or GP2 D-pad up/down +/-0.10; loading and manual feed stay full)",
                         transferPower);
                 telemetry.addData("Feed checks", "home %s | RPM %s | yaw %s | hood %s | keep feeding %s",
                         turret.isHomed(), atSpeed, yawSettled, hoodSettled, feedReady);
@@ -372,7 +371,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 telemetry.addData("Flywheel regulation", openLoopMax
                         ? "OPEN-LOOP MAX: full voltage, no encoder loop (GP1 LS press to exit; auto shot when >= selected RPM)"
                         : turret.getShooterController().toString());
-                telemetry.addData("Fusion tuning (live Dashboard)", "kS %.3f | kV %.6f | kP %.4f | bang-bang above %.0f ticks/s",
+                telemetry.addData("Fusion tuning (live Panels)", "kS %.3f | kV %.6f | kP %.4f | bang-bang above %.0f ticks/s",
                         turret.getShooterFusionKs(), turret.getShooterFusionKv(), turret.getShooterFusionKp(),
                         turret.getShooterFusionBangBangErrorTicksPerSecond());
                 lights.addWarningTelemetry(telemetry);
@@ -385,40 +384,39 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                 lights.addTelemetry(telemetry);
                 rumble.addTelemetry(telemetry);
                 loop.addTelemetry(telemetry);
-                if (dashboard != null && now - lastDashboardTime >= DASHBOARD_INTERVAL_MS / 1000.0) {
-                    lastDashboardTime = now;
-                    TelemetryPacket packet = new TelemetryPacket();
-                    // Numeric fields can be selected directly in Dashboard's graph widget.
-                    packet.put("Selected RPM", selectedRpm);
-                    packet.put("Transfer power", transferPower);
-                    packet.put("Target RPM", turret.getTargetShooterRpm());
-                    packet.put("Measured RPM", measuredRpm);
-                    packet.put("Error RPM", turret.getTargetShooterRpm() - measuredRpm);
+                // Panels drops lines sent before its update interval has passed, so only build them when due.
+                if (panels != null && panels.getShouldUpdateLines()) {
+                    // Numeric fields can be selected directly in the Panels graph.
+                    panels.addData("Selected RPM", selectedRpm);
+                    panels.addData("Transfer power", transferPower);
+                    panels.addData("Target RPM", turret.getTargetShooterRpm());
+                    panels.addData("Measured RPM", measuredRpm);
+                    panels.addData("Error RPM", turret.getTargetShooterRpm() - measuredRpm);
                     if (Double.isFinite(turret.getShooterBatteryVolts()))
-                        packet.put("Battery V (5 Hz)", turret.getShooterBatteryVolts());
+                        panels.addData("Battery V (5 Hz)", turret.getShooterBatteryVolts());
                     if (Double.isFinite(turret.getShooterCurrentAmps()))
-                        packet.put("Current A (5 Hz)", turret.getShooterCurrentAmps());
-                    packet.put("Error ticks/s", ShooterSpeed.motorTicksPerSecond(turret.getTargetShooterRpm())
+                        panels.addData("Current A (5 Hz)", turret.getShooterCurrentAmps());
+                    panels.addData("Error ticks/s", ShooterSpeed.motorTicksPerSecond(turret.getTargetShooterRpm())
                             - turret.getShooterTicksPerSecond());
-                    packet.put("Fusion power", turret.getShooterFusionPower());
-                    packet.put("Fusion bang-bang (0/1)", turret.isShooterFusionBangBang() ? 1 : 0);
-                    packet.put("Fusion kS", turret.getShooterFusionKs());
-                    packet.put("Fusion kV", turret.getShooterFusionKv());
-                    packet.put("Fusion kP", turret.getShooterFusionKp());
-                    packet.put("Fusion bang-bang threshold ticks/s",
+                    panels.addData("Fusion power", turret.getShooterFusionPower());
+                    panels.addData("Fusion bang-bang (0/1)", turret.isShooterFusionBangBang() ? 1 : 0);
+                    panels.addData("Fusion kS", turret.getShooterFusionKs());
+                    panels.addData("Fusion kV", turret.getShooterFusionKv());
+                    panels.addData("Fusion kP", turret.getShooterFusionKp());
+                    panels.addData("Fusion bang-bang threshold ticks/s",
                             turret.getShooterFusionBangBangErrorTicksPerSecond());
-                    packet.put("Feeding (0/1)", feeding ? 1 : 0);
-                    packet.put("At speed (0/1)", atSpeed ? 1 : 0);
+                    panels.addData("Feeding (0/1)", feeding ? 1 : 0);
+                    panels.addData("At speed (0/1)", atSpeed ? 1 : 0);
                     double hiveRange = localizer.hiveRangeMeters(cameraNow);
-                    if (Double.isFinite(hiveRange)) packet.put("Hive range m", hiveRange);
-                    packet.put("Hive localized (0/1)", localizer.localized(cameraNow) ? 1 : 0);
-                    if (Double.isFinite(minimumFeedRpm)) packet.put("Minimum feed RPM", minimumFeedRpm);
-                    if (Double.isFinite(lastRecoverySeconds)) packet.put("Last return to tolerance s", lastRecoverySeconds);
-                    packet.put("Controller", openLoopMax ? "OPEN_LOOP_MAX" : turret.getShooterController().name());
-                    packet.put("Open-loop max (0/1)", openLoopMax ? 1 : 0);
-                    packet.put("Feed state", firing.state().name());
-                    packet.put("Feed status", feedStatus);
-                    dashboard.sendTelemetryPacket(packet);
+                    if (Double.isFinite(hiveRange)) panels.addData("Hive range m", hiveRange);
+                    panels.addData("Hive localized (0/1)", localizer.localized(cameraNow) ? 1 : 0);
+                    if (Double.isFinite(minimumFeedRpm)) panels.addData("Minimum feed RPM", minimumFeedRpm);
+                    if (Double.isFinite(lastRecoverySeconds)) panels.addData("Last return to tolerance s", lastRecoverySeconds);
+                    panels.addData("Controller", openLoopMax ? "OPEN_LOOP_MAX" : turret.getShooterController().name());
+                    panels.addData("Open-loop max (0/1)", openLoopMax ? 1 : 0);
+                    panels.addData("Feed state", firing.state().name());
+                    panels.addData("Feed status", feedStatus);
+                    panels.update();
                 }
                 telemetry.update();
             }
@@ -431,19 +429,19 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                         lights == null ? null : lights::stop,
                         () -> DriverRumble.stop(gamepad1));
             } finally {
-                if (dashboard != null) dashboard.setTelemetryTransmissionInterval(previousDashboardIntervalMs);
+                if (panels != null) panels.setUpdateInterval(previousPanelsIntervalMs);
             }
         }
     }
 
     /**
-     * Dashboard's static setup needs the robot's native RobotCore library. On a desktop JVM (SimLoop) it fails
-     * after already starting a telemetry thread, so it is not touched off Android (ART reports "Dalvik").
+     * Panels is started by the Robot Controller app and needs Android. It is not touched on a desktop JVM
+     * (SimLoop), where nothing starts it (ART reports "Dalvik").
      */
-    private static FtcDashboard dashboardOrNull() {
+    private static TelemetryManager panelsOrNull() {
         if (!"Dalvik".equals(System.getProperty("java.vm.name"))) return null;
         try {
-            return FtcDashboard.getInstance();
+            return PanelsTelemetry.INSTANCE.getTelemetry();
         } catch (LinkageError e) {
             return null;
         }
@@ -462,7 +460,7 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
     }
 
     /**
-     * Pushes the Dashboard/gamepad hive choice to the turret's tag selection and the range target. Rebuilds the
+     * Pushes the Panels/gamepad hive choice to the turret's tag selection and the range target. Rebuilds the
      * field target only when the selection actually changed, so the loop stays allocation-free while parked.
      */
     private static void applyHiveSelection(TurretSubsystem turret, HiveLocalizer localizer) {
@@ -509,17 +507,17 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
     }
 
     private void addControlsTelemetry() {
-        telemetry.addLine("Dashboard: 192.168.43.1:8080/dash | Config: IntakeShooterTestOpMode");
+        telemetry.addLine("Panels: 192.168.43.1:8001 | Configurables: IntakeShooterTestOpMode");
         telemetry.addLine("Live TARGET_RPM, TRANSFER_POWER (0..1), feedforward FUSION_KS/KV, FUSION_KP and FUSION_BANG_BANG_ERROR_TICKS_PER_SECOND; GP2 X resets fusion tuning");
         telemetry.addLine("Shooting = competition TeleOp: CONTINUOUS feed, gate and stage 1 start together");
         telemetry.addLine("Automatic intake/index after arming: LOW forward, 0.5 s HIGH stop; paused while shooting");
         telemetry.addLine("GP1/GP2 RB forces intake + stage 1 forward / LB reverses intake / GP1 RB+LB = purge (reverse intake + transfer)");
-        telemetry.addLine("GP2 D-pad Up/Down = RT + LT shot transfer power +/-0.10 (0..1, live Dashboard TRANSFER_POWER; default 0.70); loading and manual feed = full");
+        telemetry.addLine("GP2 D-pad Up/Down = RT + LT shot transfer power +/-0.10 (0..1, live Panels TRANSFER_POWER; default 0.70); loading and manual feed = full");
         telemetry.addLine("Flywheel controller = BANG_BANG_FUSION only (competition TeleOps' controller and tuned defaults)");
         telemetry.addLine("Flywheel off unless RT held (no idle) | Hold RT = Selected RPM | RT + LT = Auto Shot once ready (0.05 s)");
         telemetry.addLine("GP1 B or GP2 RT = Manual Feed (readiness bypassed) | GP2 LT = Inhibit (gate closed, transfer stopped)");
         telemetry.addLine("GP1 LS press = Toggle OPEN-LOOP MAX: RT runs the flywheel at full voltage (no encoder loop)");
-        telemetry.addLine("GP2 LS = hive for the range line: L/R = RED/BLUE | U/D = FAR/AUDIENCE (Dashboard HIVE_BLUE / HIVE_AUDIENCE)");
+        telemetry.addLine("GP2 LS = hive for the range line: L/R = RED/BLUE | U/D = FAR/AUDIENCE (Panels HIVE_BLUE / HIVE_AUDIENCE)");
         telemetry.addLine("GP1 Y/A = RPM +/-100 | Dpad R/L = RPM +/-10 | GP1 Dpad Up = Lower Hood, Down = Raise Hood (0.5 deg) | RS-X = Turret");
         telemetry.addLine("Back = Stop Motors + Close Gate (release controls to resume) | X = Rehome with motor controls released");
     }

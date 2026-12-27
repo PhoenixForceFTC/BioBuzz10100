@@ -85,13 +85,13 @@ Values are in `ShooterVelocityTuning`, tuned on 2026-12-17 with four balls at 0.
 
 Outside the threshold the motor runs at full power or coasts. Inside it, power is `(kS + kV × target + kP × error) × 12 / battery volts`. It never brakes. One encoder step is about 31 RPM, so readings flicker by that much.
 
-To re-tune, open **Test: Intake + Index + Shooter** and the dashboard at `http://192.168.43.1:8080/dash`:
+To re-tune, open **Test: Intake + Index + Shooter** and Panels at `http://192.168.43.1:8001` (values are under `IntakeShooterTestOpMode` in Configurables):
 
 1. Set kP to 0. Adjust kV until an unloaded mid-range speed holds steady.
 2. Check a low and a high speed. Adjust kS if the error differs between them.
 3. Raise kP in small steps while feeding four balls, watching the dip and recovery.
 4. Change one value at a time, at a similar battery voltage each time.
-5. Copy the results into `ShooterVelocityTuning`. Dashboard values are lost on restart.
+5. Copy the results into `ShooterVelocityTuning`. Panels values are lost on restart.
 
 Bench controls on GP1: hold RT to spin, add LT to feed when ready, B feeds manually, Y / A change speed by 100 RPM, D-pad Right / Left by 10, Back stops. GP2 X resets the gains.
 

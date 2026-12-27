@@ -106,7 +106,7 @@ Ask the user to check, and report only what they tell you:
 
 - Do not run the Pedro Foresight Tuner in the pit (full power, lots of clear floor); do not retune Pedro between matches.
 - Use hot reload for Java tweaks and a full install only for autos, with time to re-verify (Step 5).
-- Dashboard values (`192.168.43.1:8080/dash`) do not persist; write final numbers into code afterwards.
+- Panels values (`192.168.43.1:8001`) do not persist; write final numbers into code afterwards.
 - Check the event's wireless rules before connecting near the field.
 - Keep a fallback auto ready, and record each run's outcome, battery voltage and the "Last bounded action" line.
 
