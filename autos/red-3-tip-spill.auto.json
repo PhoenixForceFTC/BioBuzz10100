@@ -1,0 +1,503 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "red-3-tip-spill",
+  "title": "Red 3 Tip Spill",
+  "description": "Five volleys for three tips: preload; garden and flower 1 into the far cell; flower 0 and the balls spilled by the first tip into the audience cell. UNTESTED ON THE ROBOT: where the spill comes to rest is an assumption.",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -38,
+      "yIn": -65.687,
+      "headingRad": 3.1416,
+      "provenance": "SET BY HAND: same start as red-3-tip"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "volleyPreload",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 4.5,
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 2.5,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "toGarden",
+      "kind": "path",
+      "timeoutS": 2,
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -47,
+            "yIn": -65.687,
+            "headingRad": 3.1416,
+            "provenance": "SET BY HAND: fast approach, nose still short of the first garden ball"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 3.1416,
+        "toRad": 3.1416
+      }
+    },
+    {
+      "id": "gardenCollect",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "gardenSweep",
+          "kind": "path",
+          "timeoutS": 3,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -61.09,
+                "yIn": -65.187,
+                "headingRad": 3.1416,
+                "provenance": "SET BY HAND: garden collection spot from red-3-tip"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": 3.1416
+          },
+          "speedFraction": 0.2,
+          "endCondition": {
+            "condition": "queueFull"
+          },
+          "expect": {
+            "collectFrom": "gardenRed",
+            "count": 4
+          }
+        },
+        {
+          "id": "gardenLoad",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "timeoutS": 2.5,
+          "args": {
+            "seconds": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "preAimFar",
+      "kind": "command",
+      "name": "aim",
+      "args": {
+        "side": "FAR",
+        "frame": "AUTHORED",
+        "spin": true
+      }
+    },
+    {
+      "id": "farTransit",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "farTransitLoad",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "farTransitIntake",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "gardenToFar",
+          "kind": "path",
+          "timeoutS": 5,
+          "segments": [
+            {
+              "kind": "bezier",
+              "from": "current",
+              "control": [
+                {
+                  "xIn": -49.5,
+                  "yIn": 8,
+                  "provenance": "SET BY HAND: curve control from red-3-tip"
+                }
+              ],
+              "to": {
+                "xIn": -22.5,
+                "yIn": 43,
+                "headingRad": 0.9147,
+                "provenance": "SET BY HAND: far shot spot from red-3-tip"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "piecewise",
+            "ranges": [
+              {
+                "startT": 0,
+                "endT": 0.15,
+                "heading": {
+                  "mode": "linear",
+                  "fromRad": 3.1416,
+                  "toRad": 1.3963
+                }
+              },
+              {
+                "startT": 0.15,
+                "endT": 1,
+                "heading": {
+                  "mode": "tangent"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "volleyFar1",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 3.2,
+      "args": {
+        "side": "FAR",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 1.2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "depollinatorDeploy",
+      "kind": "command",
+      "name": "depollinatorDeploy"
+    },
+    {
+      "id": "flower1Collect",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "toFlower1",
+          "kind": "path",
+          "timeoutS": 2,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -22.5,
+                "yIn": 55.5,
+                "headingRad": 1.5708,
+                "provenance": "SET BY HAND: flower 1 collection spot from red-3-tip"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 0.9147,
+            "toRad": 1.5708
+          },
+          "expect": {
+            "collectFrom": "flower1",
+            "count": 4
+          }
+        },
+        {
+          "id": "flower1Load",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "timeoutS": 2.5,
+          "args": {
+            "seconds": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "volleyFar2",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 3.2,
+      "args": {
+        "side": "FAR",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 1.2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "toFlower0Side",
+      "kind": "path",
+      "timeoutS": 5,
+      "segments": [
+        {
+          "kind": "bezier",
+          "from": "current",
+          "control": [
+            {
+              "xIn": -47.5,
+              "yIn": 20,
+              "provenance": "SET BY HAND: curve control from red-3-tip"
+            }
+          ],
+          "to": {
+            "xIn": -48,
+            "yIn": -24,
+            "headingRad": 3.1416,
+            "provenance": "SET BY HAND: flower 0 approach from red-3-tip"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "piecewise",
+        "ranges": [
+          {
+            "startT": 0,
+            "endT": 0.2,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 1.5708,
+              "toRad": 1.05
+            }
+          },
+          {
+            "startT": 0.2,
+            "endT": 0.8,
+            "heading": {
+              "mode": "tangentReversed"
+            }
+          },
+          {
+            "startT": 0.8,
+            "endT": 1,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 1.4,
+              "toRad": 3.1416
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "flower0Collect",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "toFlower0",
+          "kind": "path",
+          "timeoutS": 1.5,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -55.5,
+                "yIn": -24,
+                "headingRad": 3.1416,
+                "provenance": "SET BY HAND: flower 0 collection spot from red-3-tip"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": 3.1416
+          },
+          "expect": {
+            "collectFrom": "flower0",
+            "count": 4
+          }
+        },
+        {
+          "id": "flower0Load",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "timeoutS": 2.5,
+          "args": {
+            "seconds": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "preAimAudience",
+      "kind": "command",
+      "name": "aim",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "spin": true
+      }
+    },
+    {
+      "id": "audienceTransit",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "audienceTransitLoad",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "audienceTransitIntake",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "depollinatorHome",
+          "kind": "command",
+          "name": "depollinatorHome"
+        },
+        {
+          "id": "flower0ToAudience",
+          "kind": "path",
+          "timeoutS": 3,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -34,
+                "yIn": -44,
+                "headingRad": 0.3805,
+                "provenance": "SET BY HAND: audience shot spot, already facing the spill"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 3.1416,
+            "toRad": 0.3805
+          }
+        }
+      ]
+    },
+    {
+      "id": "volleyAudience1",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 3.2,
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 1.2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "spillCollect",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "spillSweep",
+          "kind": "path",
+          "timeoutS": 2.5,
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -14,
+                "yIn": -36,
+                "headingRad": 0.3805,
+                "provenance": "SET BY HAND: ASSUMED spill area outboard of the red audience cell; NEEDS MEASUREMENT on the field"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 0.3805,
+            "toRad": 0.3805
+          },
+          "speedFraction": 0.35,
+          "endCondition": {
+            "condition": "queueFull"
+          },
+          "expect": {
+            "collectFrom": "floorRedGardenSide",
+            "count": 4
+          }
+        },
+        {
+          "id": "spillLoad",
+          "kind": "command",
+          "name": "loadUntilFull",
+          "timeoutS": 2.5,
+          "args": {
+            "seconds": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "volleyAudience2",
+      "kind": "command",
+      "name": "volley",
+      "timeoutS": 3.2,
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "AUTHORED",
+        "seconds": 1,
+        "readyTimeoutSeconds": 1.2,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "stopAll",
+      "kind": "command",
+      "name": "stopAll"
+    }
+  ]
+}

@@ -17,6 +17,7 @@ All are in the Driver Station's **Generated** group. Each blue entry runs the re
 | Red 2.5 Tip (`red-2-5-tip`) | `Blue2Point5TipAutonomous` | Preload, garden, flower 1, flower 0, ending with an audience volley |
 | Red 3 Tip (`red-3-tip`) | `Blue3TipAutonomous` | 2.5 Tip plus one more collection and audience volley |
 | Red 3 Tip Optimized (`red-3-tip-optimized`) | none | Red 3 Tip with paths reworked by the Zenith route optimizer |
+| Red 3 Tip Spill (`red-3-tip-spill`) | `Blue3TipSpillAutonomous` | Preload; garden and flower 1 to the far cell; flower 0, then the balls spilled by the first tip, to the audience cell. Not yet run on the robot; the spill position is assumed |
 | Red 2 Stable Tip (`red-2-stable-tip`) | `Blue2StableTipAutonomous` | 2.5 Tip, but the last volley is on the far side |
 | Red 2 Triple (`red2-triple`) | `Blue2TripleAutonomous` | 2.5 Tip variant with the last volley on the far side |
 | Red Drawn (`red-drawn`) | `BlueDrawnAutonomous` | Hand-drawn audience-start route (2026-12-21) |

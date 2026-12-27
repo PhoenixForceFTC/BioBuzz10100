@@ -604,7 +604,7 @@
       "name": "volley",
       "args": {
         "side": "AUDIENCE",
-        "frame": "FIELD",
+        "frame": "AUTHORED",
         "seconds": 1,
         "readyTimeoutSeconds": 2,
         "onTimeout": "FIRE",
