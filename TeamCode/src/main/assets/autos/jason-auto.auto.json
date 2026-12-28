@@ -92,7 +92,7 @@
       "id": "parallel_2",
       "kind": "parallel",
       "mode": "deadline",
-      "deadline": "loadOn",
+      "deadline": "loadUntilFull",
       "steps": [
         {
           "id": "intakeOn-2",
@@ -126,9 +126,12 @@
           }
         },
         {
-          "id": "loadOn",
+          "id": "loadUntilFull",
           "kind": "command",
-          "name": "loadOn"
+          "name": "loadUntilFull",
+          "args": {
+            "seconds": 3
+          }
         }
       ]
     },
