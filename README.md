@@ -1,4 +1,4 @@
-# BioBuzz 10100: Daisy
+# BioBuzz 10100: Daisy V2
 
 Robot code for **Daisy**, FTC team 10100's robot for the 2026-27 BIOBUZZ season. It is a fork of the [FTC Robot Controller SDK](https://github.com/FIRST-Tech-Challenge/FtcRobotController) 12.0; the team's code is in `TeamCode`. This branch, `V1`, is the reference copy for Daisy. A new robot is being built, so start there from [Lessons for the next robot](doc/LessonsLearned.md).
 
