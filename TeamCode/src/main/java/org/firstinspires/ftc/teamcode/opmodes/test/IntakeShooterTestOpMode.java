@@ -389,6 +389,9 @@ public class IntakeShooterTestOpMode extends LinearOpMode {
                     // Numeric fields can be selected directly in the Panels graph.
                     panels.addData("Selected RPM", selectedRpm);
                     panels.addData("Transfer power", transferPower);
+                    // transfer_motor_1's encoder; transfer_motor_2 has none but is linked to the same stage.
+                    if (Double.isFinite(transfer.getStage1MeasuredRpm()))
+                        panels.addData("Transfer measured RPM", transfer.getStage1MeasuredRpm());
                     panels.addData("Target RPM", turret.getTargetShooterRpm());
                     panels.addData("Measured RPM", measuredRpm);
                     panels.addData("Error RPM", turret.getTargetShooterRpm() - measuredRpm);
