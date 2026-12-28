@@ -162,9 +162,10 @@ public class AutoRouteReplayTest {
         return result;
     }
 
-    private Replay spill() throws Exception {
-        Replay run = replay("red-3-tip-spill");
-        System.out.printf(Locale.US, "REPLAY turret %.0f deg/s, fill %.1f s: %.1f s, worst aim error while feeding %.1f deg%n",
+    private Replay spill() throws Exception { return run("red-3-tip-spill"); }
+    private Replay run(String name) throws Exception {
+        Replay run = replay(name);
+        System.out.printf(Locale.US, "REPLAY " + name + " turret %.0f deg/s, fill %.1f s: %.1f s, worst aim error while feeding %.1f deg%n",
                 turretRate, fillSeconds, run.seconds, run.worstTracking);
         for (Shot shot : run.shots) System.out.println("REPLAY   " + shot);
         assertTrue("finished", run.finished);
@@ -198,6 +199,22 @@ public class AutoRouteReplayTest {
         List<double[]> track = spill().track;
         assertStraight(track, 1, -24, Math.PI / 2, 67.1);  // flower 1: back wall, foot face y = 67.1
         assertStraight(track, 0, -24, Math.PI, 67.1);      // flower 0: left wall, foot face x = -67.1
+    }
+    @Test public void partnerRoutineAimsEveryVolleyInsideTheMeasuredTable() throws Exception {
+        Replay normal = run("red-3-tip-partner");
+        assertAimed(normal);
+        turretRate = 120;
+        assertAimed(run("red-3-tip-partner"));
+        turretRate = 300; fillSeconds = 1e9;
+        Replay neverFull = run("red-3-tip-partner");
+        assertTrue("faster than the spill routine when the queue is not confirmed full", neverFull.seconds < spill().seconds - 1);
+        assertAimed(neverFull);
+        assertTrue(neverFull.seconds < PedroConfiguration.MAX_AUTONOMOUS_SECONDS);
+    }
+    @Test public void partnerRoutineEntersAndLeavesBothFlowersStraightWithTheDepollinatorDown() throws Exception {
+        List<double[]> track = run("red-3-tip-partner").track;
+        assertStraight(track, 1, -24, Math.PI / 2, 67.1);
+        assertStraight(track, 0, -24, Math.PI, 67.1);
     }
     /** flower 1: along = y, across = x. flower 0: along = -x, across = y. */
     private static void assertStraight(List<double[]> track, int flower, double centre, double heading, double footIn) {

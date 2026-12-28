@@ -18,6 +18,7 @@ All are in the Driver Station's **Generated** group. Each blue entry runs the re
 | Red 3 Tip (`red-3-tip`) | `Blue3TipAutonomous` | 2.5 Tip plus one more collection and audience volley |
 | Red 3 Tip Optimized (`red-3-tip-optimized`) | none | Red 3 Tip with paths reworked by the Zenith route optimizer |
 | Red 3 Tip Spill (`red-3-tip-spill`) | `Blue3TipSpillAutonomous` | Preload; garden and flower 1 to the far cell; flower 0, then the balls spilled by the first tip, to the audience cell. Enters and leaves both flowers straight with the depollinator down; every volley is 24-60 in. The spill position is assumed. `AutoRouteReplayTest` checks this on fake hardware |
+| Red 3 Tip Partner (`red-3-tip-partner`) | `Blue3TipPartnerAutonomous` | Preload; garden and flower 1 to the far cell; four balls left by the alliance partner, then flower 0, to the audience cell. The partner leaves its preload in a touching row on y = 12, ball centres x = -57 to -65.4 (Blue: mirrored), and stays clear of the route. Not yet run on the robot. Zenith warns `EMPTY_SHOT` and counts two tips because it cannot model those balls |
 | Red 2 Stable Tip (`red-2-stable-tip`) | `Blue2StableTipAutonomous` | 2.5 Tip, but the last volley is on the far side |
 | Red 2 Triple (`red2-triple`) | `Blue2TripleAutonomous` | 2.5 Tip variant with the last volley on the far side |
 | Red Drawn (`red-drawn`) | `BlueDrawnAutonomous` | Hand-drawn audience-start route (2026-12-21) |
