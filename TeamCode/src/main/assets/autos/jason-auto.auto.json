@@ -57,7 +57,8 @@
     {
       "id": "parallel",
       "kind": "parallel",
-      "mode": "all",
+      "mode": "deadline",
+      "deadline": "path1",
       "steps": [
         {
           "id": "depollinatorDeploy",
@@ -112,7 +113,7 @@
               "from": "current",
               "to": {
                 "xIn": -24,
-                "yIn": 55,
+                "yIn": 57,
                 "headingRad": 1.5708,
                 "provenance": "SET FROM EDITOR"
               }
@@ -142,6 +143,11 @@
         "rpmTrim": 0,
         "latestStartS": 0
       }
+    },
+    {
+      "id": "depollinatorHome",
+      "kind": "command",
+      "name": "depollinatorHome"
     }
   ]
 }

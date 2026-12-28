@@ -143,6 +143,11 @@
         "rpmTrim": 0,
         "latestStartS": 0
       }
+    },
+    {
+      "id": "depollinatorHome",
+      "kind": "command",
+      "name": "depollinatorHome"
     }
   ]
 }
