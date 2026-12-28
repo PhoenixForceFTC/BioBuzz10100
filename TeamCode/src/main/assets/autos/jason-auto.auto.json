@@ -95,11 +95,6 @@
       "deadline": "loadOn",
       "steps": [
         {
-          "id": "loadOn",
-          "kind": "command",
-          "name": "loadOn"
-        },
-        {
           "id": "intakeOn-2",
           "kind": "command",
           "name": "intakeOn"
@@ -124,6 +119,11 @@
             "fromRad": 1.5708,
             "toRad": 1.5708
           }
+        },
+        {
+          "id": "loadOn",
+          "kind": "command",
+          "name": "loadOn"
         }
       ]
     },
