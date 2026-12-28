@@ -100,15 +100,20 @@
           "name": "intakeOn"
         },
         {
-          "id": "drive",
+          "id": "path3",
           "kind": "path",
           "segments": [
             {
               "kind": "line",
-              "from": "current",
+              "from": {
+                "xIn": -24,
+                "yIn": 39,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR: where intakeOn-2 ends"
+              },
               "to": {
                 "xIn": -24,
-                "yIn": 57,
+                "yIn": 57.09,
                 "headingRad": 1.5708,
                 "provenance": "SET FROM EDITOR"
               }
