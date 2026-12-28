@@ -59,7 +59,7 @@
             "fromRad": 3.1416,
             "toRad": 3.1416
           },
-          "speedFraction": 0.2,
+          "speedFraction": 0.5,
           "endCondition": {
             "condition": "queueFull"
           },

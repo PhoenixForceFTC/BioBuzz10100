@@ -1,0 +1,146 @@
+{
+  "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
+  "formatVersion": 4,
+  "name": "jason-auto",
+  "title": "Jason-Auto",
+  "alliance": "RED",
+  "start": {
+    "pose": {
+      "xIn": -7,
+      "yIn": -64.71,
+      "headingRad": 1.5708,
+      "provenance": "NEEDS MEASUREMENT: a legal RED start Zenith found touching the wall at y = -72 in from the field's startRules and this robot's footprint; drag it to where the robot really sets up"
+    },
+    "holds": {
+      "pollen": 4
+    }
+  },
+  "steps": [
+    {
+      "id": "volley",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "FIELD",
+        "seconds": 2.5,
+        "readyTimeoutSeconds": 3,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    },
+    {
+      "id": "path2",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -8,
+            "yIn": 22.5,
+            "headingRad": 1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.5708,
+        "toRad": 1.5708
+      }
+    },
+    {
+      "id": "parallel",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "intakeOn",
+          "kind": "command",
+          "name": "intakeOn"
+        },
+        {
+          "id": "depollinatorDeploy",
+          "kind": "command",
+          "name": "depollinatorDeploy"
+        },
+        {
+          "id": "path1",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -23.5,
+                "yIn": 39,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 1.5708,
+            "toRad": 1.5708
+          }
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "intakeOn-2",
+          "kind": "command",
+          "name": "intakeOn"
+        },
+        {
+          "id": "drive",
+          "kind": "path",
+          "segments": [
+            {
+              "kind": "line",
+              "from": "current",
+              "to": {
+                "xIn": -23.5,
+                "yIn": 54.5,
+                "headingRad": 1.5708,
+                "provenance": "SET FROM EDITOR"
+              }
+            }
+          ],
+          "heading": {
+            "mode": "linear",
+            "fromRad": 1.5708,
+            "toRad": 1.5708
+          }
+        }
+      ]
+    },
+    {
+      "id": "volley-3",
+      "kind": "command",
+      "name": "volley",
+      "args": {
+        "side": "AUDIENCE",
+        "frame": "FIELD",
+        "seconds": 2.5,
+        "readyTimeoutSeconds": 3,
+        "onTimeout": "FIRE",
+        "after": "KEEP",
+        "yawTrimDeg": 0,
+        "hoodTrimDeg": 0,
+        "rpmTrim": 0,
+        "latestStartS": 0
+      }
+    }
+  ]
+}
