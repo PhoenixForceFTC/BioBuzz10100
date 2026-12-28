@@ -7,7 +7,7 @@
     "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/autonomous/PollenAuto.java": "13ceb105f2f69c9bc36be88c8c7fe36707b97115df787a86da55f2e3da4de382",
     "autos/field/biobuzz.field.json": "9eed158444a5a82da6c4d42594b00a6ecae8c978dc92de9ce9a83f8b8c01e0d3",
     "autos/field/pollen-test.field.json": "783cd04d9686e90fe8574c294bf5f47673179874c25b0623fea66df01dd68b74",
-    "autos/jason-auto.auto.json": "214fe90dbcb6504e066ea95bfd3066ddaa213d98e84f2de4f6fa5f98dafec4f1",
+    "autos/jason-auto.auto.json": "7957d07092042541e14096eff888e4fc2218dc0659a200e4c87a202a70f6040a",
     "autos/red-2-5-tip.auto.json": "8e4653fa356a70c31c7dfa5ba9d9b258de0901ed0346ed825a5f45f4fa06d91f",
     "autos/red-2-stable-tip.auto.json": "07e8101171870c0d8cbd1c3704dbb7f92e86228fd0351c245dbc18dd9b11531a",
     "autos/red-3-tip-optimized.auto.json": "0484aba1d079b0ff74ca2f1b70103edaeb899f9b149e21df16aadcb9086423e0",
@@ -26,7 +26,7 @@
   },
   "outputs": {
     "TeamCode/src/main/assets/autos/biobuzz.field.json": "9eed158444a5a82da6c4d42594b00a6ecae8c978dc92de9ce9a83f8b8c01e0d3",
-    "TeamCode/src/main/assets/autos/jason-auto.auto.json": "214fe90dbcb6504e066ea95bfd3066ddaa213d98e84f2de4f6fa5f98dafec4f1",
+    "TeamCode/src/main/assets/autos/jason-auto.auto.json": "7957d07092042541e14096eff888e4fc2218dc0659a200e4c87a202a70f6040a",
     "TeamCode/src/main/assets/autos/pollen-test.field.json": "783cd04d9686e90fe8574c294bf5f47673179874c25b0623fea66df01dd68b74",
     "TeamCode/src/main/assets/autos/red-2-5-tip.auto.json": "8e4653fa356a70c31c7dfa5ba9d9b258de0901ed0346ed825a5f45f4fa06d91f",
     "TeamCode/src/main/assets/autos/red-2-stable-tip.auto.json": "07e8101171870c0d8cbd1c3704dbb7f92e86228fd0351c245dbc18dd9b11531a",
