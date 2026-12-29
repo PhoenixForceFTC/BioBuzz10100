@@ -423,6 +423,13 @@
       }
     },
     {
+      "id": "transfer-5",
+      "kind": "transfer",
+      "from": "flower2",
+      "to": "robot",
+      "expectedCount": 4
+    },
+    {
       "id": "volley-4",
       "kind": "command",
       "name": "volley",
@@ -446,6 +453,16 @@
       "deadline": "loadUntilFull-4",
       "steps": [
         {
+          "id": "loadOn-3",
+          "kind": "command",
+          "name": "loadOn"
+        },
+        {
+          "id": "intakeOn",
+          "kind": "command",
+          "name": "intakeOn"
+        },
+        {
           "id": "path10",
           "kind": "path",
           "segments": [
@@ -467,11 +484,6 @@
           }
         },
         {
-          "id": "intakeOn",
-          "kind": "command",
-          "name": "intakeOn"
-        },
-        {
           "id": "loadUntilFull-4",
           "kind": "command",
           "name": "loadUntilFull",
@@ -480,6 +492,13 @@
           }
         }
       ]
+    },
+    {
+      "id": "transfer-6",
+      "kind": "transfer",
+      "from": "floorRedGardenSide",
+      "to": "robot",
+      "expectedCount": 4
     },
     {
       "id": "volley-5",
@@ -521,9 +540,62 @@
         }
       ],
       "heading": {
-        "mode": "linear",
-        "fromRad": -3.1416,
-        "toRad": -3.1416
+        "mode": "piecewise",
+        "ranges": [
+          {
+            "startT": 0,
+            "endT": 0.0854,
+            "heading": {
+              "mode": "linear",
+              "fromRad": -3.1416,
+              "toRad": -2.9665
+            }
+          },
+          {
+            "startT": 0.0854,
+            "endT": 0.2348,
+            "heading": {
+              "mode": "linear",
+              "fromRad": -2.9665,
+              "toRad": -2.0606
+            }
+          },
+          {
+            "startT": 0.2348,
+            "endT": 0.5551,
+            "heading": {
+              "mode": "linear",
+              "fromRad": -2.0606,
+              "toRad": -1.85
+            }
+          },
+          {
+            "startT": 0.5551,
+            "endT": 0.6863,
+            "heading": {
+              "mode": "constant",
+              "headingRad": -1.85
+            }
+          },
+          {
+            "startT": 0.6863,
+            "endT": 0.9607,
+            "heading": {
+              "mode": "linear",
+              "fromRad": -1.85,
+              "toRad": -3.026
+            }
+          },
+          {
+            "startT": 0.9607,
+            "endT": 1,
+            "heading": {
+              "mode": "linear",
+              "fromRad": -3.026,
+              "toRad": -3.1416
+            }
+          }
+        ]
       }
     }
   ]
