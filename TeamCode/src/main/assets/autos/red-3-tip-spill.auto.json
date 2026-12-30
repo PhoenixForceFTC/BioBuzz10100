@@ -21,7 +21,6 @@
       "id": "volleyPreload",
       "kind": "command",
       "name": "volley",
-      "timeoutS": 5,
       "args": {
         "side": "AUDIENCE",
         "frame": "AUTHORED",
@@ -33,7 +32,8 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
-      }
+      },
+      "timeoutS": 5
     },
     {
       "id": "toGarden",
@@ -96,10 +96,10 @@
           "id": "gardenLoad",
           "kind": "command",
           "name": "loadUntilFull",
-          "timeoutS": 2.5,
           "args": {
             "seconds": 2
-          }
+          },
+          "timeoutS": 2.5
         }
       ]
     },
@@ -195,7 +195,6 @@
       "id": "volleyFar1",
       "kind": "command",
       "name": "volley",
-      "timeoutS": 4,
       "args": {
         "side": "FAR",
         "frame": "AUTHORED",
@@ -207,7 +206,8 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
-      }
+      },
+      "timeoutS": 4
     },
     {
       "id": "flower1Collect",
@@ -245,10 +245,10 @@
           "id": "flower1Load",
           "kind": "command",
           "name": "loadUntilFull",
-          "timeoutS": 2.5,
           "args": {
             "seconds": 2
-          }
+          },
+          "timeoutS": 2.5
         }
       ]
     },
@@ -297,7 +297,6 @@
       "id": "volleyFar2",
       "kind": "command",
       "name": "volley",
-      "timeoutS": 4,
       "args": {
         "side": "FAR",
         "frame": "AUTHORED",
@@ -309,7 +308,8 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
-      }
+      },
+      "timeoutS": 4
     },
     {
       "id": "toFlower0Side",
@@ -327,10 +327,10 @@
             }
           ],
           "to": {
-            "xIn": -44,
-            "yIn": -24,
+            "xIn": -47.5,
+            "yIn": -0.5,
             "headingRad": 3.1416,
-            "provenance": "SET BY HAND: on the flower 0 centre line (y = -24), clear of it with the depollinator down"
+            "provenance": "SET FROM EDITOR"
           }
         }
       ],
@@ -375,6 +375,27 @@
       }
     },
     {
+      "id": "path1",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -62.09,
+            "yIn": -0.5,
+            "headingRad": -3.1416,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": -3.1416,
+        "toRad": -3.1416
+      }
+    },
+    {
       "id": "flower0Collect",
       "kind": "parallel",
       "mode": "all",
@@ -388,10 +409,10 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -55.5,
-                "yIn": -24,
+                "xIn": -62.09,
+                "yIn": -1.5,
                 "headingRad": 3.1416,
-                "provenance": "SET BY HAND: flower 0 centre line, depth from red-3-tip"
+                "provenance": "SET FROM EDITOR"
               }
             }
           ],
@@ -410,10 +431,10 @@
           "id": "flower0Load",
           "kind": "command",
           "name": "loadUntilFull",
-          "timeoutS": 2.5,
           "args": {
             "seconds": 2
-          }
+          },
+          "timeoutS": 2.5
         }
       ]
     },
@@ -453,10 +474,10 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -44,
-                "yIn": -24,
+                "xIn": -44.5,
+                "yIn": -31.5,
                 "headingRad": 3.1416,
-                "provenance": "SET BY HAND: straight back out, depollinator still down until clear"
+                "provenance": "SET FROM EDITOR"
               }
             }
           ],
@@ -482,10 +503,10 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -24,
-            "yIn": -48,
+            "xIn": -31.5,
+            "yIn": -42.5,
             "headingRad": 1.5708,
-            "provenance": "SET BY HAND: audience shot spot from red-2-5-tip"
+            "provenance": "SET FROM EDITOR"
           }
         }
       ],
@@ -499,7 +520,6 @@
       "id": "volleyAudience1",
       "kind": "command",
       "name": "volley",
-      "timeoutS": 4,
       "args": {
         "side": "AUDIENCE",
         "frame": "AUTHORED",
@@ -511,100 +531,13 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
-      }
-    },
-    {
-      "id": "spillCollect",
-      "kind": "parallel",
-      "mode": "all",
-      "steps": [
-        {
-          "id": "spillSweep",
-          "kind": "path",
-          "timeoutS": 2.5,
-          "segments": [
-            {
-              "kind": "line",
-              "from": "current",
-              "to": {
-                "xIn": -14,
-                "yIn": -36,
-                "headingRad": 0.8761,
-                "provenance": "SET BY HAND: ASSUMED spill area outboard of the red audience cell; NEEDS MEASUREMENT on the field"
-              }
-            }
-          ],
-          "heading": {
-            "mode": "linear",
-            "fromRad": 1.5708,
-            "toRad": 0.8761
-          },
-          "speedFraction": 0.35,
-          "endCondition": {
-            "condition": "queueFull"
-          },
-          "expect": {
-            "collectFrom": "floorRedGardenSide",
-            "count": 4
-          }
-        },
-        {
-          "id": "spillLoad",
-          "kind": "command",
-          "name": "loadUntilFull",
-          "timeoutS": 2.5,
-          "args": {
-            "seconds": 2
-          }
-        }
-      ]
-    },
-    {
-      "id": "spillExit",
-      "kind": "parallel",
-      "mode": "all",
-      "steps": [
-        {
-          "id": "spillExitLoad",
-          "kind": "command",
-          "name": "loadOn",
-          "timeoutS": 1
-        },
-        {
-          "id": "spillExitIntake",
-          "kind": "command",
-          "name": "intakeOn",
-          "timeoutS": 1
-        },
-        {
-          "id": "backToAudienceShot",
-          "kind": "path",
-          "timeoutS": 2,
-          "segments": [
-            {
-              "kind": "line",
-              "from": "current",
-              "to": {
-                "xIn": -19,
-                "yIn": -42,
-                "headingRad": 0.8761,
-                "provenance": "SET BY HAND: short back-up so the last shot is inside the measured shot table"
-              }
-            }
-          ],
-          "heading": {
-            "mode": "linear",
-            "fromRad": 0.8761,
-            "toRad": 0.8761
-          }
-        }
-      ]
+      },
+      "timeoutS": 4
     },
     {
       "id": "volleyAudience2",
       "kind": "command",
       "name": "volley",
-      "timeoutS": 4,
       "args": {
         "side": "AUDIENCE",
         "frame": "AUTHORED",
@@ -616,12 +549,55 @@
         "hoodTrimDeg": 0,
         "rpmTrim": 0,
         "latestStartS": 0
-      }
+      },
+      "timeoutS": 4
     },
     {
       "id": "stopAll",
       "kind": "command",
       "name": "stopAll"
+    },
+    {
+      "id": "path2",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -57,
+            "yIn": -25.5,
+            "headingRad": 1.5708,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 1.5708,
+        "toRad": 3.1416
+      }
+    },
+    {
+      "id": "path3",
+      "kind": "path",
+      "segments": [
+        {
+          "kind": "line",
+          "from": "current",
+          "to": {
+            "xIn": -39.5,
+            "yIn": -44.5,
+            "headingRad": 3.1416,
+            "provenance": "SET FROM EDITOR"
+          }
+        }
+      ],
+      "heading": {
+        "mode": "linear",
+        "fromRad": 3.1416,
+        "toRad": 3.1416
+      }
     }
   ]
 }

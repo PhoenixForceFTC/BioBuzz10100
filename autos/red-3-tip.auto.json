@@ -47,7 +47,7 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -61.09,
+                "xIn": -62.09,
                 "yIn": -65.187,
                 "headingRad": 3.1416,
                 "provenance": "SET FROM EDITOR"
@@ -59,7 +59,7 @@
             "fromRad": 3.1416,
             "toRad": 3.1416
           },
-          "speedFraction": 0.2,
+          "speedFraction": 0.3,
           "endCondition": {
             "condition": "queueFull"
           },
@@ -73,7 +73,7 @@
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 2
+            "seconds": 1.25
           }
         }
       ]
@@ -111,7 +111,7 @@
               ],
               "to": {
                 "xIn": -22.5,
-                "yIn": 43,
+                "yIn": 45,
                 "headingRad": -3.1416,
                 "provenance": "SET FROM EDITOR"
               }
@@ -122,11 +122,19 @@
             "ranges": [
               {
                 "startT": 0,
+                "endT": 0.1,
+                "heading": {
+                  "mode": "constant",
+                  "headingRad": 3.1416
+                }
+              },
+              {
+                "startT": 0.1,
                 "endT": 0.15,
                 "heading": {
                   "mode": "linear",
                   "fromRad": 3.1416,
-                  "toRad": 1.3963
+                  "toRad": 1.309
                 }
               },
               {
@@ -142,27 +150,34 @@
       ]
     },
     {
-      "id": "volley-2",
-      "kind": "command",
-      "name": "volley",
-      "args": {
-        "side": "FAR",
-        "frame": "AUTHORED",
-        "seconds": 1,
-        "readyTimeoutSeconds": 2,
-        "onTimeout": "FIRE",
-        "after": "KEEP",
-        "yawTrimDeg": 0,
-        "hoodTrimDeg": 0,
-        "rpmTrim": 0,
-        "latestStartS": 0
-      }
-    },
-    {
-      "id": "depollinatorDeploy",
-      "kind": "command",
-      "name": "depollinatorDeploy",
-      "timeoutS": 0.5
+      "id": "parallel-4",
+      "kind": "parallel",
+      "mode": "all",
+      "steps": [
+        {
+          "id": "volley-2",
+          "kind": "command",
+          "name": "volley",
+          "args": {
+            "side": "FAR",
+            "frame": "AUTHORED",
+            "seconds": 1,
+            "readyTimeoutSeconds": 2,
+            "onTimeout": "FIRE",
+            "after": "KEEP",
+            "yawTrimDeg": 0,
+            "hoodTrimDeg": 0,
+            "rpmTrim": 0,
+            "latestStartS": 0
+          }
+        },
+        {
+          "id": "depollinatorDeploy",
+          "kind": "command",
+          "name": "depollinatorDeploy",
+          "timeoutS": 0.5
+        }
+      ]
     },
     {
       "id": "parallel-3",
@@ -201,30 +216,18 @@
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 3
+            "seconds": 2
           }
         }
       ]
     },
     {
-      "id": "parallel-4",
+      "id": "parallel-11",
       "kind": "parallel",
       "mode": "all",
       "steps": [
         {
-          "id": "loadOn-2",
-          "kind": "command",
-          "name": "loadOn",
-          "timeoutS": 1.5
-        },
-        {
-          "id": "intakeOn-2",
-          "kind": "command",
-          "name": "intakeOn",
-          "timeoutS": 1.5
-        },
-        {
-          "id": "path5",
+          "id": "path2",
           "kind": "path",
           "segments": [
             {
@@ -232,15 +235,29 @@
               "from": "current",
               "to": {
                 "xIn": -22.5,
-                "yIn": 43,
+                "yIn": 45,
                 "headingRad": 1.5708,
                 "provenance": "SET FROM EDITOR"
               }
             }
           ],
           "heading": {
-            "mode": "tangentReversed"
+            "mode": "linear",
+            "fromRad": 1.5708,
+            "toRad": 1.5708
           }
+        },
+        {
+          "id": "loadOn-2",
+          "kind": "command",
+          "name": "loadOn",
+          "timeoutS": 1
+        },
+        {
+          "id": "intakeOn-2",
+          "kind": "command",
+          "name": "intakeOn",
+          "timeoutS": 1
         }
       ]
     },
@@ -288,6 +305,15 @@
         "ranges": [
           {
             "startT": 0,
+            "endT": 0.15,
+            "heading": {
+              "mode": "linear",
+              "fromRad": 1.5708,
+              "toRad": 1.1345
+            }
+          },
+          {
+            "startT": 0.15,
             "endT": 0.8504,
             "heading": {
               "mode": "tangentReversed"
@@ -318,7 +344,7 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -55.5,
+                "xIn": -57.09,
                 "yIn": -24,
                 "headingRad": -3.1416,
                 "provenance": "SET FROM EDITOR"
@@ -330,6 +356,9 @@
             "fromRad": -3.1416,
             "toRad": -3.1416
           },
+          "endCondition": {
+            "condition": "queueFull"
+          },
           "expect": {
             "collectFrom": "flower0",
             "count": 4
@@ -340,7 +369,7 @@
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 3
+            "seconds": 2
           }
         }
       ]
@@ -368,12 +397,7 @@
           "segments": [
             {
               "kind": "line",
-              "from": {
-                "xIn": -55,
-                "yIn": -24,
-                "headingRad": 3.1416,
-                "provenance": "SET FROM EDITOR"
-              },
+              "from": "current",
               "to": {
                 "xIn": -24,
                 "yIn": -48,
@@ -491,7 +515,7 @@
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 2
+            "seconds": 1.5
           }
         },
         {
@@ -502,7 +526,7 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -62.09,
+                "xIn": -61.49,
                 "yIn": 5.5,
                 "headingRad": 3.1416,
                 "provenance": "SET FROM EDITOR"
@@ -514,7 +538,10 @@
             "fromRad": 3.1416,
             "toRad": 3.1416
           },
-          "speedFraction": 0.3
+          "speedFraction": 0.3,
+          "endCondition": {
+            "condition": "queueFull"
+          }
         }
       ]
     },
@@ -555,8 +582,8 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -24.5,
-                "yIn": -46.5,
+                "xIn": -24,
+                "yIn": -48,
                 "headingRad": -3.1416,
                 "provenance": "SET FROM EDITOR"
               }
@@ -570,7 +597,7 @@
                 "endT": 0.2,
                 "heading": {
                   "mode": "linear",
-                  "fromRad": -3.1416,
+                  "fromRad": 3.1416,
                   "toRad": 2.0944
                 }
               },
