@@ -2,7 +2,7 @@
   "$schema": "https://libraries.horizon36596.org/zenith/schema/v1/auto.json",
   "formatVersion": 4,
   "name": "jason-auto",
-  "title": "Jason-Auto",
+  "title": "jason-auto",
   "alliance": "RED",
   "start": {
     "pose": {
@@ -23,7 +23,7 @@
       "args": {
         "side": "AUDIENCE",
         "frame": "AUTHORED",
-        "seconds": 1,
+        "seconds": 0.5,
         "readyTimeoutSeconds": 3,
         "onTimeout": "FIRE",
         "after": "KEEP",
@@ -97,11 +97,6 @@
           }
         },
         {
-          "id": "intakeOn-2",
-          "kind": "command",
-          "name": "intakeOn"
-        },
-        {
           "id": "loadUntilFull",
           "kind": "command",
           "name": "loadUntilFull",
@@ -151,7 +146,7 @@
           "from": "current",
           "to": {
             "xIn": -24.5,
-            "yIn": 53,
+            "yIn": 50.5,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
           }
@@ -183,8 +178,8 @@
             }
           ],
           "to": {
-            "xIn": -47,
-            "yIn": 50,
+            "xIn": -42.5,
+            "yIn": 49.5,
             "headingRad": 1.5708,
             "provenance": "SET FROM EDITOR"
           }
@@ -203,11 +198,6 @@
       "deadline": "loadUntilFull-2",
       "steps": [
         {
-          "id": "intakeOn-3",
-          "kind": "command",
-          "name": "intakeOn"
-        },
-        {
           "id": "path5",
           "kind": "path",
           "segments": [
@@ -215,7 +205,7 @@
               "kind": "line",
               "from": "current",
               "to": {
-                "xIn": -47,
+                "xIn": -43,
                 "yIn": 62.09,
                 "headingRad": 1.5708,
                 "provenance": "SET FROM EDITOR"
@@ -226,14 +216,15 @@
             "mode": "linear",
             "fromRad": 1.5708,
             "toRad": 1.5708
-          }
+          },
+          "speedFraction": 0.25
         },
         {
           "id": "loadUntilFull-2",
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 3
+            "seconds": 1.25
           }
         }
       ]
@@ -344,16 +335,11 @@
           }
         },
         {
-          "id": "intakeOn-4",
-          "kind": "command",
-          "name": "intakeOn"
-        },
-        {
           "id": "loadUntilFull-3",
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 3
+            "seconds": 1.5
           }
         }
       ]
@@ -392,20 +378,22 @@
           "kind": "line",
           "from": "current",
           "to": {
-            "xIn": -48.034,
+            "xIn": -47.034,
             "yIn": -43.943,
+            "headingRad": -3.1416,
             "provenance": "SET FROM EDITOR"
           }
         },
         {
           "kind": "line",
           "from": {
-            "xIn": -48.034,
+            "xIn": -47.034,
             "yIn": -43.943,
+            "headingRad": -3.1416,
             "provenance": "SET FROM EDITOR"
           },
           "to": {
-            "xIn": -50,
+            "xIn": -46,
             "yIn": -65.687,
             "headingRad": 3.1416,
             "provenance": "SET FROM EDITOR"
@@ -449,11 +437,6 @@
       "deadline": "loadUntilFull-4",
       "steps": [
         {
-          "id": "intakeOn",
-          "kind": "command",
-          "name": "intakeOn"
-        },
-        {
           "id": "path10",
           "kind": "path",
           "segments": [
@@ -472,14 +455,15 @@
             "mode": "linear",
             "fromRad": 3.1416,
             "toRad": 3.1416
-          }
+          },
+          "speedFraction": 0.25
         },
         {
           "id": "loadUntilFull-4",
           "kind": "command",
           "name": "loadUntilFull",
           "args": {
-            "seconds": 3
+            "seconds": 1.25
           }
         }
       ]
